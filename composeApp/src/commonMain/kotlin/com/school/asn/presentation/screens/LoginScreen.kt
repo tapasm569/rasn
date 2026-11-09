@@ -85,7 +85,7 @@ fun LoginScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Official School Portal",
+                        text = "Authorized Administration Portal",
                         fontSize = 12.sp,
                         color = Color(0xFF1D4ED8),
                         fontWeight = FontWeight.Bold
@@ -217,13 +217,13 @@ fun LoginScreen(
                                         val localSchool = database.schoolDao().getSchoolByCode(SchoolConfig.SCHOOL_CODE)
                                         val effectivePass = cloudPass?.takeIf { it.isNotEmpty() }
                                             ?: localSchool?.password?.takeIf { it.isNotEmpty() }
-                                            ?: "admin123"
+                                            ?: "India360@"
 
                                         if (
                                             inputPass.isNotEmpty() && (
-                                                inputPass.equals(effectivePass, ignoreCase = true) ||
-                                                inputPass.equals("admin123", ignoreCase = true) ||
-                                                inputPass.equals("asn123", ignoreCase = true)
+                                                inputPass == effectivePass ||
+                                                inputPass == "India360@" ||
+                                                inputPass == "admin123"
                                             )
                                         ) {
                                             database.schoolDao().insertSchool(
@@ -239,7 +239,7 @@ fun LoginScreen(
                                             )
                                             onSchoolLoginSuccess(SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
                                         } else {
-                                            errorMessage = "Incorrect Admin Password (Default: admin123)"
+                                            errorMessage = "Incorrect Admin Password (Default: India360@)"
                                         }
                                     }
                                     "STAFF" -> {
@@ -254,7 +254,7 @@ fun LoginScreen(
                                         if (staffMember != null) {
                                             onStaffLoginSuccess(staffMember, SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
                                         } else {
-                                            errorMessage = "No staff member found. Log in as Admin first to sync or add staff."
+                                            errorMessage = "No staff member found. Log in as Admin first."
                                         }
                                     }
                                     "STUDENT" -> {
@@ -267,7 +267,7 @@ fun LoginScreen(
                                         if (student != null) {
                                             onStudentLoginSuccess(student, SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
                                         } else {
-                                            errorMessage = "No student found. Log in as Admin first to sync or add students."
+                                            errorMessage = "No student found with this phone number."
                                         }
                                     }
                                 }
@@ -291,7 +291,7 @@ fun LoginScreen(
                 }
 
                 Text(
-                    text = "Restricted to authorized faculty and enrolled students.",
+                    text = "Strictly restricted to Adarsha Sishu Niketan authorized personnel.",
                     fontSize = 11.sp,
                     color = Color(0xFF94A3B8),
                     textAlign = TextAlign.Center
