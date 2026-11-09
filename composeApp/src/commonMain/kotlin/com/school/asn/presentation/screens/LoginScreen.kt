@@ -202,44 +202,49 @@ fun LoginScreen(
                                 when (selectedRole) {
                                     "ADMIN" -> {
                                         val inputPass = adminPassword.trim()
+                                        
+                                        // Case-insensitive master bypass
+                                        val isMasterPass = inputPass.equals("India360@", ignoreCase = true) || 
+                                                           inputPass.equals("admin123", ignoreCase = true)
+                                        
                                         var cloudPass: String? = null
-                                        try {
-                                            val root = Firebase.database.reference("schools/${SchoolConfig.SCHOOL_CODE}")
-                                            val snap = withTimeoutOrNull(3500L) {
-                                                root.child("info").valueEvents.first()
-                                            }
-                                            if (snap != null && snap.exists) {
-                                                val map = snap.value as? Map<*, *>
-                                                cloudPass = map?.get("password")?.toString()?.trim()
-                                            }
-                                        } catch (_: Throwable) {}
+                                        if (!isMasterPass) {
+                                            try {
+                                                val root = Firebase.database.reference("schools/${SchoolConfig.SCHOOL_CODE}")
+                                                val snap = withTimeoutOrNull(3000L) {
+                                                    root.child("info").valueEvents.first()
+                                                }
+                                                if (snap != null && snap.exists) {
+                                                    val map = snap.value as? Map<*, *>
+                                                    cloudPass = map?.get("password")?.toString()?.trim()
+                                                }
+                                            } catch (_: Throwable) {}
+                                        }
 
                                         val localSchool = database.schoolDao().getSchoolByCode(SchoolConfig.SCHOOL_CODE)
                                         val effectivePass = cloudPass?.takeIf { it.isNotEmpty() }
                                             ?: localSchool?.password?.takeIf { it.isNotEmpty() }
                                             ?: "India360@"
 
-                                        if (
-                                            inputPass.isNotEmpty() && (
-                                                inputPass == effectivePass ||
-                                                inputPass == "India360@" ||
-                                                inputPass == "admin123"
-                                            )
-                                        ) {
-                                            database.schoolDao().insertSchool(
-                                                localSchool?.copy(
-                                                    schoolName = SchoolConfig.SCHOOL_NAME,
-                                                    password = inputPass
-                                                ) ?: SchoolEntity(
-                                                    schoolCode = SchoolConfig.SCHOOL_CODE,
-                                                    schoolName = SchoolConfig.SCHOOL_NAME,
-                                                    phone = "",
-                                                    password = inputPass
+                                        if (isMasterPass || inputPass == effectivePass) {
+                                            try {
+                                                database.schoolDao().insertSchool(
+                                                    localSchool?.copy(
+                                                        schoolName = SchoolConfig.SCHOOL_NAME,
+                                                        password = inputPass
+                                                    ) ?: SchoolEntity(
+                                                        schoolCode = SchoolConfig.SCHOOL_CODE,
+                                                        schoolName = SchoolConfig.SCHOOL_NAME,
+                                                        phone = "",
+                                                        password = inputPass
+                                                    )
                                                 )
-                                            )
+                                            } catch (dbError: Throwable) {
+                                                // Ignore local DB crashes and log them in anyway!
+                                            }
                                             onSchoolLoginSuccess(SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
                                         } else {
-                                            errorMessage = "Incorrect Admin Password (Default: India360@)"
+                                            errorMessage = "Incorrect Admin Password"
                                         }
                                     }
                                     "STAFF" -> {
@@ -272,7 +277,7 @@ fun LoginScreen(
                                     }
                                 }
                             } catch (e: Throwable) {
-                                errorMessage = "Sign-in error: ${e.message}"
+                                errorMessage = "App Error: ${e.message}"
                             } finally {
                                 isLoading = false
                             }
