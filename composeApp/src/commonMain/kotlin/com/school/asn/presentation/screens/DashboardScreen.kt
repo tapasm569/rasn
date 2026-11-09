@@ -251,6 +251,8 @@ fun DashboardScreen(
     // Navigation Drawer / Hamburger Menu State
     var showHamburgerMenu by remember { mutableStateOf(false) }
     var showSchoolProfileSheet by remember { mutableStateOf(false) }
+    var showChangeCodeDialog by remember { mutableStateOf(false) }
+    var newSchoolCodeInput by remember { mutableStateOf(schoolCode) }
     var showBatchSessionDialog by remember { mutableStateOf(false) }
     var showResetPasswordDialog by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
