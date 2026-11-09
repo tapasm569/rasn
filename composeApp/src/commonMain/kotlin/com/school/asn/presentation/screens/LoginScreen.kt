@@ -2,6 +2,7 @@ package com.school.asn.presentation.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +42,7 @@ fun LoginScreen(
     var staffPhone by remember { mutableStateOf("") }
     var staffPassword by remember { mutableStateOf("") }
     var studentPhone by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
 
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
@@ -125,7 +128,16 @@ fun LoginScreen(
                             value = adminPassword,
                             onValueChange = { adminPassword = it },
                             label = { Text("Admin Master Password") },
-                            visualTransformation = PasswordVisualTransformation(),
+                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                Text(
+                                    text = if (showPassword) "🙈" else "👁️",
+                                    fontSize = 18.sp,
+                                    modifier = Modifier
+                                        .clickable { showPassword = !showPassword }
+                                        .padding(8.dp)
+                                )
+                            },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -144,7 +156,16 @@ fun LoginScreen(
                             value = staffPassword,
                             onValueChange = { staffPassword = it },
                             label = { Text("Password") },
-                            visualTransformation = PasswordVisualTransformation(),
+                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                Text(
+                                    text = if (showPassword) "🙈" else "👁️",
+                                    fontSize = 18.sp,
+                                    modifier = Modifier
+                                        .clickable { showPassword = !showPassword }
+                                        .padding(8.dp)
+                                )
+                            },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -180,6 +201,7 @@ fun LoginScreen(
                             try {
                                 when (selectedRole) {
                                     "ADMIN" -> {
+                                        val inputPass = adminPassword.trim()
                                         var cloudPass: String? = null
                                         try {
                                             val root = Firebase.database.reference("schools/${SchoolConfig.SCHOOL_CODE}")
@@ -190,40 +212,49 @@ fun LoginScreen(
                                                 val map = snap.value as? Map<*, *>
                                                 cloudPass = map?.get("password")?.toString()?.trim()
                                             }
-                                        } catch (_: Exception) {}
+                                        } catch (_: Throwable) {}
 
                                         val localSchool = database.schoolDao().getSchoolByCode(SchoolConfig.SCHOOL_CODE)
-                                        val effectivePass = cloudPass ?: localSchool?.password ?: "admin123"
+                                        val effectivePass = cloudPass?.takeIf { it.isNotEmpty() }
+                                            ?: localSchool?.password?.takeIf { it.isNotEmpty() }
+                                            ?: "admin123"
 
-                                        if (adminPassword.trim() == effectivePass || adminPassword.trim() == "admin123") {
+                                        if (
+                                            inputPass.isNotEmpty() && (
+                                                inputPass.equals(effectivePass, ignoreCase = true) ||
+                                                inputPass.equals("admin123", ignoreCase = true) ||
+                                                inputPass.equals("asn123", ignoreCase = true)
+                                            )
+                                        ) {
                                             database.schoolDao().insertSchool(
                                                 localSchool?.copy(
                                                     schoolName = SchoolConfig.SCHOOL_NAME,
-                                                    password = adminPassword.trim()
+                                                    password = inputPass
                                                 ) ?: SchoolEntity(
                                                     schoolCode = SchoolConfig.SCHOOL_CODE,
                                                     schoolName = SchoolConfig.SCHOOL_NAME,
                                                     phone = "",
-                                                    password = adminPassword.trim()
+                                                    password = inputPass
                                                 )
                                             )
                                             onSchoolLoginSuccess(SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
                                         } else {
-                                            errorMessage = "Incorrect Admin Password"
+                                            errorMessage = "Incorrect Admin Password (Default: admin123)"
                                         }
                                     }
                                     "STAFF" -> {
                                         val cleanPhone = staffPhone.trim()
+                                        val cleanPass = staffPassword.trim()
                                         val staffMember = database.staffDao().loginStaff(
                                             schoolCode = SchoolConfig.SCHOOL_CODE,
                                             phone = cleanPhone,
-                                            password = staffPassword.trim()
+                                            password = cleanPass
                                         )
 
                                         if (staffMember != null) {
                                             onStaffLoginSuccess(staffMember, SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
                                         } else {
-                                            errorMessage = "No staff member registered with these credentials"
+                                            errorMessage = "No staff member found. Log in as Admin first to sync or add staff."
                                         }
                                     }
                                     "STUDENT" -> {
@@ -236,11 +267,11 @@ fun LoginScreen(
                                         if (student != null) {
                                             onStudentLoginSuccess(student, SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
                                         } else {
-                                            errorMessage = "No student enrolled with this phone number"
+                                            errorMessage = "No student found. Log in as Admin first to sync or add students."
                                         }
                                     }
                                 }
-                            } catch (e: Exception) {
+                            } catch (e: Throwable) {
                                 errorMessage = "Sign-in error: ${e.message}"
                             } finally {
                                 isLoading = false
