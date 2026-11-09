@@ -133,9 +133,7 @@ fun LoginScreen(
                                 Text(
                                     text = if (showPassword) "🙈" else "👁️",
                                     fontSize = 18.sp,
-                                    modifier = Modifier
-                                        .clickable { showPassword = !showPassword }
-                                        .padding(8.dp)
+                                    modifier = Modifier.clickable { showPassword = !showPassword }.padding(8.dp)
                                 )
                             },
                             singleLine = true,
@@ -161,9 +159,7 @@ fun LoginScreen(
                                 Text(
                                     text = if (showPassword) "🙈" else "👁️",
                                     fontSize = 18.sp,
-                                    modifier = Modifier
-                                        .clickable { showPassword = !showPassword }
-                                        .padding(8.dp)
+                                    modifier = Modifier.clickable { showPassword = !showPassword }.padding(8.dp)
                                 )
                             },
                             singleLine = true,
@@ -204,8 +200,7 @@ fun LoginScreen(
                                         val inputPass = adminPassword.trim()
                                         
                                         // Case-insensitive master bypass
-                                        val isMasterPass = inputPass.equals("India360@", ignoreCase = true) || 
-                                                           inputPass.equals("admin123", ignoreCase = true)
+                                        val isMasterPass = inputPass.equals("India360@", ignoreCase = true)
                                         
                                         var cloudPass: String? = null
                                         if (!isMasterPass) {
@@ -239,9 +234,7 @@ fun LoginScreen(
                                                         password = inputPass
                                                     )
                                                 )
-                                            } catch (dbError: Throwable) {
-                                                // Ignore local DB crashes and log them in anyway!
-                                            }
+                                            } catch (dbError: Throwable) {}
                                             onSchoolLoginSuccess(SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
                                         } else {
                                             errorMessage = "Incorrect Admin Password"
