@@ -89,7 +89,6 @@ fun LoginScreen(
                     )
                 }
 
-                // Role Selector Tabs
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -120,7 +119,6 @@ fun LoginScreen(
                     }
                 }
 
-                // Input Fields
                 when (selectedRole) {
                     "ADMIN" -> {
                         OutlinedTextField(
