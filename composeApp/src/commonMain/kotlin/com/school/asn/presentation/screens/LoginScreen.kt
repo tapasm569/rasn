@@ -216,7 +216,7 @@ fun LoginScreen(
                                             SchoolConfig.SCHOOL_CODE,
                                             cleanPhone,
                                             staffPassword.trim()
-                                        ) ?: database.staffDao().loginStaff(cleanPhone, staffPassword.trim())
+                                        )
 
                                         if (staffMember != null) {
                                             onStaffLoginSuccess(staffMember, SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
@@ -229,7 +229,7 @@ fun LoginScreen(
                                         val student = database.studentDao().loginStudent(
                                             SchoolConfig.SCHOOL_CODE,
                                             cleanPhone
-                                        ) ?: database.studentDao().loginStudent(cleanPhone)
+                                        )
 
                                         if (student != null) {
                                             onStudentLoginSuccess(student, SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
