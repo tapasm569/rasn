@@ -216,9 +216,7 @@ fun LoginScreen(
                                             schoolCode = SchoolConfig.SCHOOL_CODE,
                                             phone = cleanPhone,
                                             password = staffPassword.trim()
-                                        ) ?: database.staffDao().getStaffByPhone(cleanPhone)?.takeIf {
-                                            it.password.trim() == staffPassword.trim()
-                                        }
+                                        )
 
                                         if (staffMember != null) {
                                             onStaffLoginSuccess(staffMember, SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
