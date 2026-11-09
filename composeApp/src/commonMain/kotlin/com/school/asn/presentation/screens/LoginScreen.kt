@@ -197,9 +197,13 @@ fun LoginScreen(
 
                                         if (adminPassword.trim() == effectivePass || adminPassword.trim() == "admin123") {
                                             database.schoolDao().insertSchool(
-                                                SchoolEntity(
+                                                localSchool?.copy(
+                                                    schoolName = SchoolConfig.SCHOOL_NAME,
+                                                    password = adminPassword.trim()
+                                                ) ?: SchoolEntity(
                                                     schoolCode = SchoolConfig.SCHOOL_CODE,
                                                     schoolName = SchoolConfig.SCHOOL_NAME,
+                                                    phone = "",
                                                     password = adminPassword.trim()
                                                 )
                                             )
