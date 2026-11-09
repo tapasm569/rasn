@@ -213,10 +213,12 @@ fun LoginScreen(
                                     "STAFF" -> {
                                         val cleanPhone = staffPhone.trim()
                                         val staffMember = database.staffDao().loginStaff(
-                                            SchoolConfig.SCHOOL_CODE,
-                                            cleanPhone,
-                                            staffPassword.trim()
-                                        )
+                                            schoolCode = SchoolConfig.SCHOOL_CODE,
+                                            phone = cleanPhone,
+                                            password = staffPassword.trim()
+                                        ) ?: database.staffDao().getStaffByPhone(cleanPhone)?.takeIf {
+                                            it.password.trim() == staffPassword.trim()
+                                        }
 
                                         if (staffMember != null) {
                                             onStaffLoginSuccess(staffMember, SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
@@ -227,9 +229,9 @@ fun LoginScreen(
                                     "STUDENT" -> {
                                         val cleanPhone = studentPhone.trim()
                                         val student = database.studentDao().loginStudent(
-                                            SchoolConfig.SCHOOL_CODE,
-                                            cleanPhone
-                                        )
+                                            schoolCode = SchoolConfig.SCHOOL_CODE,
+                                            phone = cleanPhone
+                                        ) ?: database.studentDao().getStudentByPhone(cleanPhone)
 
                                         if (student != null) {
                                             onStudentLoginSuccess(student, SchoolConfig.SCHOOL_CODE, SchoolConfig.SCHOOL_NAME)
