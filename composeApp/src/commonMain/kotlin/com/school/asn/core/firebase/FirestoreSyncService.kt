@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 
 class FirestoreSyncService(private val database: AppDatabase) {
 
-    private val rtdb = Firebase.database
+    private val rtdb = Firebase.database("https://asnapp-704d3-default-rtdb.asia-southeast1.firebasedatabase.app")
     private val scope = CoroutineScope(Dispatchers.Default)
     private val syncJobs = mutableMapOf<String, Job>()
 
@@ -583,13 +583,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                // Prune local batches that were removed from Firebase
-                val localBatches = database.batchDao().getBatchesBySchool(schoolCode).first()
-                for (b in localBatches) {
-                    if (b.id > 0L && b.id !in cloudIds) {
-                        database.batchDao().deleteBatch(b)
-                    }
-                }
+                // Local batches protected from cloud deletion
             }
 
             "students" -> {
@@ -625,13 +619,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                // Prune local students that were removed from Firebase
-                val localStudents = database.studentDao().getStudentsBySchool(schoolCode).first()
-                for (s in localStudents) {
-                    if (s.id > 0L && s.id !in cloudIds) {
-                        database.studentDao().deleteStudent(s)
-                    }
-                }
+                // Local students protected from cloud deletion
             }
 
             "staff" -> {
@@ -661,13 +649,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                // Prune local staff that were removed from Firebase
-                val localStaff = database.staffDao().getStaffBySchool(schoolCode).first()
-                for (st in localStaff) {
-                    if (st.id > 0L && st.id !in cloudIds) {
-                        database.staffDao().deleteStaff(st)
-                    }
-                }
+                // Local staff protected from cloud deletion
             }
 
             "fees", "fee_records" -> {
@@ -693,18 +675,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                // Prune local Room records that were deleted in Firebase
-                val localList = database.feeDao().getFeeRecordsBySchool(schoolCode).first()
-                for (item in localList) {
-                    if (item.id > 0L && item.id !in cloudIds) {
-                        database.feeDao().deleteFeeRecord(item)
-                        try {
-                            val sCode = resolveSchoolCode(schoolCode)
-                            rtdb.reference("schools").child(sCode).child("fees").child(item.id.toString()).removeValue()
-                            rtdb.reference("schools").child(sCode).child("fee_records").child(item.id.toString()).removeValue()
-                        } catch (_: Exception) {}
-                    }
-                }
+                // Local fees protected
             }
 
             "expenses" -> {

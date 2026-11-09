@@ -2367,13 +2367,18 @@ AddNewOptionItem(
                             onClick = {
                                 scope.launch {
                                     val currentSchool = database.schoolDao().getSchoolByCode(schoolCode)
-                                    if (currentSchool != null) {
-                                        val updated = currentSchool.copy(masterSubjects = subjectsStr)
-                                        database.schoolDao().insertSchool(updated)
-                                        try {
-                                            FirestoreSyncService(database).pushSchoolProfile(schoolCode, updated.schoolName, subjectsStr)
-                                        } catch (_: Exception) {}
-                                    }
+                                    val updated = (currentSchool ?: com.school.asn.core.database.entity.SchoolEntity(
+                                        schoolCode = schoolCode,
+                                        schoolName = schoolName.ifBlank { "Adarsha Sishu Niketan" },
+                                        phone = "",
+                                        email = "",
+                                        address = "",
+                                        password = "India360@"
+                                    )).copy(masterSubjects = subjectsStr)
+                                    database.schoolDao().insertSchool(updated)
+                                    try {
+                                        FirestoreSyncService(database).pushSchoolProfile(schoolCode, updated.schoolName, subjectsStr)
+                                    } catch (_: Exception) {}
                                     showManageSubjectsDialog = false
                                     if (batches.none { it.defaultMonthlyTuition > 0.0 || it.feeTemplateRaw.isNotBlank() }) {
                                         showSetAdmissionFeeDialog = true

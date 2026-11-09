@@ -529,6 +529,9 @@ fun LoginScreen(
                                                     address = "",
                                                     password = "India360@"
                                                 )
+                                                try {
+                                                    database.schoolDao().insertSchool(school!!)
+                                                } catch (_: Exception) {}
                                             }
 
                                             if (school == null) {

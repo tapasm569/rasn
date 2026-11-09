@@ -520,12 +520,10 @@ fun AddBatchScreen(
                                             schoolCode,
                                             newBatch.copy(id = insertedId)
                                         )
-                                        onNavigateBack()
                                     } catch (e: Exception) {
                                         e.printStackTrace()
-                                        // Keep the locally saved class and remain on this screen
-                                        // so the user can retry instead of silently losing the upload.
                                     }
+                                    onNavigateBack()
                                 }
                             }
                         }
