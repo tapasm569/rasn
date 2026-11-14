@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Adarsha Sishu Niketan | Ranirhat, Mekhliganj, Cooch Behar</title>
+    <meta name="description" content="Official Website of Adarsha Sishu Niketan, Ranirhat, Mekhliganj, Cooch Behar (735301). Quality education, smart digital campus, online admission & student portal." />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', '"Hind Siliguri"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#2563eb',
+                            600: '#1d4ed8',
+                            700: '#1e40af',
+                            800: '#1e3a8a',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .animate-marquee {
+            display: inline-block;
+            white-space: nowrap;
+            animation: marquee 28s linear infinite;
+        }
+        .animate-marquee:hover {
+            animation-play-state: paused;
+        }
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- 1. TOP LIVE ANNOUNCEMENT TICKER -->
+    <div class="bg-brand-900 text-white text-xs sm:text-sm py-2 px-4 overflow-hidden relative border-b border-brand-800">
+        <div class="max-w-7xl mx-auto flex items-center">
+            <span class="bg-amber-500 text-slate-950 font-extrabold px-2.5 py-0.5 rounded-full text-[11px] uppercase tracking-wider shrink-0 z-10 mr-3 shadow">
+                📢 <span data-i18n="live_updates">Notice</span>
+            </span>
+            <div class="overflow-hidden w-full">
+                <div id="topTickerText" class="animate-marquee font-medium text-amber-100">
+                    🌟 Welcome to Adarsha Sishu Niketan, Ranirhat, Mekhliganj, Cooch Behar (735301) • Admissions Open for Academic Session 2026–2027! Call +91 9932655607 for Enquiries.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. STICKY NAVIGATION BAR -->
+    <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
+            <!-- Brand Logo & Name -->
+            <a href="#" class="flex items-center gap-3 group">
+                <div id="navLogoContainer" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-800 to-brand-500 flex items-center justify-center text-white text-2xl shadow-md overflow-hidden shrink-0">
+                    🏫
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-xl text-slate-900 tracking-tight leading-tight" data-i18n="school_name">
+                        ADARSHA SISHU NIKETAN
+                    </h1>
+                    <p class="text-[11px] sm:text-xs font-semibold text-brand-600" data-i18n="school_loc_short">
+                        Ranirhat, Mekhliganj • Code: ASN001
+                    </p>
+                </div>
+            </a>
+
+            <!-- Desktop Navigation Links -->
+            <nav class="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600">
+                <a href="#about" class="hover:text-brand-600 transition" data-i18n="nav_about">About Us</a>
+                <a href="#academics" class="hover:text-brand-600 transition" data-i18n="nav_academics">Academics</a>
+                <a href="#notices" class="hover:text-brand-600 transition" data-i18n="nav_notices">Notice Board</a>
+                <a href="#faculty" class="hover:text-brand-600 transition" data-i18n="nav_faculty">Faculty</a>
+                <a href="#gallery" class="hover:text-brand-600 transition" data-i18n="nav_gallery">Gallery</a>
+                <a href="#contact" class="hover:text-brand-600 transition" data-i18n="nav_contact">Contact</a>
+            </nav>
+
+            <!-- Action Buttons & Language Switcher -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="toggleLanguage()" id="langBtn" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
+                    বাংলা / EN
+                </button>
+                <button onclick="openPortalModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+                    <span>🎒</span> <span data-i18n="btn_portal">Student Portal</span>
+                </button>
+                <a href="#admission" class="hidden sm:inline-flex px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm shadow-sm transition" data-i18n="btn_apply">
+                    Apply Online
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 3. HERO SECTION -->
+    <section class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-brand-900 to-brand-700 text-white py-16 sm:py-24">
+        <div class="absolute inset-0 opacity-15 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:20px_20px]"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid lg:grid-cols-12 gap-10 items-center">
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-amber-300 text-xs font-bold uppercase tracking-wider">
+                        <span>✨</span> <span data-i18n="hero_badge">Admissions Open • Session 2026 - 2027</span>
+                    </div>
+                    <h2 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12]" data-i18n="hero_title">
+                        Shaping Young Minds with Excellence & Values
+                    </h2>
+                    <p class="text-slate-200 text-base sm:text-lg max-w-2xl leading-relaxed" data-i18n="hero_desc">
+                        Welcome to <strong class="text-white">Adarsha Sishu Niketan</strong>, Ranirhat, Mekhliganj, Cooch Behar. We combine strong foundational academics, caring faculty, and a 100% smart digital campus for your child's bright future.
+                    </p>
+                    <div class="flex flex-wrap gap-3.5 pt-2">
+                        <a href="#admission" class="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-amber-500/25 transition flex items-center gap-2">
+                            <span>📝</span> <span data-i18n="hero_cta_admission">Online Admission Enquiry</span>
+                        </a>
+                        <button onclick="openPortalModal()" class="px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm sm:text-base backdrop-blur transition flex items-center gap-2">
+                            <span>🔐</span> <span data-i18n="hero_cta_portal">Parent / Student Login</span>
+                        </button>
+                        <a href="https://wa.me/919932655607?text=Hello%20Adarsha%20Sishu%20Niketan%2C%20I%20would%20like%20to%20enquire%20about%20admission." target="_blank" class="px-5 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm sm:text-base shadow-lg transition flex items-center gap-2">
+                            <span>💬</span> <span>WhatsApp Us</span>
+                        </a>
+                    </div>
+                    <div class="pt-3 flex flex-wrap items-center gap-6 text-xs sm:text-sm text-slate-300 font-medium">
+                        <div class="flex items-center gap-2">📍 <span>Ranirhat, Mekhliganj, Cooch Behar - 735301</span></div>
+                        <div class="flex items-center gap-2">📞 <a href="tel:9932655607" class="text-amber-300 font-bold hover:underline">+91 9932655607</a></div>
+                    </div>
+                </div>
+
+                <!-- Live Campus Stats Card -->
+                <div class="lg:col-span-5">
+                    <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+                        <div class="flex items-center justify-between border-b border-white/15 pb-4">
+                            <div>
+                                <span class="text-xs uppercase tracking-widest text-amber-300 font-bold">Live Digital Campus</span>
+                                <h3 class="text-xl font-extrabold text-white mt-0.5">Adarsha Sishu Niketan</h3>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Live Sync
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3 text-center">
+                            <div class="bg-white/10 rounded-2xl p-4 border border-white/10">
+                                <div id="statStudents" class="text-2xl sm:text-3xl font-black text-amber-400">--</div>
+                                <div class="text-xs text-slate-200 font-semibold mt-1" data-i18n="stat_students">Students</div>
+                            </div>
+                            <div class="bg-white/10 rounded-2xl p-4 border border-white/10">
+                                <div id="statClasses" class="text-2xl sm:text-3xl font-black text-sky-300">--</div>
+                                <div class="text-xs text-slate-200 font-semibold mt-1" data-i18n="stat_classes">Classes</div>
+                            </div>
+                            <div class="bg-white/10 rounded-2xl p-4 border border-white/10">
+                                <div id="statStaff" class="text-2xl sm:text-3xl font-black text-emerald-300">--</div>
+                                <div class="text-xs text-slate-200 font-semibold mt-1" data-i18n="stat_teachers">Teachers</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-950/40 rounded-2xl p-4 space-y-2 text-xs sm:text-sm border border-white/10">
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Institute Code:</span>
+                                <span class="font-bold text-amber-300">ASN001</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Principal:</span>
+                                <span class="font-bold text-white">Tapas Mondal</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Academic Cycle:</span>
+                                <span id="statSession" class="font-bold text-emerald-300">Jan – Dec (2026)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. ABOUT US & PRINCIPAL'S MESSAGE -->
+    <section id="about" class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid lg:grid-cols-12 gap-10 items-center">
+            <!-- Principal Card -->
+            <div class="lg:col-span-5">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200/80 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-brand-50 rounded-bl-full -z-0"></div>
+                    <div class="relative z-10 space-y-5">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-extrabold uppercase tracking-wider">
+                            🎓 From The Principal's Desk
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-700 to-brand-500 text-white flex items-center justify-center text-2xl font-extrabold shadow-md">
+                                TM
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-extrabold text-slate-900">Tapas Mondal</h3>
+                                <p class="text-xs sm:text-sm font-semibold text-brand-600">Principal, Adarsha Sishu Niketan</p>
+                                <p class="text-xs text-slate-500">M.A., B.Ed.</p>
+                            </div>
+                        </div>
+                        <blockquote class="text-slate-600 text-sm sm:text-base italic leading-relaxed border-l-4 border-amber-500 pl-4">
+                            "At Adarsha Sishu Niketan, our mission is to nurture every child with strong academic fundamentals, moral discipline, and modern digital literacy. Through our real-time parent-school portal, we ensure complete transparency in attendance, daily lessons, and student progress."
+                        </blockquote>
+                        <div class="pt-2 flex items-center justify-between text-xs text-slate-500 border-t border-slate-100">
+                            <span>📍 Ranirhat, Mekhliganj, Cooch Behar</span>
+                            <a href="tel:9932655607" class="font-bold text-brand-600 hover:underline">📞 9932655607</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Why Choose Us Features -->
+            <div class="lg:col-span-7 space-y-6">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-widest text-brand-600">Why Choose Our School</span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-1" data-i18n="about_heading">
+                        A Modern Smart School Dedicated to Holistic Growth
+                    </h2>
+                </div>
+                <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                    Located at Ranirhat, Mekhliganj in Cooch Behar district (PIN 735301), <strong>Adarsha Sishu Niketan</strong> provides a joyful, disciplined, and technology-enabled learning environment where children build confidence from their very first classroom step.
+                </p>
+
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl shrink-0">📱</div>
+                        <div>
+                            <h4 class="font-bold text-slate-900 text-sm sm:text-base">Smart Digital Parent App</h4>
+                            <p class="text-xs text-slate-600 mt-1">Track daily attendance, homework, exam marks, and digital fee receipts live from your phone.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl shrink-0">👩‍🏫</div>
+                        <div>
+                            <h4 class="font-bold text-slate-900 text-sm sm:text-base">Caring & Qualified Faculty</h4>
+                            <p class="text-xs text-slate-600 mt-1">Experienced teachers offering individual attention and regular parent-teacher interaction.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl shrink-0">💻</div>
+                        <div>
+                            <h4 class="font-bold text-slate-900 text-sm sm:text-base">Computer & Co-Curriculars</h4>
+                            <p class="text-xs text-slate-600 mt-1">Balanced focus on Mathematics, Science, English, Bengali, Computer, Drawing & Physical Education.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-2xl shrink-0">🛡️</div>
+                        <div>
+                            <h4 class="font-bold text-slate-900 text-sm sm:text-base">Safe & Disciplined Campus</h4>
+                            <p class="text-xs text-slate-600 mt-1">Clean classrooms, regular assessments, and moral values in the heart of Ranirhat.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. ACADEMICS & CLASSES OFFERED (LIVE FROM FIREBASE) -->
+    <section id="academics" class="py-16 bg-white border-y border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-widest text-brand-600">Academic Structure</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1" data-i18n="academics_heading">
+                        Classes & Subjects Offered
+                    </h2>
+                </div>
+                <a href="#admission" class="text-sm font-bold text-brand-600 hover:text-brand-700">
+                    Enquire for Admission ➔
+                </a>
+            </div>
+
+            <!-- Master Subjects Pills -->
+            <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Core Subjects Taught Across Campus</h3>
+                <div id="subjectsContainer" class="flex flex-wrap gap-2">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Classes Grid -->
+            <div id="classesGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <!-- Populated dynamically from Firebase batches -->
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. LIVE DIGITAL NOTICE BOARD -->
+    <section id="notices" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+                <span class="text-xs font-extrabold uppercase tracking-widest text-amber-600">Real-Time Circulars</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1" data-i18n="notices_heading">
+                    Live School Notice Board 🔔
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">Automatically synced with the Adarsha Sishu Niketan Admin App.</p>
+            </div>
+        </div>
+
+        <div id="noticesContainer" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- Populated from schools/ASN001/announcements -->
+        </div>
+    </section>
+
+    <!-- 7. OUR TEACHING FACULTY (LIVE FROM FIREBASE) -->
+    <section id="faculty" class="py-16 bg-slate-900 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div class="text-center max-w-2xl mx-auto space-y-2">
+                <span class="text-xs font-extrabold uppercase tracking-widest text-amber-400">Dedicated Mentors</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold" data-i18n="faculty_heading">Our Respected Teaching Faculty</h2>
+                <p class="text-slate-400 text-sm">Guided by Principal Tapas Mondal and a committed team of educators.</p>
+            </div>
+
+            <div id="facultyGrid" class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+                <!-- Populated dynamically from schools/ASN001/staff -->
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. SCHOOL EVENTS & CAMPUS GALLERY -->
+    <section id="gallery" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div class="text-center max-w-2xl mx-auto">
+            <span class="text-xs font-extrabold uppercase tracking-widest text-brand-600">Campus Life</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1" data-i18n="gallery_heading">
+                Activities & Celebrations at Adarsha Sishu Niketan
+            </h2>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="bg-gradient-to-br from-amber-50 to-orange-100 border border-amber-200 rounded-2xl p-6 flex flex-col justify-between h-52">
+                <span class="text-4xl">🪔</span>
+                <div>
+                    <span class="text-[11px] font-bold uppercase text-amber-700">Cultural Heritage</span>
+                    <h4 class="font-extrabold text-slate-900 text-lg mt-0.5">Saraswati Puja & Cultural Fest</h4>
+                    <p class="text-xs text-slate-600 mt-1">Annual devotion, music, recitation, and student art exhibitions.</p>
+                </div>
+            </div>
+            <div class="bg-gradient-to-br from-emerald-50 to-teal-100 border border-emerald-200 rounded-2xl p-6 flex flex-col justify-between h-52">
+                <span class="text-4xl">🏆</span>
+                <div>
+                    <span class="text-[11px] font-bold uppercase text-emerald-700">Physical Fitness</span>
+                    <h4 class="font-extrabold text-slate-900 text-lg mt-0.5">Annual Sports & Prize Day</h4>
+                    <p class="text-xs text-slate-600 mt-1">Track events, team games, and awards for academic & sports excellence.</p>
+                </div>
+            </div>
+            <div class="bg-gradient-to-br from-blue-50 to-indigo-100 border border-blue-200 rounded-2xl p-6 flex flex-col justify-between h-52">
+                <span class="text-4xl">🇮🇳</span>
+                <div>
+                    <span class="text-[11px] font-bold uppercase text-blue-700">National Pride</span>
+                    <h4 class="font-extrabold text-slate-900 text-lg mt-0.5">Independence & Republic Day</h4>
+                    <p class="text-xs text-slate-600 mt-1">Flag hoisting, parade, patriotic songs, and speeches by students.</p>
+                </div>
+            </div>
+            <div class="bg-gradient-to-br from-purple-50 to-pink-100 border border-purple-200 rounded-2xl p-6 flex flex-col justify-between h-52">
+                <span class="text-4xl">🎨</span>
+                <div>
+                    <span class="text-[11px] font-bold uppercase text-purple-700">Creative Minds</span>
+                    <h4 class="font-extrabold text-slate-900 text-lg mt-0.5">Drawing, Quiz & Science Fair</h4>
+                    <p class="text-xs text-slate-600 mt-1">Regular competitions to sharpen creativity and general knowledge.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 9. ONLINE ADMISSION ENQUIRY FORM (SYNCS TO APP + WHATSAPP) -->
+    <section id="admission" class="py-16 bg-gradient-to-b from-brand-50 to-white border-t border-slate-200">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-white rounded-3xl shadow-xl border border-slate-200/90 overflow-hidden grid lg:grid-cols-12">
+                <div class="lg:col-span-5 bg-gradient-to-br from-brand-800 to-brand-600 text-white p-8 flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-extrabold text-xs uppercase">Session 2026 - 2027</span>
+                        <h3 class="text-2xl sm:text-3xl font-extrabold leading-tight" data-i18n="form_side_title">
+                            Apply for Admission at Adarsha Sishu Niketan
+                        </h3>
+                        <p class="text-brand-100 text-sm leading-relaxed">
+                            Submit your child's details below. Your enquiry is sent directly to Principal Tapas Mondal's school management app for immediate verification.
+                        </p>
+                    </div>
+
+                    <div class="space-y-3 pt-8 border-t border-white/15 text-xs sm:text-sm">
+                        <div class="flex items-start gap-2.5">
+                            <span>📍</span>
+                            <span><strong>Address:</strong> Ranirhat, Mekhliganj, Cooch Behar, West Bengal - 735301</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <span>📞</span>
+                            <span><strong>Helpline:</strong> +91 9932655607</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <span>👨‍💼</span>
+                            <span><strong>Principal:</strong> Tapas Mondal</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 p-6 sm:p-8">
+                    <form id="enquiryForm" onsubmit="submitAdmissionEnquiry(event)" class="space-y-4">
+                        <div class="grid sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Student Full Name *</label>
+                                <input type="text" id="enqStudentName" required placeholder="e.g. Aarav Roy" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none text-sm font-medium" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Parent / Guardian Name *</label>
+                                <input type="text" id="enqParentName" required placeholder="e.g. Subrata Roy" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none text-sm font-medium" />
+                            </div>
+                        </div>
+
+                        <div class="grid sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Mobile / WhatsApp Number *</label>
+                                <input type="tel" id="enqPhone" required pattern="[0-9]{10}" placeholder="10-digit mobile number" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none text-sm font-medium" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Admission For Class *</label>
+                                <select id="enqClass" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none text-sm font-semibold bg-white">
+                                    <option value="">Select Target Class</option>
+                                    <option value="Nursery">Nursery</option>
+                                    <option value="LKG">LKG</option>
+                                    <option value="UKG">UKG</option>
+                                    <option value="Class 1">Class 1</option>
+                                    <option value="Class 2">Class 2</option>
+                                    <option value="Class 3">Class 3</option>
+                                    <option value="Class 4">Class 4</option>
+                                    <option value="Class 5">Class 5</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Address / Message / Previous School</label>
+                            <textarea id="enqNotes" rows="3" placeholder="Village/Town name or any question about admission..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none text-sm font-medium"></textarea>
+                        </div>
+
+                        <div id="enqStatusBox" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold"></div>
+
+                        <div class="flex flex-wrap gap-3 pt-2">
+                            <button type="submit" id="enqSubmitBtn" class="flex-1 py-3.5 px-6 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition">
+                                🚀 Submit Admission Enquiry
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 10. CONTACT, MAP & DIGITAL APP DOWNLOAD SECTION -->
+    <section id="contact" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div class="grid lg:grid-cols-12 gap-8 items-stretch">
+            <div class="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm flex flex-col justify-between space-y-6">
+                <div class="space-y-4">
+                    <span class="text-xs font-extrabold uppercase tracking-widest text-brand-600">Get In Touch</span>
+                    <h3 class="text-2xl font-extrabold text-slate-900">Visit Adarsha Sishu Niketan</h3>
+                    <div class="space-y-3 text-sm text-slate-600 pt-2">
+                        <p class="flex items-start gap-3">
+                            <span class="text-lg">📍</span>
+                            <span><strong>Campus Address:</strong><br/>Ranirhat, Mekhliganj, Cooch Behar, West Bengal – 735301</span>
+                        </p>
+                        <p class="flex items-center gap-3">
+                            <span class="text-lg">👨‍💼</span>
+                            <span><strong>Principal:</strong> Tapas Mondal</span>
+                        </p>
+                        <p class="flex items-center gap-3">
+                            <span class="text-lg">📞</span>
+                            <span><strong>Phone / WhatsApp:</strong> <a href="tel:9932655607" class="text-brand-600 font-bold hover:underline">+91 9932655607</a></span>
+                        </p>
+                        <p class="flex items-center gap-3">
+                            <span class="text-lg">🏛️</span>
+                            <span><strong>School Code:</strong> <code class="bg-slate-100 px-2 py-0.5 rounded font-bold text-slate-900">ASN001</code></span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 space-y-3">
+                    <div class="text-xs font-bold uppercase text-slate-400">Official School Apps</div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <a href="https://github.com/tapasm569/rasn/actions" target="_blank" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+                            <span>🤖</span> <span>Android App</span>
+                        </a>
+                        <a href="https://github.com/tapasm569/rasn/actions" target="_blank" class="p-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+                            <span>💻</span> <span>Windows PC App</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Google Map Embed for Ranirhat, Mekhliganj, Cooch Behar 735301 -->
+            <div class="lg:col-span-7 bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm min-h-[340px]">
+                <iframe
+                    title="Adarsha Sishu Niketan Location Map"
+                    src="https://www.google.com/maps?q=Ranirhat,+Mekhliganj,+Cooch+Behar,+West+Bengal+735301&output=embed"
+                    width="100%"
+                    height="100%"
+                    style="border:0; min-height: 340px;"
+                    allowfullscreen=""
+                    loading="lazy">
+                </iframe>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-950 text-slate-400 py-10 border-t border-slate-800 text-xs sm:text-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+                <p class="font-bold text-white">Adarsha Sishu Niketan (Code: ASN001)</p>
+                <p>Ranirhat, Mekhliganj, Cooch Behar, West Bengal - 735301 • Principal: Tapas Mondal</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="tel:9932655607" class="hover:text-white">📞 +91 9932655607</a>
+                <span>•</span>
+                <button onclick="openPortalModal()" class="text-amber-400 font-bold hover:underline">Student Web Portal</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- FLOATING WHATSAPP QUICK BUTTON -->
+    <a href="https://wa.me/919932655607?text=Hello%20Principal%20Tapas%20Mondal%2C%20I%20am%20visiting%20the%20Adarsha%20Sishu%20Niketan%20website."
+       target="_blank"
+       class="fixed bottom-5 right-5 z-40 bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-3 rounded-full shadow-xl flex items-center gap-2 font-bold text-xs sm:text-sm transition transform hover:scale-105">
+        <span class="text-lg">💬</span> <span>Chat on WhatsApp</span>
+    </a>
+
+    <!-- =================================================================== -->
+    <!-- STUDENT / PARENT LIVE PORTAL MODAL (SYNCED WITH FIREBASE ASN001)    -->
+    <!-- =================================================================== -->
+    <div id="portalModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-brand-900 to-brand-700 text-white px-6 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">🎒</span>
+                    <div>
+                        <h3 class="font-extrabold text-base sm:text-lg">Student & Parent Web Portal</h3>
+                        <p class="text-[11px] text-brand-100">Adarsha Sishu Niketan • Code: ASN001</p>
+                    </div>
+                </div>
+                <button onclick="closePortalModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-6">
+                <!-- Login View -->
+                <div id="portalLoginView" class="max-w-md mx-auto py-6 space-y-4">
+                    <div class="text-center space-y-1">
+                        <h4 class="text-xl font-extrabold text-slate-900">Sign In to Student Portal</h4>
+                        <p class="text-xs text-slate-500">Enter your Registered Mobile Number to view live attendance, homework, fees & marks.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Institute Code</label>
+                        <input type="text" id="portalCodeInput" value="ASN001" readonly class="w-full px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-300 text-sm font-bold text-slate-700" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Registered Mobile Number *</label>
+                        <input type="tel" id="portalPhoneInput" placeholder="Enter 10-digit mobile number" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-500 outline-none text-sm font-semibold" />
+                    </div>
+                    <div id="portalLoginError" class="hidden text-xs font-bold text-red-600 bg-red-50 p-3 rounded-xl"></div>
+                    <button onclick="loginStudentPortal()" class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm shadow">
+                        Sign In 🚀
+                    </button>
+                </div>
+
+                <!-- Logged-in Student Dashboard View -->
+                <div id="portalDashboardView" class="hidden space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4 bg-brand-50 p-4 rounded-2xl border border-brand-100">
+                        <div class="flex items-center gap-3.5">
+                            <div id="stAvatar" class="w-14 h-14 rounded-2xl bg-brand-600 text-white flex items-center justify-center font-extrabold text-xl overflow-hidden">🎓</div>
+                            <div>
+                                <h4 id="stName" class="text-lg font-extrabold text-slate-900">Student Name</h4>
+                                <p id="stMeta" class="text-xs font-semibold text-brand-700">Class • Roll No</p>
+                                <p id="stGuardian" class="text-xs text-slate-500">Guardian</p>
+                            </div>
+                        </div>
+                        <button onclick="logoutStudentPortal()" class="px-3.5 py-1.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs">
+                            🚪 Logout
+                        </button>
+                    </div>
+
+                    <!-- Quick Summary Cards -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-emerald-50 border border-emerald-200 p-3.5 rounded-2xl">
+                            <div class="text-[11px] font-bold text-emerald-700 uppercase">Present Days</div>
+                            <div id="stPresentCount" class="text-2xl font-black text-emerald-900 mt-0.5">0</div>
+                        </div>
+                        <div class="bg-rose-50 border border-rose-200 p-3.5 rounded-2xl">
+                            <div class="text-[11px] font-bold text-rose-700 uppercase">Absent Days</div>
+                            <div id="stAbsentCount" class="text-2xl font-black text-rose-900 mt-0.5">0</div>
+                        </div>
+                        <div class="bg-blue-50 border border-blue-200 p-3.5 rounded-2xl">
+                            <div class="text-[11px] font-bold text-blue-700 uppercase">Total Fee Paid</div>
+                            <div id="stFeePaid" class="text-2xl font-black text-blue-900 mt-0.5">₹0</div>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl">
+                            <div class="text-[11px] font-bold text-amber-800 uppercase">Monthly Tuition</div>
+                            <div id="stMonthlyFee" class="text-2xl font-black text-amber-900 mt-0.5">₹0</div>
+                        </div>
+                    </div>
+
+                    <!-- Homework & Classwork -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
+                            <h5 class="font-extrabold text-sm text-slate-900">📋 Class Homework</h5>
+                            <div id="stHomeworkList" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+                        </div>
+                        <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
+                            <h5 class="font-extrabold text-sm text-slate-900">📊 Daily Classwork & Study Material</h5>
+                            <div id="stClassworkList" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+                        </div>
+                    </div>
+
+                    <!-- Fee Receipts & Online Leave Request -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
+                            <h5 class="font-extrabold text-sm text-slate-900">💰 Fee Payment History</h5>
+                            <div id="stFeeList" class="space-y-2 max-h-56 overflow-y-auto text-xs"></div>
+                        </div>
+
+                        <div class="border border-slate-200 rounded-2xl p-4 space-y-3 bg-slate-50">
+                            <h5 class="font-extrabold text-sm text-slate-900">✉️ Apply for Student Leave</h5>
+                            <form onsubmit="submitStudentLeave(event)" class="space-y-2.5 text-xs">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="text" id="leaveStart" required placeholder="From (DD/MM/YYYY)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+                                    <input type="text" id="leaveEnd" required placeholder="To (DD/MM/YYYY)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+                                </div>
+                                <input type="text" id="leaveReason" required placeholder="Reason for leave..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+                                <button type="submit" class="w-full py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold">
+                                    Submit Leave Application
+                                </button>
+                                <div id="leaveStatusMsg" class="hidden text-emerald-700 font-bold"></div>
+                            </form>
+                            <div id="stLeaveHistory" class="space-y-1.5 pt-2 text-[11px]"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIREBASE REST & REALTIME SYNC SCRIPT -->
+    <script>
+        const RTDB_BASE = "https://asnapp-704d3-default-rtdb.asia-southeast1.firebasedatabase.app";
+        const SCHOOL_CODE = "ASN001";
+        let schoolDataCache = {};
+        let currentLang = "en";
+        let loggedInStudent = null;
+
+        const i18nDict = {
+            bn: {
+                live_updates: "জরুরি বিজ্ঞপ্তি",
+                school_name: "আদর্শ শিশু নিকেতন",
+                school_loc_short: "রাণীরহাট, মেখলিগঞ্জ • কোড: ASN001",
+                nav_about: "আমাদের সম্পর্কে",
+                nav_academics: "পঠন-পাঠন",
+                nav_notices: "নোটিশ বোর্ড",
+                nav_faculty: "শিক্ষকমণ্ডলী",
+                nav_gallery: "গ্যালারি",
+                nav_contact: "যোগাযোগ",
+                btn_portal: "স্টুডেন্ট পোর্টাল",
+                btn_apply: "ভর্তি ফর্ম",
+                hero_badge: "ভর্তি চলছে • শিক্ষাবর্ষ ২০২৬ - ২০২৭",
+                hero_title: "আদর্শ শিক্ষা ও নৈতিক মূল্যবোধের নির্ভরযোগ্য প্রতিষ্ঠান",
+                hero_desc: "রাণীরহাট, মেখলিগঞ্জ, কোচবিহারে অবস্থিত আদর্শ শিশু নিকেতনে আপনার সন্তানকে স্বাগতম। অভিজ্ঞ শিক্ষকমণ্ডলী এবং ১০০% ডিজিটাল স্মার্ট ক্যাম্পাসের মাধ্যমে আমরা গড়ে তুলি উজ্জ্বল ভবিষ্যৎ।",
+                hero_cta_admission: "অনলাইন ভর্তি অনুসন্ধান",
+                hero_cta_portal: "অভিভাবক ও ছাত্র লগইন",
+                stat_students: "শিক্ষার্থী",
+                stat_classes: "শ্রেণী",
+                stat_teachers: "শিক্ষক-শিক্ষিকা",
+                about_heading: "সন্তানের সার্বিক বিকাশে একটি আধুনিক স্মার্ট স্কুল",
+                academics_heading: "আমাদের শ্রেণীসমূহ ও পাঠ্যক্রম",
+                notices_heading: "ডিজিটাল নোটিশ বোর্ড 🔔",
+                faculty_heading: "আমাদের শ্রদ্ধেয় শিক্ষকমণ্ডলী",
+                gallery_heading: "স্কুলের অনুষ্ঠান ও কার্যক্রম",
+                form_side_title: "আদর্শ শিশু নিকেতনে ভর্তির জন্য আবেদন করুন"
+            }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === "en" ? "bn" : "en";
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                const key = el.getAttribute("data-i18n");
+                if (!el.dataset.origEn) el.dataset.origEn = el.innerHTML;
+                if (currentLang === "bn" && i18nDict.bn[key]) {
+                    el.innerHTML = i18nDict.bn[key];
+                } else if (el.dataset.origEn) {
+                    el.innerHTML = el.dataset.origEn;
+                }
+            });
+        }
+
+        function formatTodayDDMMYYYY() {
+            const d = new Date();
+            const day = String(d.getDate()).padStart(2, '0');
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            return `${day}/${month}/${d.getFullYear()}`;
+        }
+
+        async function loadSchoolPortalData() {
+            try {
+                const res = await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}.json`);
+                const data = (await res.json()) || {};
+                schoolDataCache = data;
+
+                // 1. Logo & Profile
+                const info = data.info || {};
+                const profile = data.profile || {};
+                if (info.photoBase64 && info.photoBase64.length > 20) {
+                    const src = info.photoBase64.startsWith("data:") ? info.photoBase64 : `data:image/jpeg;base64,${info.photoBase64}`;
+                    document.getElementById("navLogoContainer").innerHTML = `<img src="${src}" alt="School Logo" class="w-full h-full object-cover" />`;
+                }
+                if (profile.activeSession) {
+                    document.getElementById("statSession").textContent = `Jan – Dec (${profile.activeSession})`;
+                }
+
+                // 2. Counts
+                const studentsList = Object.values(data.students || {});
+                const batchesList = Object.values(data.batches || {});
+                const staffList = Object.values(data.staff || {});
+                const announcementsList = Object.values(data.announcements || {}).sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+
+                document.getElementById("statStudents").textContent = studentsList.length || "50+";
+                document.getElementById("statClasses").textContent = batchesList.length || "8";
+                document.getElementById("statStaff").textContent = staffList.length || "10+";
+
+                // 3. Master Subjects
+                const rawSubjects = info.masterSubjects || profile.masterSubjects || "Bengali, English, Mathematics, Science, Geography, History, Computer, Drawing, General Knowledge, Physical Education";
+                const subjectsArr = rawSubjects.split(",").map(s => s.trim()).filter(Boolean);
+                document.getElementById("subjectsContainer").innerHTML = subjectsArr.map(sub =>
+                    `<span class="px-3.5 py-1.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-800 text-xs font-bold">📘 ${sub}</span>`
+                ).join("");
+
+                // 4. Classes Offered Grid & Admission Form Dropdown
+                const defaultBatches = [
+                    { batchName: "Nursery", sections: "A, B", subjects: "Bengali, English, Numbers, Drawing, Rhymes" },
+                    { batchName: "LKG", sections: "A, B", subjects: "Bengali, English, Mathematics, Drawing, General Knowledge" },
+                    { batchName: "UKG", sections: "A, B", subjects: "Bengali, English, Mathematics, Environmental Studies, Drawing" },
+                    { batchName: "Class 1", sections: "A, B", subjects: "Bengali, English, Mathematics, Science, Computer, Drawing" },
+                    { batchName: "Class 2", sections: "A, B", subjects: "Bengali, English, Mathematics, Science, Computer, General Knowledge" },
+                    { batchName: "Class 3", sections: "A, B", subjects: "Bengali, English, Mathematics, Science, History, Geography, Computer" },
+                    { batchName: "Class 4", sections: "A, B", subjects: "Bengali, English, Mathematics, Science, History, Geography, Computer" },
+                    { batchName: "Class 5", sections: "A, B", subjects: "Bengali, English, Mathematics, Science, History, Geography, Computer" }
+                ];
+                const displayBatches = batchesList.length > 0 ? batchesList : defaultBatches;
+                document.getElementById("classesGrid").innerHTML = displayBatches.map(b => `
+                    <div class="bg-slate-50 hover:bg-brand-50/60 transition rounded-2xl p-5 border border-slate-200 flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <h4 class="font-extrabold text-lg text-slate-900">${b.batchName}</h4>
+                                <span class="px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700 text-[11px] font-bold">Sec: ${b.sections || "A"}</span>
+                            </div>
+                            <p class="text-xs text-slate-600 mt-2 line-clamp-3">${b.subjects || rawSubjects}</p>
+                        </div>
+                        <a href="#admission" onclick="document.getElementById('enqClass').value='${b.batchName}'" class="text-xs font-extrabold text-brand-600 hover:underline pt-2 border-t border-slate-200/80">
+                            Apply for ${b.batchName} ➔
+                        </a>
+                    </div>
+                `).join("");
+
+                if (batchesList.length > 0) {
+                    const selectEl = document.getElementById("enqClass");
+                    selectEl.innerHTML = `<option value="">Select Target Class</option>` + batchesList.map(b => `<option value="${b.batchName}">${b.batchName}</option>`).join("");
+                }
+
+                // 5. Announcements & Top Ticker
+                if (announcementsList.length > 0) {
+                    document.getElementById("topTickerText").textContent = announcementsList.map(a => `🔔 [${a.date || "Notice"}] ${a.title}: ${a.message}`).join("   •   ");
+                    document.getElementById("noticesContainer").innerHTML = announcementsList.slice(0, 6).map(a => `
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${a.priority === 'HIGH' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}">${a.priority || 'NOTICE'}</span>
+                                <span class="text-xs text-slate-400 font-semibold">📅 ${a.date || ''}</span>
+                            </div>
+                            <h4 class="font-extrabold text-slate-900 text-base">${a.title || 'School Announcement'}</h4>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${a.message || ''}</p>
+                        </div>
+                    `).join("");
+                } else {
+                    document.getElementById("noticesContainer").innerHTML = `
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800">ADMISSION OPEN</span>
+                            <h4 class="font-extrabold text-slate-900 text-base">Admissions Open for 2026 - 2027 Session</h4>
+                            <p class="text-xs sm:text-sm text-slate-600">Application forms for Nursery to Upper Primary classes are now available at the school office at Ranirhat, Mekhliganj and online.</p>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-blue-100 text-blue-800">DIGITAL CAMPUS</span>
+                            <h4 class="font-extrabold text-slate-900 text-base">Parent & Student Digital Portal Active</h4>
+                            <p class="text-xs sm:text-sm text-slate-600">Parents can check daily attendance, fee receipts, and homework online using their registered mobile number.</p>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-800">HELPLINE</span>
+                            <h4 class="font-extrabold text-slate-900 text-base">Office Hours & Direct Enquiry</h4>
+                            <p class="text-xs sm:text-sm text-slate-600">Visit our Ranirhat campus during school hours or call Principal Tapas Mondal at +91 9932655607.</p>
+                        </div>
+                    `;
+                }
+
+                // 6. Faculty Showcase
+                const principalCard = `
+                    <div class="bg-slate-800/90 border border-amber-500/40 rounded-2xl p-5 flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-amber-500 text-slate-950 font-black text-xl flex items-center justify-center shrink-0">TM</div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Principal</span>
+                            <h4 class="font-extrabold text-white text-base mt-1">Tapas Mondal</h4>
+                            <p class="text-xs text-slate-300">M.A., B.Ed. • Head of Institution</p>
+                        </div>
+                    </div>
+                `;
+                const staffCards = staffList.map(st => {
+                    const hasPhoto = st.photoBase64 && st.photoBase64.length > 20;
+                    const imgHtml = hasPhoto
+                        ? `<img src="${st.photoBase64.startsWith('data:') ? st.photoBase64 : 'data:image/jpeg;base64,' + st.photoBase64}" class="w-14 h-14 rounded-2xl object-cover shrink-0" />`
+                        : `<div class="w-14 h-14 rounded-2xl bg-brand-600 text-white font-bold text-lg flex items-center justify-center shrink-0">👩‍🏫</div>`;
+                    return `
+                        <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-5 flex items-center gap-4">
+                            ${imgHtml}
+                            <div>
+                                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-500/20 text-brand-300">${st.role || 'Teacher'}</span>
+                                <h4 class="font-extrabold text-white text-base mt-1">${st.name}</h4>
+                                <p class="text-xs text-slate-400">${st.qualification || 'Faculty Member'}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+                document.getElementById("facultyGrid").innerHTML = principalCard + staffCards;
+
+            } catch (e) {
+                console.error("Error syncing school data:", e);
+            }
+        }
+
+        // Submit Online Admission Enquiry -> Saves directly to schools/ASN001/enquiries/{id}
+        async function submitAdmissionEnquiry(event) {
+            event.preventDefault();
+            const btn = document.getElementById("enqSubmitBtn");
+            const statusBox = document.getElementById("enqStatusBox");
+            const studentName = document.getElementById("enqStudentName").value.trim();
+            const parentName = document.getElementById("enqParentName").value.trim();
+            const phone = document.getElementById("enqPhone").value.trim();
+            const gradeClass = document.getElementById("enqClass").value.trim();
+            const notes = document.getElementById("enqNotes").value.trim();
+
+            btn.disabled = true;
+            btn.textContent = "Submitting Enquiry...";
+
+            const id = Date.now();
+            const payload = {
+                id: String(id),
+                schoolCode: SCHOOL_CODE,
+                studentName: studentName,
+                parentName: parentName,
+                phone: phone,
+                gradeClass: gradeClass,
+                date: formatTodayDDMMYYYY(),
+                status: "NEW",
+                notes: notes || "Submitted via School Website"
+            };
+
+            try {
+                await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/enquiries/${id}.json`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                statusBox.className = "p-4 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 block";
+                statusBox.innerHTML = `✓ Thank you! Admission enquiry for <strong>${studentName} (${gradeClass})</strong> has been registered in our school system. Principal Tapas Mondal's office will contact you shortly. <a href="https://wa.me/919932655607?text=${encodeURIComponent('Namaskar, I submitted an online admission enquiry for ' + studentName + ' (' + gradeClass + '). Parent: ' + parentName + ', Phone: ' + phone)}" target="_blank" class="underline text-brand-700 ml-1">Send instant WhatsApp alert ➔</a>`;
+                document.getElementById("enquiryForm").reset();
+            } catch (err) {
+                statusBox.className = "p-4 rounded-xl text-xs sm:text-sm font-bold bg-red-50 text-red-700 block";
+                statusBox.textContent = "Could not connect. Please call or WhatsApp +91 9932655607 directly.";
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "🚀 Submit Admission Enquiry";
+            }
+        }
+
+        // Student & Parent Portal Functions
+        function openPortalModal() {
+            document.getElementById("portalModal").classList.remove("hidden");
+        }
+        function closePortalModal() {
+            document.getElementById("portalModal").classList.add("hidden");
+        }
+        function logoutStudentPortal() {
+            loggedInStudent = null;
+            document.getElementById("portalDashboardView").classList.add("hidden");
+            document.getElementById("portalLoginView").classList.remove("hidden");
+        }
+
+        async function loginStudentPortal() {
+            const phone = document.getElementById("portalPhoneInput").value.trim();
+            const errEl = document.getElementById("portalLoginError");
+            errEl.classList.add("hidden");
+
+            if (!phone) {
+                errEl.textContent = "Please enter your registered 10-digit mobile number.";
+                errEl.classList.remove("hidden");
+                return;
+            }
+
+            await loadSchoolPortalData();
+            const students = Object.values(schoolDataCache.students || {});
+            const matched = students.find(s => String(s.phone || "").trim() === phone || String(s.whatsapp || "").trim() === phone);
+
+            if (!matched) {
+                errEl.textContent = "No student found with this mobile number in ASN001. Please verify with the school office (+91 9932655607).";
+                errEl.classList.remove("hidden");
+                return;
+            }
+
+            loggedInStudent = matched;
+            renderStudentPortalDashboard(matched);
+        }
+
+        function renderStudentPortalDashboard(st) {
+            document.getElementById("portalLoginView").classList.add("hidden");
+            document.getElementById("portalDashboardView").classList.remove("hidden");
+
+            document.getElementById("stName").textContent = st.name || "Student";
+            document.getElementById("stMeta").textContent = `Class: ${st.gradeClass || 'N/A'} (${st.section || 'A'}) • Roll No: ${st.rollNo || 'N/A'}`;
+            document.getElementById("stGuardian").textContent = `Guardian: ${st.fatherName || st.guardianName || 'N/A'} • Phone: ${st.phone || ''}`;
+            document.getElementById("stMonthlyFee").textContent = `₹${parseInt(st.monthlyFee || 0)}`;
+
+            if (st.photoBase64 && st.photoBase64.length > 20) {
+                const src = st.photoBase64.startsWith("data:") ? st.photoBase64 : `data:image/jpeg;base64,${st.photoBase64}`;
+                document.getElementById("stAvatar").innerHTML = `<img src="${src}" class="w-full h-full object-cover" />`;
+            }
+
+            // Attendance
+            const attList = Object.values(schoolDataCache.attendance || {}).filter(a => String(a.studentId) === String(st.id));
+            document.getElementById("stPresentCount").textContent = attList.filter(a => a.status === "PRESENT").length;
+            document.getElementById("stAbsentCount").textContent = attList.filter(a => a.status === "ABSENT").length;
+
+            // Fees
+            const feeMap = Object.assign({}, schoolDataCache.fees || {}, schoolDataCache.fee_records || {});
+            const stFees = Object.values(feeMap).filter(f => String(f.studentId) === String(st.id));
+            const totalPaid = stFees.reduce((acc, f) => acc + (parseFloat(f.amountPaid) || 0), 0);
+            document.getElementById("stFeePaid").textContent = `₹${Math.round(totalPaid)}`;
+
+            document.getElementById("stFeeList").innerHTML = stFees.length === 0
+                ? `<p class="text-slate-400">No fee records found.</p>`
+                : stFees.map(f => `
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+                        <div>
+                            <div class="font-bold text-slate-800">₹${parseInt(f.amountPaid || 0)} • ${f.feeMonth || ''}</div>
+                            <div class="text-[11px] text-slate-500">${f.remarks || 'Tuition Fee'}</div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">${f.paymentDate || ''}</span>
+                    </div>
+                `).join("");
+
+            // Homework
+            const hwList = Object.values(schoolDataCache.homework || {}).filter(h =>
+                String(h.gradeClass || "").toLowerCase() === String(st.gradeClass || "").toLowerCase()
+            );
+            document.getElementById("stHomeworkList").innerHTML = hwList.length === 0
+                ? `<p class="text-slate-400">No homework assigned for ${st.gradeClass}.</p>`
+                : hwList.map(h => `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex justify-between font-bold text-slate-900">
+                            <span>${h.subject || 'Subject'}: ${h.title || ''}</span>
+                            <span class="text-rose-600">Due: ${h.dueDate || ''}</span>
+                        </div>
+                        <p class="text-slate-600">${h.description || ''}</p>
+                    </div>
+                `).join("");
+
+            // Classwork & Study Material
+            const cwList = Object.values(schoolDataCache.classwork || {}).filter(c =>
+                String(c.gradeClass || "").toLowerCase() === String(st.gradeClass || "").toLowerCase()
+            );
+            document.getElementById("stClassworkList").innerHTML = cwList.length === 0
+                ? `<p class="text-slate-400">No daily classwork logged yet for ${st.gradeClass}.</p>`
+                : cwList.map(c => `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex justify-between font-bold text-slate-900">
+                            <span>${c.subject || ''}: ${c.topicTitle || ''}</span>
+                            <span class="text-brand-600">${c.date || ''}</span>
+                        </div>
+                        <p class="text-slate-600">${c.summary || ''}</p>
+                    </div>
+                `).join("");
+
+            // Leave requests
+            const leaves = Object.values(schoolDataCache.leave_requests || {}).filter(l =>
+                String(l.applicantName || "").toLowerCase().includes(String(st.name || "").toLowerCase())
+            );
+            document.getElementById("stLeaveHistory").innerHTML = leaves.map(l =>
+                `<div class="flex justify-between bg-white px-2.5 py-1.5 rounded border border-slate-200">
+                    <span>${l.startDate} - ${l.endDate}: ${l.reason}</span>
+                    <strong class="${l.status === 'APPROVED' ? 'text-emerald-600' : l.status === 'REJECTED' ? 'text-rose-600' : 'text-amber-600'}">${l.status}</strong>
+                </div>`
+            ).join("");
+        }
+
+        async function submitStudentLeave(event) {
+            event.preventDefault();
+            if (!loggedInStudent) return;
+            const start = document.getElementById("leaveStart").value.trim();
+            const end = document.getElementById("leaveEnd").value.trim();
+            const reason = document.getElementById("leaveReason").value.trim();
+            const msgEl = document.getElementById("leaveStatusMsg");
+
+            const id = Date.now();
+            const payload = {
+                id: String(id),
+                schoolCode: SCHOOL_CODE,
+                applicantName: `${loggedInStudent.name} (${loggedInStudent.gradeClass})`,
+                applicantType: "STUDENT",
+                startDate: start,
+                endDate: end,
+                reason: reason,
+                status: "PENDING"
+            };
+
+            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/leave_requests/${id}.json`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            msgEl.textContent = "✓ Leave request sent to Admin App for verification!";
+            msgEl.classList.remove("hidden");
+            document.getElementById("leaveReason").value = "";
+            await loadSchoolPortalData();
+            renderStudentPortalDashboard(loggedInStudent);
+        }
+
+        // Initialize on load
+        loadSchoolPortalData();
+    </script>
+</body>
+</html>
