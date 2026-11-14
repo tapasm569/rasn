@@ -1,56 +1,65 @@
-name: Build Android APK
+name: Build Android APK & Windows App
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
-  build:
+  build-android:
+    name: Build Android APK
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
+          cache: gradle
 
-      - name: Install Android SDK components
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-          if [ -z "$SDK_ROOT" ]; then
-            echo "Android SDK environment variables are not configured."
-            exit 1
-          fi
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 4 -type f -name sdkmanager -print -quit 2>/dev/null || true)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "Android SDK manager not found under $SDK_ROOT/cmdline-tools"
-            find "$SDK_ROOT" -maxdepth 4 -type f -name sdkmanager -print 2>/dev/null || true
-            exit 1
-          fi
-          echo "Using Android SDK: $SDK_ROOT"
-          echo "Using SDK manager: $SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v3
-
-      - name: Ensure Gradle wrapper is executable
+      - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Build Debug APK
         run: ./gradlew :composeApp:assembleDebug --stacktrace
 
-      - name: Upload APK Artifact
+      - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: school-management-debug-apk
+          name: Adarsha-Sishu-Niketan-Android-APK
           path: composeApp/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 7
+
+  build-windows:
+    name: Build Windows Desktop App (.exe & .msi)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Build Windows Standalone Portable App (.exe)
+        run: .\gradlew.bat :composeApp:createDistributable --stacktrace
+
+      - name: Build Windows Installer (.msi)
+        run: .\gradlew.bat :composeApp:packageMsi --stacktrace
+
+      - name: Upload Windows Installer (.msi)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Adarsha-Sishu-Niketan-Windows-Installer-MSI
+          path: composeApp/build/compose/binaries/main/msi/*.msi
+
+      - name: Upload Windows Portable App (.exe bundle)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Adarsha-Sishu-Niketan-Windows-Portable-EXE
+          path: composeApp/build/compose/binaries/main/app/AdarshaSishuNiketan/**

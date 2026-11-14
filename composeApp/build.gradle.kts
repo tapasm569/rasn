@@ -1,3 +1,5 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+
 plugins {
     id("com.google.gms.google-services")
     alias(libs.plugins.kotlinMultiplatform)
@@ -17,7 +19,17 @@ kotlin {
         }
     }
 
+    jvm("desktop") {
+        compilerOptions {
+            jvmTarget.set(
+                org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+            )
+        }
+    }
+
     sourceSets {
+        val desktopMain by getting
+
         commonMain.dependencies {
             implementation("dev.gitlive:firebase-firestore:2.5.0")
             implementation("dev.gitlive:firebase-database:2.5.0")
@@ -37,6 +49,11 @@ kotlin {
         androidMain.dependencies {
             implementation("com.google.firebase:firebase-messaging:24.0.0")
             implementation(libs.androidx.activity.compose)
+        }
+
+        desktopMain.dependencies {
+            implementation(compose.desktop.currentOs)
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.8.1")
         }
     }
 }
@@ -78,11 +95,33 @@ android {
     }
 }
 
+compose.desktop {
+    application {
+        mainClass = "com.school.asn.MainKt"
+
+        nativeDistributions {
+            targetFormats(TargetFormat.Msi, TargetFormat.Exe)
+            packageName = "AdarshaSishuNiketan"
+            packageVersion = "1.0.0"
+            description = "Adarsha Sishu Niketan School Management System"
+            vendor = "Adarsha Sishu Niketan"
+            includeAllModules = true
+
+            windows {
+                menuGroup = "Adarsha Sishu Niketan"
+                shortcut = true
+                dirChooser = true
+                perUserInstall = true
+            }
+        }
+    }
+}
+
 room {
     schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
-    add("kspCommonMainMetadata", libs.androidx.room.compiler)
     add("kspAndroid", libs.androidx.room.compiler)
+    add("kspDesktop", libs.androidx.room.compiler)
 }
