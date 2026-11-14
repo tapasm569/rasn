@@ -43,7 +43,6 @@ kotlin {
             implementation(libs.androidx.room.runtime)
             implementation(libs.sqlite.bundled)
             implementation(libs.kotlinx.coroutines.core)
-            implementation(libs.navigation.compose)
         }
 
         androidMain.dependencies {
