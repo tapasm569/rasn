@@ -26,6 +26,7 @@ import com.school.asn.core.firebase.FirestoreSyncService
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.window.Dialog
+import com.school.asn.core.utils.getSystemCurrentDate
 import com.school.asn.core.utils.ProfileAvatar
 import com.school.asn.core.utils.ContactQuickActions
 import com.school.asn.core.utils.rememberPhotoPickerLauncher
@@ -47,7 +48,7 @@ fun AddStaffScreen(
     var name by remember { mutableStateOf("") }
     var photoBase64 by remember { mutableStateOf("") }
     val pickStaffPhoto = rememberPhotoPickerLauncher { photoBase64 = it }
-    var startDate by remember { mutableStateOf("02/10/2026") }
+    var startDate by remember { mutableStateOf(getSystemCurrentDate().formatted) }
     var showStartDatePicker by remember { mutableStateOf(false) }
 
     var gender by remember { mutableStateOf("Male") }

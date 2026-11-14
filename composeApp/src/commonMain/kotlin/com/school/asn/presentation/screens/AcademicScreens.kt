@@ -351,8 +351,9 @@ fun BirthdaysScreen(
     val colors = LocalSchoolColors.current
     val students by database.studentDao().getStudentsBySchool(schoolCode).collectAsState(initial = emptyList())
 
-    val todayDay = "03"
-    val todayMonth = "10"
+    val sysDate = remember { getSystemCurrentDate() }
+    val todayDay = sysDate.day.toString().padStart(2, '0')
+    val todayMonth = (sysDate.monthIndex + 1).toString().padStart(2, '0')
 
     val todayBirthdaysStudents = students.filter { 
         it.dob.startsWith(todayDay + "/" + todayMonth) || it.dob.startsWith("3/10") || it.dob.startsWith(todayDay + "-10") || it.dob.startsWith("3-10")

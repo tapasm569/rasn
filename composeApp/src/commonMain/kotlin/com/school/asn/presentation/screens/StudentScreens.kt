@@ -785,7 +785,7 @@ fun AddStudentScreen(
                                 whatsapp = whatsapp.trim(),
                                 address = address.trim(),
                                 guardianName = fatherName.ifBlank { motherName },
-                                admissionDate = "02/10/2026"
+                                admissionDate = getSystemCurrentDate().formatted
                             )
                             val newId = database.studentDao().insertStudent(studentToSave)
                             onStudentSaved(newId, name.trim())
@@ -990,6 +990,11 @@ fun AssignBatchScreen(
     var newPartAmount by remember { mutableStateOf("") }
 
     // Auto-fill saved template whenever selectedBatch changes
+    LaunchedEffect(batches) {
+        if (selectedBatch.isBlank() && batches.isNotEmpty()) {
+            selectedBatch = batches.first().batchName
+        }
+    }
     LaunchedEffect(selectedBatch, batches) {
         if (selectedBatch.isNotEmpty()) {
             val matched = batches.find { it.batchName.equals(selectedBatch, ignoreCase = true) }

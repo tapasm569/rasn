@@ -41,6 +41,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,7 +63,8 @@ fun DashboardScreen(
     schoolCode: String,
     schoolName: String,
     onNavigate: (String) -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onSchoolCodeChanged: (String) -> Unit = {}
 ) {
     // Financial Dues & Payroll Calculations for Dashboard Cards
     val allStudentsList by database.studentDao().getStudentsBySchool(schoolCode).collectAsState(initial = emptyList())
@@ -230,18 +232,24 @@ fun DashboardScreen(
     val hasAnyFeeConfigured = remember(batches) {
         batches.any { it.defaultMonthlyTuition > 0.0 || it.feeTemplateRaw.isNotBlank() }
     }
+    var step1AutoRedirected by rememberSaveable(schoolCode) { mutableStateOf(false) }
     LaunchedEffect(schoolCode, batches.size, hasAnyFeeConfigured, allStaffList.size) {
-        kotlinx.coroutines.delay(350)
+        if (schoolCode.isBlank()) return@LaunchedEffect
+        kotlinx.coroutines.delay(500)
+        val dbBatches = database.batchDao().getBatchesBySchool(schoolCode).first()
+        val dbStaff = database.staffDao().getStaffBySchool(schoolCode).first()
         val schoolEntity = database.schoolDao().getSchoolByCode(schoolCode)
+        val dbFeeConfigured = dbBatches.any { it.defaultMonthlyTuition > 0.0 || it.feeTemplateRaw.isNotBlank() }
+
         if (!showManageSubjectsDialog && !showSetAdmissionFeeDialog) {
-            if (batches.isEmpty()) {
-                // Step 1: Redirect to Classes list so admin can add all classes
-                onNavigate("batch_list")
-            } else if (schoolEntity?.masterSubjects.isNullOrBlank()) {
-                // Step 2: Classes exist, now confirm/save school subjects
+            if (dbBatches.isEmpty()) {
+                if (!step1AutoRedirected) {
+                    step1AutoRedirected = true
+                    onNavigate("batch_list")
+                }
+            } else if (schoolEntity == null || schoolEntity.masterSubjects.isBlank()) {
                 showManageSubjectsDialog = true
-            } else if (!hasAnyFeeConfigured && allStaffList.isEmpty()) {
-                // Step 3: Configure Admission & Tuition Fee policy (only during initial setup before staff is added)
+            } else if (!dbFeeConfigured && dbStaff.isEmpty()) {
                 showSetAdmissionFeeDialog = true
             }
         }
@@ -1387,6 +1395,34 @@ AddNewOptionItem(
 
                     // Profile Details Cards
                     ProfileDetailRow(label = "School Name", value = schoolName.ifEmpty { "N/A" }, icon = "🏛️")
+                    ProfileDetailRow(label = "School Code", value = schoolCode, icon = "🔑")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                newSchoolCodeInput = schoolCode
+                                showChangeCodeDialog = true
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD97706)),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("✏️ Edit Code", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                        Button(
+                            onClick = {
+                                showSchoolProfileSheet = false
+                                showResetPasswordDialog = true
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("🔑 Reset Pass", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                    }
                     ProfileDetailRow(label = "Staff Count", value = "${staffList.size} Active Members", icon = "👨‍🏫")
                     ProfileDetailRow(label = "Students Count", value = "${students.size} Enrolled", icon = "🎒")
                     ProfileDetailRow(label = "Academic Session", value = "$currentBatchSession (Jan – Dec)", icon = "🗓️")
@@ -1529,7 +1565,62 @@ AddNewOptionItem(
             )
         }
 
-        // ================= 4. RESET PASSWORD DIALOG =================
+        // ================= 4. RESET PASSWORD & CHANGE CODE DIALOGS =================
+        if (showChangeCodeDialog) {
+            AlertDialog(
+                onDismissRequest = { showChangeCodeDialog = false },
+                title = { Text("Change School Code", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Current Code: $schoolCode", fontSize = 12.sp, color = colors.textSecondary)
+                        OutlinedTextField(
+                            value = newSchoolCodeInput,
+                            onValueChange = { newSchoolCodeInput = it.uppercase() },
+                            label = { Text("New School Code") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        val trimmed = newSchoolCodeInput.trim().uppercase()
+                        if (trimmed.isNotEmpty() && trimmed != schoolCode) {
+                            scope.launch {
+                                val current = database.schoolDao().getSchoolByCode(schoolCode)
+                                    ?: com.school.asn.core.database.entity.SchoolEntity(
+                                        schoolCode = schoolCode,
+                                        schoolName = schoolName.ifBlank { "Adarsha Sishu Niketan" },
+                                        password = "India360@",
+                                        phone = ""
+                                    )
+                                val updated = current.copy(schoolCode = trimmed)
+                                database.schoolDao().deleteBySchoolCode(schoolCode)
+                                database.schoolDao().insertSchool(updated)
+                                database.schoolDao().migrateAllSchoolData(schoolCode, trimmed)
+                                schoolRecord = updated
+                                val sync = FirestoreSyncService(database)
+                                sync.saveSchoolToCloud(updated)
+                                sync.startSync(trimmed)
+                                onSchoolCodeChanged(trimmed)
+                                showChangeCodeDialog = false
+                                showSchoolProfileSheet = false
+                            }
+                        } else {
+                            showChangeCodeDialog = false
+                        }
+                    }) {
+                        Text("Save & Update")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showChangeCodeDialog = false }) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
+
         if (showResetPasswordDialog) {
             AlertDialog(
                 onDismissRequest = {
@@ -1544,7 +1635,7 @@ AddNewOptionItem(
                         OutlinedTextField(
                             value = newAdminPassword,
                             onValueChange = { newAdminPassword = it },
-                            label = { Text("New Password") },
+                            label = { Text("New Password (min 4 chars)") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -1555,11 +1646,20 @@ AddNewOptionItem(
                 },
                 confirmButton = {
                     Button(onClick = {
-                        if (newAdminPassword.length >= 4 && schoolRecord != null) {
+                        if (newAdminPassword.trim().length >= 4) {
                             scope.launch {
-                                val updated = schoolRecord!!.copy(password = newAdminPassword.trim())
+                                val base = schoolRecord ?: database.schoolDao().getSchoolByCode(schoolCode)
+                                    ?: com.school.asn.core.database.entity.SchoolEntity(
+                                        schoolCode = schoolCode,
+                                        schoolName = schoolName.ifBlank { "Adarsha Sishu Niketan" },
+                                        password = newAdminPassword.trim(),
+                                        phone = ""
+                                    )
+                                val updated = base.copy(password = newAdminPassword.trim())
                                 database.schoolDao().insertSchool(updated)
-                                passwordChangeSuccessMsg = "✓ Password updated successfully!"
+                                schoolRecord = updated
+                                FirestoreSyncService(database).saveSchoolToCloud(updated)
+                                passwordChangeSuccessMsg = "✓ Password updated & synced to cloud!"
                             }
                         }
                     }) {
@@ -2290,7 +2390,7 @@ AddNewOptionItem(
 
         LaunchedEffect(schoolCode) {
             schoolData = database.schoolDao().getSchoolByCode(schoolCode)
-            subjectsStr = schoolData?.masterSubjects ?: "Bengali, English, Mathematics, Science, Geography, History, Computer, Drawing, General Knowledge, Physical Education"
+            subjectsStr = schoolData?.masterSubjects?.takeIf { it.isNotBlank() } ?: "Bengali, English, Mathematics, Science, Geography, History, Computer, Drawing, General Knowledge, Physical Education"
         }
 
         Dialog(onDismissRequest = { showManageSubjectsDialog = false }) {
@@ -2366,6 +2466,14 @@ AddNewOptionItem(
                         Button(
                             onClick = {
                                 scope.launch {
+                                    if (newSubInput.isNotBlank() && !currentList.contains(newSubInput.trim())) {
+                                        currentList.add(newSubInput.trim())
+                                        newSubInput = ""
+                                    }
+                                    val finalSubjects = currentList.joinToString(", ").ifBlank {
+                                        "Bengali, English, Mathematics, Science, Geography, History, Computer, Drawing, General Knowledge, Physical Education"
+                                    }
+                                    subjectsStr = finalSubjects
                                     val currentSchool = database.schoolDao().getSchoolByCode(schoolCode)
                                     val updated = (currentSchool ?: com.school.asn.core.database.entity.SchoolEntity(
                                         schoolCode = schoolCode,
@@ -2374,11 +2482,12 @@ AddNewOptionItem(
                                         email = "",
                                         address = "",
                                         password = "India360@"
-                                    )).copy(masterSubjects = subjectsStr)
+                                    )).copy(masterSubjects = finalSubjects)
                                     database.schoolDao().insertSchool(updated)
-                                    try {
-                                        FirestoreSyncService(database).pushSchoolProfile(schoolCode, updated.schoolName, subjectsStr)
-                                    } catch (_: Exception) {}
+                                    schoolRecord = updated
+                                    val sync = FirestoreSyncService(database)
+                                    sync.saveSchoolToCloud(updated)
+                                    sync.pushSchoolProfile(schoolCode, updated.schoolName, finalSubjects)
                                     showManageSubjectsDialog = false
                                     if (batches.none { it.defaultMonthlyTuition > 0.0 || it.feeTemplateRaw.isNotBlank() }) {
                                         showSetAdmissionFeeDialog = true

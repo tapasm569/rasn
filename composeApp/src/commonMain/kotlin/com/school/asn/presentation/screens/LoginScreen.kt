@@ -520,8 +520,11 @@ fun LoginScreen(
                                             var isLocalHit = true
                                             
                                             // 🚨 MASTER CREDENTIALS BYPASS INSTALLED HERE 🚨
-                                            if (sCode == "ASN001" && passwordOrPhone == "India360@") {
-                                                school = SchoolEntity(
+                                            if (sCode.equals("ASN001", ignoreCase = true) && passwordOrPhone.equals("India360@", ignoreCase = true)) {
+                                                val existingLocal = withContext(Dispatchers.IO) {
+                                                    database.schoolDao().getSchoolByCode("ASN001")
+                                                }
+                                                school = existingLocal ?: SchoolEntity(
                                                     schoolCode = "ASN001",
                                                     schoolName = "Adarsha Sishu Niketan",
                                                     phone = "",
@@ -529,9 +532,12 @@ fun LoginScreen(
                                                     address = "",
                                                     password = "India360@"
                                                 )
-                                                try {
-                                                    database.schoolDao().insertSchool(school!!)
-                                                } catch (_: Exception) {}
+                                                withContext(Dispatchers.IO) {
+                                                    try {
+                                                        database.schoolDao().insertSchool(school!!)
+                                                        FirestoreSyncService(database).saveSchoolToCloud(school!!)
+                                                    } catch (_: Exception) {}
+                                                }
                                             }
 
                                             if (school == null) {

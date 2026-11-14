@@ -128,6 +128,18 @@ fun AppNavHost(database: AppDatabase) {
                     onLogout = {
                         scope.launch { database.sessionDao().clearSession() }
                         navController.navigate("login") { popUpTo(0) }
+                    },
+                    onSchoolCodeChanged = { newCode ->
+                        currentSchoolCode = newCode
+                        scope.launch {
+                            database.sessionDao().saveSession(
+                                SessionEntity(
+                                    role = "ADMIN",
+                                    schoolCode = newCode,
+                                    schoolName = currentSchoolName
+                                )
+                            )
+                        }
                     }
                 )
             }

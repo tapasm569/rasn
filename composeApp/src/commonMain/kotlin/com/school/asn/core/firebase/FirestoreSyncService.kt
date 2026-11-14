@@ -10,15 +10,19 @@ import dev.gitlive.firebase.database.database
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 class FirestoreSyncService(private val database: AppDatabase) {
 
-    private val rtdb = Firebase.database("https://asnapp-704d3-default-rtdb.asia-southeast1.firebasedatabase.app")
-    private val scope = CoroutineScope(Dispatchers.Default)
-    private val syncJobs = mutableMapOf<String, Job>()
+    companion object {
+        private const val RTDB_URL = "https://asnapp-704d3-default-rtdb.asia-southeast1.firebasedatabase.app"
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        private val syncJobs = mutableMapOf<String, Job>()
+    }
+    private val rtdb get() = Firebase.database(RTDB_URL)
 
     private suspend fun resolveSchoolCode(code: String): String {
         if (code.isNotBlank()) return code
@@ -108,29 +112,30 @@ class FirestoreSyncService(private val database: AppDatabase) {
             if (!snapshot.exists) return
 
             val infoMap = snapshot.child("info").value as? Map<*, *>
-            if (infoMap != null) {
-                val sc = infoMap["schoolCode"]?.toString() ?: sCode
-                val sName = infoMap["schoolName"]?.toString() ?: ""
-                val pass = infoMap["password"]?.toString() ?: ""
-                val ph = infoMap["phone"]?.toString() ?: ""
-                val em = infoMap["email"]?.toString() ?: ""
-                val addr = infoMap["address"]?.toString() ?: ""
-                val p64 = infoMap["photoBase64"]?.toString() ?: ""
+            val profileMap = snapshot.child("profile").value as? Map<*, *>
+            if (infoMap != null || profileMap != null) {
+                val sc = infoMap?.get("schoolCode")?.toString() ?: profileMap?.get("schoolCode")?.toString() ?: sCode
+                val sName = infoMap?.get("schoolName")?.toString() ?: profileMap?.get("schoolName")?.toString() ?: "Adarsha Sishu Niketan"
+                val pass = infoMap?.get("password")?.toString() ?: "India360@"
+                val ph = infoMap?.get("phone")?.toString() ?: ""
+                val em = infoMap?.get("email")?.toString() ?: ""
+                val addr = infoMap?.get("address")?.toString() ?: ""
+                val p64 = infoMap?.get("photoBase64")?.toString() ?: ""
+                val mSubj = infoMap?.get("masterSubjects")?.toString()?.takeIf { it.isNotBlank() }
+                    ?: profileMap?.get("masterSubjects")?.toString().orEmpty()
 
-                val existing = database.schoolDao().getSchoolByCode(sc)
-                if (existing == null) {
-                    database.schoolDao().registerSchool(
-                        SchoolEntity(
-                            schoolCode = sc,
-                            schoolName = sName,
-                            password = pass,
-                            phone = ph,
-                            email = em,
-                            address = addr,
-                            photoBase64 = p64
-                        )
+                database.schoolDao().registerSchool(
+                    SchoolEntity(
+                        schoolCode = sc,
+                        schoolName = sName,
+                        password = pass,
+                        phone = ph,
+                        email = em,
+                        address = addr,
+                        masterSubjects = mSubj,
+                        photoBase64 = p64
                     )
-                }
+                )
             }
 
             val allCollections = listOf(
@@ -179,39 +184,44 @@ class FirestoreSyncService(private val database: AppDatabase) {
         }
     }
 
-    suspend fun saveSchoolToCloud(school: SchoolEntity) {
-        val sCode = resolveSchoolCode(school.schoolCode)
-        if (sCode.isBlank()) return
-        try {
-            rtdb.reference("schools").child(sCode).child("info").setValue(
-                mapOf(
-                    "schoolCode" to sCode,
-                    "schoolName" to school.schoolName,
-                    "password" to school.password,
-                    "phone" to school.phone,
-                    "email" to school.email,
-                    "address" to school.address,
-                    "photoBase64" to school.photoBase64
+    fun saveSchoolToCloud(school: SchoolEntity) {
+        scope.launch {
+            val sCode = resolveSchoolCode(school.schoolCode)
+            if (sCode.isBlank()) return@launch
+            try {
+                rtdb.reference("schools").child(sCode).child("info").setValue(
+                    mapOf(
+                        "schoolCode" to sCode,
+                        "schoolName" to school.schoolName,
+                        "password" to school.password,
+                        "phone" to school.phone,
+                        "email" to school.email,
+                        "address" to school.address,
+                        "masterSubjects" to school.masterSubjects,
+                        "photoBase64" to school.photoBase64
+                    )
                 )
-            )
-        } catch (e: Exception) {
-            e.printStackTrace()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
-    suspend fun pushSchoolProfile(schoolCode: String, schoolName: String, masterSubjects: String) {
-        val sCode = resolveSchoolCode(schoolCode)
-        if (sCode.isBlank()) return
-        try {
-            rtdb.reference("schools").child(sCode).child("profile").updateChildren(
-                mapOf(
+    fun pushSchoolProfile(schoolCode: String, schoolName: String, masterSubjects: String) {
+        scope.launch {
+            val sCode = resolveSchoolCode(schoolCode)
+            if (sCode.isBlank()) return@launch
+            try {
+                val payload = mapOf(
                     "schoolCode" to sCode,
                     "schoolName" to schoolName,
                     "masterSubjects" to masterSubjects
                 )
-            )
-        } catch (e: Exception) {
-            e.printStackTrace()
+                rtdb.reference("schools").child(sCode).child("profile").updateChildren(payload)
+                rtdb.reference("schools").child(sCode).child("info").updateChildren(payload)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
@@ -289,26 +299,32 @@ class FirestoreSyncService(private val database: AppDatabase) {
         } catch (_: Exception) {}
     }
 
-    suspend fun pushBatch(schoolCode: String, batch: BatchEntity) {
-        val targetSchool = resolveSchoolCode(schoolCode.ifBlank { batch.schoolCode })
-        if (targetSchool.isBlank() || batch.id <= 0L || batch.batchName.isBlank()) return
+    fun pushBatch(schoolCode: String, batch: BatchEntity) {
+        scope.launch {
+            try {
+                val targetSchool = resolveSchoolCode(schoolCode.ifBlank { batch.schoolCode })
+                if (targetSchool.isBlank() || batch.id <= 0L || batch.batchName.isBlank()) return@launch
 
-        rtdb.reference("schools")
-            .child(targetSchool)
-            .child("batches")
-            .child(batch.id.toString())
-            .setValue(
-                mapOf(
-                    "id" to batch.id.toString(),
-                    "schoolCode" to targetSchool,
-                    "batchName" to batch.batchName,
-                    "subjects" to batch.subjects,
-                    "sections" to batch.sections,
-                    "feeTemplateRaw" to batch.feeTemplateRaw,
-                    "defaultMonthlyTuition" to batch.defaultMonthlyTuition.toString(),
-                    "collectTuitionAtAdmission" to batch.collectTuitionAtAdmission.toString()
-                )
-            )
+                rtdb.reference("schools")
+                    .child(targetSchool)
+                    .child("batches")
+                    .child(batch.id.toString())
+                    .setValue(
+                        mapOf(
+                            "id" to batch.id.toString(),
+                            "schoolCode" to targetSchool,
+                            "batchName" to batch.batchName,
+                            "subjects" to batch.subjects,
+                            "sections" to batch.sections,
+                            "feeTemplateRaw" to batch.feeTemplateRaw,
+                            "defaultMonthlyTuition" to batch.defaultMonthlyTuition.toString(),
+                            "collectTuitionAtAdmission" to batch.collectTuitionAtAdmission.toString()
+                        )
+                    )
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 
     fun pushStudent(schoolCode: String, student: StudentEntity) {
@@ -321,9 +337,11 @@ class FirestoreSyncService(private val database: AppDatabase) {
         }
     }
 
-    suspend fun pushStudentRecord(schoolCode: String, student: StudentEntity) {
+    fun pushStudentRecord(schoolCode: String, student: StudentEntity) {
+        scope.launch {
+            try {
         val targetSchool = resolveSchoolCode(schoolCode.ifBlank { student.schoolCode })
-        if (targetSchool.isBlank() || student.id <= 0L) return
+        if (targetSchool.isBlank() || student.id <= 0L) return@launch
 
         rtdb.reference("schools")
             .child(targetSchool)
@@ -353,6 +371,8 @@ class FirestoreSyncService(private val database: AppDatabase) {
                     "photoBase64" to student.photoBase64
                 )
             )
+            } catch (e: Exception) { e.printStackTrace() }
+        }
     }
 
     fun pushStaff(schoolCode: String, staff: StaffEntity) {
@@ -388,9 +408,11 @@ class FirestoreSyncService(private val database: AppDatabase) {
         }
     }
 
-    suspend fun pushFeeRecord(schoolCode: String, fee: FeeRecordEntity) {
-        val targetSchool = resolveSchoolCode(schoolCode.ifBlank { fee.schoolCode })
-        if (targetSchool.isBlank() || fee.id <= 0L) return
+    fun pushFeeRecord(schoolCode: String, fee: FeeRecordEntity) {
+        scope.launch {
+            try {
+                val targetSchool = resolveSchoolCode(schoolCode.ifBlank { fee.schoolCode })
+                if (targetSchool.isBlank() || fee.id <= 0L) return@launch
 
         val payload = mapOf(
             "id" to fee.id.toString(),
@@ -404,8 +426,10 @@ class FirestoreSyncService(private val database: AppDatabase) {
             "paymentMode" to fee.paymentMode,
             "remarks" to fee.remarks
         )
-        rtdb.reference("schools").child(targetSchool).child("fees").child(fee.id.toString()).setValue(payload)
-        rtdb.reference("schools").child(targetSchool).child("fee_records").child(fee.id.toString()).setValue(payload)
+                rtdb.reference("schools").child(targetSchool).child("fees").child(fee.id.toString()).setValue(payload)
+                rtdb.reference("schools").child(targetSchool).child("fee_records").child(fee.id.toString()).setValue(payload)
+            } catch (e: Exception) { e.printStackTrace() }
+        }
     }
 
     suspend fun pushExpense(schoolCode: String, exp: ExpenseEntity) {
@@ -697,10 +721,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                val localList = database.expenseDao().getExpensesBySchool(schoolCode).first()
-                for (item in localList) {
-                    if (item.id > 0L && item.id !in cloudIds) database.expenseDao().deleteExpense(item)
-                }
+                // Local records protected from empty cloud pruning
             }
 
             "attendance" -> {
@@ -743,10 +764,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                val localList = database.examDao().getExamsBySchool(schoolCode).first()
-                for (item in localList) {
-                    if (item.id > 0L && item.id !in cloudIds) database.examDao().deleteExam(item)
-                }
+                // Local records protected from empty cloud pruning
             }
 
             "homework" -> {
@@ -774,10 +792,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                val localList = database.homeworkDao().getHomeworkBySchool(schoolCode).first()
-                for (item in localList) {
-                    if (item.id > 0L && item.id !in cloudIds) database.homeworkDao().deleteHomework(item)
-                }
+                // Local records protected from empty cloud pruning
             }
 
             "classwork" -> {
@@ -804,10 +819,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                val localList = database.classworkDao().getClassworkBySchool(schoolCode).first()
-                for (item in localList) {
-                    if (item.id > 0L && item.id !in cloudIds) database.classworkDao().deleteClasswork(item)
-                }
+                // Local records protected from empty cloud pruning
             }
 
             "enquiries" -> {
@@ -831,10 +843,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                val localList = database.enquiryDao().getEnquiriesBySchool(schoolCode).first()
-                for (item in localList) {
-                    if (item.id > 0L && item.id !in cloudIds) database.enquiryDao().deleteEnquiry(item)
-                }
+                // Local records protected from empty cloud pruning
             }
 
             "staff_logs" -> {
@@ -858,10 +867,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                val localList = database.staffLogDao().getStaffLogsBySchool(schoolCode).first()
-                for (item in localList) {
-                    if (item.id > 0L && item.id !in cloudIds) database.staffLogDao().deleteStaffLog(item)
-                }
+                // Local records protected from empty cloud pruning
             }
 
             "announcements" -> {
@@ -883,10 +889,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                val localList = database.announcementDao().getAnnouncementsBySchool(schoolCode).first()
-                for (item in localList) {
-                    if (item.id > 0L && item.id !in cloudIds) database.announcementDao().deleteAnnouncement(item)
-                }
+                // Local records protected from empty cloud pruning
             }
 
             "leave_requests" -> {
@@ -909,10 +912,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                val localList = database.leaveDao().getLeavesBySchool(schoolCode).first()
-                for (item in localList) {
-                    if (item.id > 0L && item.id !in cloudIds) database.leaveDao().deleteLeave(item)
-                }
+                // Local records protected from empty cloud pruning
             }
 
             "timetables" -> {
@@ -935,10 +935,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                val localList = database.timetableDao().getTimetableBySchool(schoolCode).first()
-                for (item in localList) {
-                    if (item.id > 0L && item.id !in cloudIds) database.timetableDao().deleteTimetable(item)
-                }
+                // Local records protected from empty cloud pruning
             }
 
             "online_classes" -> {
@@ -961,10 +958,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                val localList = database.onlineClassDao().getOnlineClassesBySchool(schoolCode).first()
-                for (item in localList) {
-                    if (item.id > 0L && item.id !in cloudIds) database.onlineClassDao().deleteOnlineClass(item)
-                }
+                // Local records protected from empty cloud pruning
             }
 
             "question_bank" -> {
@@ -992,10 +986,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         )
                     )
                 }
-                val localList = database.questionBankDao().getQuestionsBySchool(schoolCode).first()
-                for (item in localList) {
-                    if (item.id > 0L && item.id !in cloudIds) database.questionBankDao().deleteQuestion(item)
-                }
+                // Local records protected from empty cloud pruning
             }
         }
     }
@@ -1006,7 +997,11 @@ class FirestoreSyncService(private val database: AppDatabase) {
             if (sCode.isBlank()) return@launch
             if (syncJobs[sCode]?.isActive == true) return@launch
 
-            // pushAllLocalDataToCloud removed to prevent resurrecting deleted cloud records
+            try {
+                val localSchool = database.schoolDao().getSchoolByCode(sCode)
+                if (localSchool != null) saveSchoolToCloud(localSchool)
+                pushAllLocalDataToCloud(sCode)
+            } catch (e: Exception) { e.printStackTrace() }
 
             syncJobs[sCode] = launch {
                 val schoolRef = rtdb.reference("schools").child(sCode)
