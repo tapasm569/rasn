@@ -20,6 +20,7 @@ import com.school.asn.core.utils.SchoolBackupManager
 import com.school.asn.presentation.components.StylishAttendanceSummaryCard
 import com.school.asn.core.firebase.FirestoreSyncService
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
