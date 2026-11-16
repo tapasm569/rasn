@@ -755,8 +755,7 @@ private fun DesktopAdminLoginScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        "Centralized School
-Administration Suite",
+                        "Centralized School\nAdministration Suite",
                         color = Color.White,
                         fontSize = 36.sp,
                         lineHeight = 44.sp,
