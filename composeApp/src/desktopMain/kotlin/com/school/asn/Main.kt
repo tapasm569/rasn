@@ -1,13 +1,14 @@
 package com.school.asn
 
 import android.app.Application
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.toPainter
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import androidx.compose.ui.Alignment
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.google.firebase.FirebasePlatform
@@ -17,10 +18,30 @@ import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.FirebaseOptions
 import dev.gitlive.firebase.initialize
 import kotlinx.coroutines.Dispatchers
+import java.awt.Dimension
+import java.awt.Font
+import java.awt.GradientPaint
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.Properties
+
+private fun createSchoolWindowIcon(): BufferedImage {
+    val img = BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB)
+    val g = img.createGraphics()
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+    g.paint = GradientPaint(0f, 0f, java.awt.Color(30, 58, 138), 64f, 64f, java.awt.Color(37, 99, 235))
+    g.fillRoundRect(4, 4, 56, 56, 16, 16)
+    g.color = java.awt.Color(245, 158, 11)
+    g.fillOval(44, 12, 8, 8)
+    g.color = java.awt.Color.WHITE
+    g.font = Font("SansSerif", Font.BOLD, 22)
+    g.drawString("ASN", 9, 41)
+    g.dispose()
+    return img
+}
 
 private fun initDesktopFirebase(appDataDir: File) {
     try {
@@ -72,17 +93,24 @@ fun main() {
         .fallbackToDestructiveMigration(true)
         .build()
 
+    val windowIcon = createSchoolWindowIcon()
+
     application {
         val windowState = rememberWindowState(
-            size = DpSize(1200.dp, 820.dp),
+            size = DpSize(1360.dp, 860.dp),
             position = WindowPosition.Aligned(Alignment.Center)
         )
         Window(
             onCloseRequest = ::exitApplication,
             state = windowState,
-            title = "Adarsha Sishu Niketan - School Management System"
+            title = "Adarsha Sishu Niketan (ASN001) - Windows Administrator ERP",
+            icon = windowIcon.toPainter()
         ) {
-            AppNavHost(database = database)
+            window.minimumSize = Dimension(1024, 680)
+            AppNavHost(
+                database = database,
+                isDesktopAdmin = true
+            )
         }
     }
 }
