@@ -1085,6 +1085,13 @@ StudentModernActionTile("Fees", "💰", Color(0xFFDCFCE7), onClick = { activeMod
     // ================= STUDENT RESULT / MARKSHEET DIALOG =================
     val approvedResults by database.examDao().getStudentApprovedResultsFlow(schoolCode, studentId).collectAsState(initial = emptyList())
     if (showResultDialog) {
+        val compMarksByResult = remember { mutableStateMapOf<Long, Int>() }
+        LaunchedEffect(approvedResults) {
+            val dao = database.examDao()
+            approvedResults.forEach { r ->
+                compMarksByResult[r.id] = dao.getExamResultComponents(r.id).sumOf { it.obtainedMarks }
+            }
+        }
         val groupedByExam = approvedResults.groupBy { "${it.examName} (${it.academicYear})" }
         AlertDialog(
             onDismissRequest = { showResultDialog = false },
@@ -1097,17 +1104,18 @@ StudentModernActionTile("Fees", "💰", Color(0xFFDCFCE7), onClick = { activeMod
                     } else {
                         groupedByExam.forEach { (examLabel, subjects) ->
                             val grandFull = subjects.sumOf { it.fullMarks }
-                            val grandObt = subjects.sumOf { it.obtainedMarks }
+                            val grandObt = subjects.sumOf { it.obtainedMarks + (compMarksByResult[it.id] ?: 0) }
                             val pct = if (grandFull > 0) (grandObt.toDouble() / grandFull * 100.0) else 0.0
-                            val passed = subjects.all { it.obtainedMarks >= it.fullMarks * 0.35 }
+                            val passed = subjects.all { (it.obtainedMarks + (compMarksByResult[it.id] ?: 0)) >= it.fullMarks * 0.35 }
 
                             Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFF8FAFC), border = BorderStroke(1.dp, Color(0xFFE2E8F0)), modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(examLabel, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F3D6E))
                                     subjects.forEach { r ->
+                                        val subObt = r.obtainedMarks + (compMarksByResult[r.id] ?: 0)
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                             Text(r.subjectName, fontSize = 12.5.sp, color = Color(0xFF334155))
-                                            Text("${r.obtainedMarks} / ${r.fullMarks} (${r.grade})", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                            Text("$subObt / ${r.fullMarks} (${r.grade})", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                                         }
                                     }
                                     Surface(shape = RoundedCornerShape(8.dp), color = if (passed) Color(0xFFDCFCE7) else Color(0xFFFEE2E2), modifier = Modifier.fillMaxWidth()) {

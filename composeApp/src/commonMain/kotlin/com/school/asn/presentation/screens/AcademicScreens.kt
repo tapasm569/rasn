@@ -36,17 +36,32 @@ import com.school.asn.presentation.theme.LocalSchoolColors
 import kotlinx.coroutines.launch
 
 // 1. EXAMS & MARKS SCREEN (SET EXAMS, PUBLISH RESULTS, APPROVE & BI-FOLD PDF)
-private data class CustomCompUi(var name: String, var maxMarks: String)
-private data class SubjectConfigUi(
-    var name: String,
-    var hasWritten: Boolean = true,
-    var maxWritten: String = "70",
-    var hasOral: Boolean = false,
-    var maxOral: String = "10",
-    var hasPractical: Boolean = false,
-    var maxPractical: String = "20",
-    val customComponents: MutableList<CustomCompUi> = mutableStateListOf()
+private class CustomCompUi(
+    initialName: String,
+    initialMaxMarks: String
 ) {
+    var name by mutableStateOf(initialName)
+    var maxMarks by mutableStateOf(initialMaxMarks)
+}
+
+private class SubjectConfigUi(
+    initialName: String,
+    initialHasWritten: Boolean = true,
+    initialMaxWritten: String = "70",
+    initialHasOral: Boolean = false,
+    initialMaxOral: String = "10",
+    initialHasPractical: Boolean = false,
+    initialMaxPractical: String = "20"
+) {
+    var name by mutableStateOf(initialName)
+    var hasWritten by mutableStateOf(initialHasWritten)
+    var maxWritten by mutableStateOf(initialMaxWritten)
+    var hasOral by mutableStateOf(initialHasOral)
+    var maxOral by mutableStateOf(initialMaxOral)
+    var hasPractical by mutableStateOf(initialHasPractical)
+    var maxPractical by mutableStateOf(initialMaxPractical)
+    val customComponents = mutableStateListOf<CustomCompUi>()
+
     val fullMarks: Int
         get() = (if (hasWritten) maxWritten.toIntOrNull() ?: 0 else 0) +
             (if (hasOral) maxOral.toIntOrNull() ?: 0 else 0) +
@@ -54,25 +69,37 @@ private data class SubjectConfigUi(
             customComponents.sumOf { it.maxMarks.toIntOrNull() ?: 0 }
 }
 
-private data class PublishCompUi(val name: String, val maxMarks: Int, var obtained: String = "0", val position: Int = 0)
-private data class PublishRowUi(
+private class PublishCompUi(
+    val name: String,
+    val maxMarks: Int,
+    initialObtained: String = "0",
+    val position: Int = 0
+) {
+    var obtained by mutableStateOf(initialObtained)
+}
+
+private class PublishRowUi(
     val subjectName: String,
     val fullMarks: Int,
     val hasWritten: Boolean,
     val maxWritten: Int,
-    var written: String = "0",
+    initialWritten: String = "0",
     val hasOral: Boolean,
     val maxOral: Int,
-    var oral: String = "0",
+    initialOral: String = "0",
     val hasPractical: Boolean,
     val maxPractical: Int,
-    var practical: String = "0",
-    val components: MutableList<PublishCompUi> = mutableStateListOf()
+    initialPractical: String = "0"
 ) {
+    var written by mutableStateOf(initialWritten)
+    var oral by mutableStateOf(initialOral)
+    var practical by mutableStateOf(initialPractical)
+    val components = mutableStateListOf<PublishCompUi>()
+
     val totalObtained: Int
-        get() = (written.toIntOrNull() ?: 0).coerceIn(0, maxWritten) +
-            (oral.toIntOrNull() ?: 0).coerceIn(0, maxOral) +
-            (practical.toIntOrNull() ?: 0).coerceIn(0, maxPractical) +
+        get() = (if (hasWritten) (written.toIntOrNull() ?: 0).coerceIn(0, maxWritten) else 0) +
+            (if (hasOral) (oral.toIntOrNull() ?: 0).coerceIn(0, maxOral) else 0) +
+            (if (hasPractical) (practical.toIntOrNull() ?: 0).coerceIn(0, maxPractical) else 0) +
             components.sumOf { (it.obtained.toIntOrNull() ?: 0).coerceIn(0, it.maxMarks) }
 
     val grade: String
@@ -138,10 +165,10 @@ fun ExamsScreen(
         val names = b?.subjects?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() }.orEmpty()
         subjectConfigs.clear()
         if (names.isNotEmpty()) {
-            names.forEach { subjectConfigs.add(SubjectConfigUi(name = it)) }
+            names.forEach { subjectConfigs.add(SubjectConfigUi(initialName = it)) }
         } else {
             listOf("Bengali", "English", "Mathematics", "General Science", "History", "Geography").forEach {
-                subjectConfigs.add(SubjectConfigUi(name = it))
+                subjectConfigs.add(SubjectConfigUi(initialName = it))
             }
         }
     }
@@ -158,6 +185,7 @@ fun ExamsScreen(
     var showExamDropdown by remember { mutableStateOf(false) }
     var currentStudentIndex by remember { mutableStateOf(0) }
     var showStudentDropdown by remember { mutableStateOf(false) }
+    var marksReloadTrigger by remember { mutableStateOf(0) }
     val publishRows = remember { mutableStateListOf<PublishRowUi>() }
 
     val classStudents = remember(students, selectedExamForMarks) {
@@ -166,13 +194,20 @@ fun ExamsScreen(
     }
 
     LaunchedEffect(examDefs) {
-        if (selectedExamForMarks == null && examDefs.isNotEmpty()) {
+        if (examDefs.isEmpty()) {
+            selectedExamForMarks = null
+        } else if (selectedExamForMarks == null || examDefs.none { it.id == selectedExamForMarks?.id }) {
             selectedExamForMarks = examDefs.first()
+        } else {
+            selectedExamForMarks = examDefs.find { it.id == selectedExamForMarks?.id }
         }
     }
 
-    LaunchedEffect(selectedExamForMarks, currentStudentIndex, classStudents) {
-        val ex = selectedExamForMarks ?: return@LaunchedEffect
+    LaunchedEffect(selectedExamForMarks, currentStudentIndex, classStudents, marksReloadTrigger) {
+        val ex = selectedExamForMarks ?: run {
+            publishRows.clear()
+            return@LaunchedEffect
+        }
         val subs = database.examDao().getSubjectsForExam(ex.id)
         val st = classStudents.getOrNull(currentStudentIndex)
         publishRows.clear()
@@ -188,17 +223,24 @@ fun ExamsScreen(
                 fullMarks = s.fullMarks,
                 hasWritten = s.hasWritten,
                 maxWritten = s.maxWritten,
-                written = (existing?.writtenMarks ?: 0).toString(),
+                initialWritten = (existing?.writtenMarks ?: 0).toString(),
                 hasOral = s.hasOral,
                 maxOral = s.maxOral,
-                oral = (existing?.oralMarks ?: 0).toString(),
+                initialOral = (existing?.oralMarks ?: 0).toString(),
                 hasPractical = s.hasPractical,
                 maxPractical = s.maxPractical,
-                practical = (existing?.practicalMarks ?: 0).toString()
+                initialPractical = (existing?.practicalMarks ?: 0).toString()
             )
-            comps.forEach { c ->
+            comps.forEachIndexed { idx, c ->
                 val sc = savedComps.find { it.componentName.equals(c.componentName, ignoreCase = true) }
-                row.components.add(PublishCompUi(c.componentName, c.maxMarks, (sc?.obtainedMarks ?: 0).toString(), c.position))
+                row.components.add(
+                    PublishCompUi(
+                        name = c.componentName,
+                        maxMarks = c.maxMarks,
+                        initialObtained = (sc?.obtainedMarks ?: 0).toString(),
+                        position = idx
+                    )
+                )
             }
             publishRows.add(row)
         }
@@ -211,9 +253,9 @@ fun ExamsScreen(
         val approval = if (activeSessionRole == "ADMIN") "APPROVED" else "PENDING"
 
         for (row in publishRows) {
-            val w = (row.written.toIntOrNull() ?: 0).coerceIn(0, row.maxWritten)
-            val o = (row.oral.toIntOrNull() ?: 0).coerceIn(0, row.maxOral)
-            val p = (row.practical.toIntOrNull() ?: 0).coerceIn(0, row.maxPractical)
+            val w = if (row.hasWritten) (row.written.toIntOrNull() ?: 0).coerceIn(0, row.maxWritten) else 0
+            val o = if (row.hasOral) (row.oral.toIntOrNull() ?: 0).coerceIn(0, row.maxOral) else 0
+            val p = if (row.hasPractical) (row.practical.toIntOrNull() ?: 0).coerceIn(0, row.maxPractical) else 0
             val existing = dao.getExistingExamResult(schoolCode, st.id, ex.examName, ex.academicYear, row.subjectName)
 
             val entity = ExamResultEntity(
@@ -238,13 +280,13 @@ fun ExamsScreen(
                 dao.insertExamResult(entity)
             }
             dao.deleteExamResultComponents(resId)
-            val compEntities = row.components.map { c ->
+            val compEntities = row.components.mapIndexed { idx, c ->
                 ExamResultComponentEntity(
                     examResultId = resId,
                     componentName = c.name,
                     maxMarks = c.maxMarks,
                     obtainedMarks = (c.obtained.toIntOrNull() ?: 0).coerceIn(0, c.maxMarks),
-                    position = c.position
+                    position = idx
                 )
             }
             if (compEntities.isNotEmpty()) dao.insertExamResultComponents(compEntities)
@@ -274,7 +316,11 @@ fun ExamsScreen(
                 tabs.forEachIndexed { idx, label ->
                     val sel = selectedTab == idx
                     Surface(
-                        onClick = { selectedTab = idx; statusBanner = "" },
+                        onClick = {
+                            selectedTab = idx
+                            statusBanner = ""
+                            if (idx == 1) marksReloadTrigger++
+                        },
                         shape = RoundedCornerShape(12.dp),
                         color = if (sel) Color(0xFF0F3D6E) else colors.bgCard,
                         border = BorderStroke(1.dp, if (sel) Color(0xFF0F3D6E) else colors.borderCard),
@@ -301,7 +347,28 @@ fun ExamsScreen(
                     item {
                         Surface(shape = RoundedCornerShape(16.dp), color = colors.bgCard, border = BorderStroke(1.dp, colors.borderCard), modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(if (editingExam != null) "Edit Exam Setup" else "Configure New Exam", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF0F3D6E))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = if (editingExam != null) "Edit Exam: ${editingExam!!.examName}" else "Configure New Exam",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp,
+                                        color = Color(0xFF0F3D6E)
+                                    )
+                                    if (editingExam != null) {
+                                        TextButton(onClick = {
+                                            editingExam = null
+                                            examTitle = ""
+                                            if (selectedClass.isNotBlank()) loadClassSubjects(selectedClass)
+                                            statusBanner = ""
+                                        }) {
+                                            Text("✕ Cancel Edit", color = Color(0xFFDC2626), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
 
                                 Box {
                                     DropdownTriggerInput(
@@ -310,7 +377,7 @@ fun ExamsScreen(
                                         onClick = { showClassMenu = true }
                                     )
                                     DropdownMenu(expanded = showClassMenu, onDismissRequest = { showClassMenu = false }) {
-                                        val opts = if (batches.isEmpty()) listOf("Nursery", "LKG", "UKG", "Class 1", "Class 2", "Class 3", "Class 4") else batches.map { it.batchName }
+                                        val opts = if (batches.isEmpty()) listOf("Nursery", "LKG", "UKG", "Class 1", "Class 2", "Class 3", "Class 4", "Class 5") else batches.map { it.batchName }
                                         opts.forEach { bName ->
                                             DropdownMenuItem(text = { Text(bName) }, onClick = {
                                                 selectedClass = bName
@@ -337,14 +404,14 @@ fun ExamsScreen(
 
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text("Subjects & Marks Breakdown", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = colors.textPrimary)
-                                    TextButton(onClick = { subjectConfigs.add(SubjectConfigUi("New Subject")) }) {
+                                    TextButton(onClick = { subjectConfigs.add(SubjectConfigUi(initialName = "New Subject")) }) {
                                         Text("+ Add Subject", fontWeight = FontWeight.Bold, color = Color(0xFF0F3D6E))
                                     }
                                 }
 
                                 subjectConfigs.forEachIndexed { sIdx, sub ->
                                     Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF8FAFC), border = BorderStroke(1.dp, Color(0xFFE2E8F0)), modifier = Modifier.fillMaxWidth()) {
-                                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 OutlinedTextField(
                                                     value = sub.name,
@@ -356,67 +423,122 @@ fun ExamsScreen(
                                                 Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFEFF6FF)) {
                                                     Text("Full: ${sub.fullMarks}", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Color(0xFF0F3D6E), modifier = Modifier.padding(8.dp))
                                                 }
-                                                TextButton(onClick = { subjectConfigs.removeAt(sIdx) }) { Text("✕", color = Color.Red) }
+                                                IconButton(onClick = { subjectConfigs.removeAt(sIdx) }) {
+                                                    Text("🗑", fontSize = 16.sp)
+                                                }
                                             }
 
                                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                FilterChip(selected = sub.hasWritten, onClick = { sub.hasWritten = !sub.hasWritten }, label = { Text("Written", fontSize = 10.sp) })
+                                                FilterChip(
+                                                    selected = sub.hasWritten,
+                                                    onClick = { sub.hasWritten = !sub.hasWritten },
+                                                    label = { Text("Written", fontSize = 10.sp) }
+                                                )
                                                 if (sub.hasWritten) {
-                                                    OutlinedTextField(value = sub.maxWritten, onValueChange = { sub.maxWritten = it }, singleLine = true, modifier = Modifier.width(64.dp))
+                                                    OutlinedTextField(
+                                                        value = sub.maxWritten,
+                                                        onValueChange = { sub.maxWritten = it.filter { ch -> ch.isDigit() } },
+                                                        singleLine = true,
+                                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                        modifier = Modifier.width(64.dp)
+                                                    )
                                                 }
-                                                FilterChip(selected = sub.hasOral, onClick = { sub.hasOral = !sub.hasOral }, label = { Text("Oral", fontSize = 10.sp) })
+                                                FilterChip(
+                                                    selected = sub.hasOral,
+                                                    onClick = { sub.hasOral = !sub.hasOral },
+                                                    label = { Text("Oral", fontSize = 10.sp) }
+                                                )
                                                 if (sub.hasOral) {
-                                                    OutlinedTextField(value = sub.maxOral, onValueChange = { sub.maxOral = it }, singleLine = true, modifier = Modifier.width(60.dp))
+                                                    OutlinedTextField(
+                                                        value = sub.maxOral,
+                                                        onValueChange = { sub.maxOral = it.filter { ch -> ch.isDigit() } },
+                                                        singleLine = true,
+                                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                        modifier = Modifier.width(60.dp)
+                                                    )
                                                 }
-                                                FilterChip(selected = sub.hasPractical, onClick = { sub.hasPractical = !sub.hasPractical }, label = { Text("Prac", fontSize = 10.sp) })
+                                                FilterChip(
+                                                    selected = sub.hasPractical,
+                                                    onClick = { sub.hasPractical = !sub.hasPractical },
+                                                    label = { Text("Prac", fontSize = 10.sp) }
+                                                )
                                                 if (sub.hasPractical) {
-                                                    OutlinedTextField(value = sub.maxPractical, onValueChange = { sub.maxPractical = it }, singleLine = true, modifier = Modifier.width(60.dp))
+                                                    OutlinedTextField(
+                                                        value = sub.maxPractical,
+                                                        onValueChange = { sub.maxPractical = it.filter { ch -> ch.isDigit() } },
+                                                        singleLine = true,
+                                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                        modifier = Modifier.width(60.dp)
+                                                    )
                                                 }
                                             }
 
+                                            // Custom Components List (Editable Name, Editable Max Marks, Delete Button)
                                             sub.customComponents.forEachIndexed { cIdx, comp ->
                                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                     OutlinedTextField(
                                                         value = comp.name,
-                                                        onValueChange = { newName ->
-                                                            val oldName = comp.name
-                                                            subjectConfigs.forEach { targetSub ->
-                                                                targetSub.customComponents.filter { it.name.equals(oldName, ignoreCase = true) }.forEach { it.name = newName }
-                                                            }
-                                                        },
-                                                        label = { Text("Component") },
+                                                        onValueChange = { comp.name = it },
+                                                        label = { Text("Component ${cIdx + 1}") },
                                                         singleLine = true,
                                                         modifier = Modifier.weight(1f)
                                                     )
                                                     OutlinedTextField(
                                                         value = comp.maxMarks,
-                                                        onValueChange = { newMax ->
-                                                            subjectConfigs.forEach { targetSub ->
-                                                                targetSub.customComponents.filter { it.name.equals(comp.name, ignoreCase = true) }.forEach { it.maxMarks = newMax }
-                                                            }
-                                                        },
+                                                        onValueChange = { comp.maxMarks = it.filter { ch -> ch.isDigit() } },
                                                         label = { Text("Max") },
                                                         singleLine = true,
+                                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                         modifier = Modifier.width(68.dp)
                                                     )
-                                                    TextButton(onClick = {
-                                                        val targetName = comp.name
-                                                        subjectConfigs.forEach { targetSub ->
-                                                            targetSub.customComponents.removeAll { it.name.equals(targetName, ignoreCase = true) }
+                                                    Surface(
+                                                        onClick = { sub.customComponents.removeAt(cIdx) },
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        color = Color(0xFFFEE2E2),
+                                                        modifier = Modifier.size(36.dp)
+                                                    ) {
+                                                        Box(contentAlignment = Alignment.Center) {
+                                                            Text("✕", color = Color(0xFFDC2626), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                                                         }
-                                                    }) { Text("✕", color = Color.Red) }
+                                                    }
                                                 }
                                             }
 
-                                            TextButton(onClick = {
-                                                val compName = "Project"
-                                                subjectConfigs.forEach { targetSub ->
-                                                    if (targetSub.customComponents.none { it.name.equals(compName, ignoreCase = true) }) {
-                                                        targetSub.customComponents.add(CustomCompUi(compName, "10"))
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                TextButton(
+                                                    onClick = {
+                                                        val nextNum = sub.customComponents.size + 1
+                                                        val defaultLabel = if (nextNum == 1) "Project" else "Component $nextNum"
+                                                        sub.customComponents.add(CustomCompUi(defaultLabel, "10"))
+                                                    },
+                                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                                                ) {
+                                                    Text("+ Add Component", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2563EB))
+                                                }
+
+                                                if (sub.customComponents.isNotEmpty() && subjectConfigs.size > 1) {
+                                                    TextButton(
+                                                        onClick = {
+                                                            val template = sub.customComponents.map { it.name to it.maxMarks }
+                                                            subjectConfigs.forEachIndexed { idx, other ->
+                                                                if (idx != sIdx) {
+                                                                    other.customComponents.clear()
+                                                                    template.forEach { (n, m) ->
+                                                                        other.customComponents.add(CustomCompUi(n, m))
+                                                                    }
+                                                                }
+                                                            }
+                                                            statusBanner = "✓ Copied components from ${sub.name} to all subjects!"
+                                                        },
+                                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                                                    ) {
+                                                        Text("📋 Copy to All Subjects", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF059669))
                                                     }
                                                 }
-                                            }) {
-                                                Text("+ Add Shared Component (e.g. Project / Viva)", fontSize = 11.sp, color = Color(0xFF2563EB))
                                             }
                                         }
                                     }
@@ -429,12 +551,15 @@ fun ExamsScreen(
                                             val dao = database.examDao()
                                             val old = editingExam
                                             val examId = if (old != null) {
-                                                dao.updateExamDefinition(old.copy(examDate = examDate))
-                                                val resCount = dao.countExamResults(schoolCode, old.examName, old.academicYear)
-                                                if (resCount == 0) {
-                                                    dao.deleteComponentsForExam(old.id)
-                                                    dao.deleteExamSubjects(old.id)
-                                                }
+                                                dao.updateExamDefinition(
+                                                    old.copy(
+                                                        examName = examTitle.trim(),
+                                                        targetClass = selectedClass,
+                                                        examDate = examDate
+                                                    )
+                                                )
+                                                dao.deleteComponentsForExam(old.id)
+                                                dao.deleteExamSubjects(old.id)
                                                 old.id
                                             } else {
                                                 dao.insertExamDefinition(
@@ -448,35 +573,45 @@ fun ExamsScreen(
                                                 )
                                             }
 
-                                            val canWriteSubjects = old == null || dao.countExamResults(schoolCode, old.examName, old.academicYear) == 0
-                                            if (canWriteSubjects) {
-                                                val subEntities = subjectConfigs.map {
-                                                    ExamSubjectEntity(
-                                                        examId = examId,
-                                                        subjectName = it.name.trim(),
-                                                        fullMarks = it.fullMarks,
-                                                        hasWritten = it.hasWritten,
-                                                        maxWritten = it.maxWritten.toIntOrNull() ?: 0,
-                                                        hasOral = it.hasOral,
-                                                        maxOral = it.maxOral.toIntOrNull() ?: 0,
-                                                        hasPractical = it.hasPractical,
-                                                        maxPractical = it.maxPractical.toIntOrNull() ?: 0
+                                            val validSubjects = subjectConfigs.filter { it.name.isNotBlank() }
+                                            val subEntities = validSubjects.map {
+                                                ExamSubjectEntity(
+                                                    examId = examId,
+                                                    subjectName = it.name.trim(),
+                                                    fullMarks = it.fullMarks,
+                                                    hasWritten = it.hasWritten,
+                                                    maxWritten = it.maxWritten.toIntOrNull() ?: 0,
+                                                    hasOral = it.hasOral,
+                                                    maxOral = it.maxOral.toIntOrNull() ?: 0,
+                                                    hasPractical = it.hasPractical,
+                                                    maxPractical = it.maxPractical.toIntOrNull() ?: 0
+                                                )
+                                            }
+                                            val subIds = dao.insertExamSubjects(subEntities)
+                                            val compEntities = mutableListOf<ExamSubjectComponentEntity>()
+                                            validSubjects.forEachIndexed { i, sc ->
+                                                val sid = subIds.getOrNull(i) ?: return@forEachIndexed
+                                                sc.customComponents.filter { it.name.isNotBlank() }.forEachIndexed { pos, c ->
+                                                    compEntities.add(
+                                                        ExamSubjectComponentEntity(
+                                                            examSubjectId = sid,
+                                                            componentName = c.name.trim(),
+                                                            maxMarks = c.maxMarks.toIntOrNull() ?: 0,
+                                                            position = pos
+                                                        )
                                                     )
                                                 }
-                                                val subIds = dao.insertExamSubjects(subEntities)
-                                                val compEntities = mutableListOf<ExamSubjectComponentEntity>()
-                                                subjectConfigs.forEachIndexed { i, sc ->
-                                                    val sid = subIds.getOrNull(i) ?: return@forEachIndexed
-                                                    sc.customComponents.forEachIndexed { pos, c ->
-                                                        compEntities.add(ExamSubjectComponentEntity(examSubjectId = sid, componentName = c.name.trim(), maxMarks = c.maxMarks.toIntOrNull() ?: 0, position = pos))
-                                                    }
-                                                }
-                                                if (compEntities.isNotEmpty()) dao.insertExamSubjectComponents(compEntities)
+                                            }
+                                            if (compEntities.isNotEmpty()) {
+                                                dao.insertExamSubjectComponents(compEntities)
                                             }
 
+                                            val wasEditing = old != null
                                             editingExam = null
                                             examTitle = ""
-                                            statusBanner = "✓ Exam configuration saved for $selectedClass!"
+                                            loadClassSubjects(selectedClass)
+                                            marksReloadTrigger++
+                                            statusBanner = if (wasEditing) "✓ Exam updated for $selectedClass!" else "✓ Exam configuration saved for $selectedClass!"
                                         }
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F3D6E)),
@@ -491,7 +626,7 @@ fun ExamsScreen(
 
                     item { Text("Configured Exams (${examDefs.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.textPrimary) }
 
-                    items(examDefs) { ex ->
+                    items(examDefs, key = { it.id }) { ex ->
                         Surface(shape = RoundedCornerShape(14.dp), color = colors.bgCard, border = BorderStroke(1.dp, colors.borderCard), modifier = Modifier.fillMaxWidth()) {
                             Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
@@ -509,17 +644,33 @@ fun ExamsScreen(
                                             subjectConfigs.clear()
                                             for (s in subs) {
                                                 val comps = database.examDao().getExamSubjectComponents(s.id)
-                                                val ui = SubjectConfigUi(s.subjectName, s.hasWritten, s.maxWritten.toString(), s.hasOral, s.maxOral.toString(), s.hasPractical, s.maxPractical.toString())
-                                                comps.forEach { ui.customComponents.add(CustomCompUi(it.componentName, it.maxMarks.toString())) }
+                                                val ui = SubjectConfigUi(
+                                                    initialName = s.subjectName,
+                                                    initialHasWritten = s.hasWritten,
+                                                    initialMaxWritten = s.maxWritten.toString(),
+                                                    initialHasOral = s.hasOral,
+                                                    initialMaxOral = s.maxOral.toString(),
+                                                    initialHasPractical = s.hasPractical,
+                                                    initialMaxPractical = s.maxPractical.toString()
+                                                )
+                                                comps.forEach {
+                                                    ui.customComponents.add(CustomCompUi(it.componentName, it.maxMarks.toString()))
+                                                }
                                                 subjectConfigs.add(ui)
                                             }
+                                            statusBanner = "✏️ Editing ${ex.examName} (${ex.targetClass}) — modify above & tap Update"
                                         }
                                     }) { Text("Edit", fontWeight = FontWeight.Bold) }
                                     TextButton(onClick = {
                                         scope.launch {
+                                            if (editingExam?.id == ex.id) {
+                                                editingExam = null
+                                                examTitle = ""
+                                            }
                                             database.examDao().deleteComponentsForExam(ex.id)
                                             database.examDao().deleteExamSubjects(ex.id)
                                             database.examDao().deleteExamDefinition(ex)
+                                            statusBanner = "✓ Deleted ${ex.examName}"
                                         }
                                     }) { Text("Delete", color = Color.Red) }
                                 }
@@ -591,44 +742,46 @@ fun ExamsScreen(
                                     }
                                 }
 
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (row.hasWritten) {
-                                        OutlinedTextField(
-                                            value = row.written,
-                                            onValueChange = { row.written = it },
-                                            label = { Text("Written /${row.maxWritten}") },
-                                            singleLine = true,
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    if (row.hasOral) {
-                                        OutlinedTextField(
-                                            value = row.oral,
-                                            onValueChange = { row.oral = it },
-                                            label = { Text("Oral /${row.maxOral}") },
-                                            singleLine = true,
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    if (row.hasPractical) {
-                                        OutlinedTextField(
-                                            value = row.practical,
-                                            onValueChange = { row.practical = it },
-                                            label = { Text("Prac /${row.maxPractical}") },
-                                            singleLine = true,
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            modifier = Modifier.weight(1f)
-                                        )
+                                if (row.hasWritten || row.hasOral || row.hasPractical) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (row.hasWritten) {
+                                            OutlinedTextField(
+                                                value = row.written,
+                                                onValueChange = { row.written = it.filter { ch -> ch.isDigit() } },
+                                                label = { Text("Written /${row.maxWritten}") },
+                                                singleLine = true,
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        if (row.hasOral) {
+                                            OutlinedTextField(
+                                                value = row.oral,
+                                                onValueChange = { row.oral = it.filter { ch -> ch.isDigit() } },
+                                                label = { Text("Oral /${row.maxOral}") },
+                                                singleLine = true,
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        if (row.hasPractical) {
+                                            OutlinedTextField(
+                                                value = row.practical,
+                                                onValueChange = { row.practical = it.filter { ch -> ch.isDigit() } },
+                                                label = { Text("Prac /${row.maxPractical}") },
+                                                singleLine = true,
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
                                     }
                                 }
 
                                 row.components.forEach { comp ->
                                     OutlinedTextField(
                                         value = comp.obtained,
-                                        onValueChange = { comp.obtained = it },
-                                        label = { Text("${comp.name} (/${comp.maxMarks})") },
+                                        onValueChange = { comp.obtained = it.filter { ch -> ch.isDigit() } },
+                                        label = { Text("${comp.name} (Max: ${comp.maxMarks})") },
                                         singleLine = true,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         modifier = Modifier.fillMaxWidth()
@@ -646,6 +799,7 @@ fun ExamsScreen(
                                         onClick = {
                                             scope.launch {
                                                 saveCurrentStudentResult()
+                                                marksReloadTrigger++
                                                 statusBanner = if (activeSessionRole == "ADMIN") "✓ Marks Saved & Approved!" else "✓ Marks Submitted for Admin Approval!"
                                             }
                                         },
@@ -662,6 +816,7 @@ fun ExamsScreen(
                                                     currentStudentIndex++
                                                     statusBanner = "✓ Saved! Next: ${classStudents[currentStudentIndex].name}"
                                                 } else {
+                                                    marksReloadTrigger++
                                                     statusBanner = "✓ All students in this class completed!"
                                                 }
                                             }
@@ -737,7 +892,7 @@ fun ExamsScreen(
                                 Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text("$stName • ${res.subjectName}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.textPrimary)
-                                        Text("${res.examName} • Marks: ${res.obtainedMarks}/${res.fullMarks} (${res.grade})", fontSize = 12.sp, color = colors.textSecondary)
+                                        Text("${res.examName} • Base Marks: ${res.obtainedMarks}/${res.fullMarks} (${res.grade})", fontSize = 12.sp, color = colors.textSecondary)
                                         Text("Submitted by: ${res.submittedByTeacher}", fontSize = 11.sp, color = Color(0xFFD97706))
                                     }
                                     Button(
