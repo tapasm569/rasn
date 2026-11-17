@@ -176,6 +176,19 @@ fun AppNavHost(
                 currentSchoolName = session.schoolName
                 currentStaffId = session.staffId
                 currentStudentId = session.studentId
+                val resolvedCode = session.schoolCode.ifBlank {
+                    if (session.studentId > 0L) database.studentDao().getStudentById(session.studentId)?.schoolCode.orEmpty() else ""
+                }
+                if (resolvedCode.isNotBlank()) {
+                    currentSchoolCode = resolvedCode
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            val sync = FirestoreSyncService(database)
+                            sync.restoreAllFromCloud(resolvedCode)
+                            sync.startSync(resolvedCode)
+                        } catch (_: Exception) {}
+                    }
+                }
                 initialRoute = when (session.role) {
                     "ADMIN" -> "dashboard"
                     "STAFF" -> if (isDesktopAdmin) "login" else "staff_portal"

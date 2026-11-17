@@ -347,13 +347,26 @@ fun TimetableScreen(
         }
 
         if (showAddDialog) {
+            var showTtClassMenu by remember { mutableStateOf(false) }
             AlertDialog(
                 onDismissRequest = { showAddDialog = false },
                 containerColor = colors.bgCard,
                 title = { Text("Add Timetable Slot", fontWeight = FontWeight.Bold, color = colors.textPrimary) },
                 text = {
                     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CustomRoundedInput(value = newClass, onValueChange = { newClass = it }, placeholder = "Class (e.g. Class 1)")
+                        Box {
+                            DropdownTriggerInput(
+                                label = "Select Class",
+                                value = if (newClass.isBlank()) "Select Class" else newClass,
+                                onClick = { showTtClassMenu = true }
+                            )
+                            DropdownMenu(expanded = showTtClassMenu, onDismissRequest = { showTtClassMenu = false }) {
+                                val opts = if (batches.isEmpty()) listOf("Nursery", "LKG", "UKG", "Class 1", "Class 2", "Class 3", "Class 4", "Class 5") else batches.map { it.batchName }
+                                opts.forEach { bName ->
+                                    DropdownMenuItem(text = { Text(bName) }, onClick = { newClass = bName; showTtClassMenu = false })
+                                }
+                            }
+                        }
                         CustomRoundedInput(value = newPeriod, onValueChange = { newPeriod = it }, placeholder = "Period Number (1-8)")
                         CustomRoundedInput(value = newTimeSlot, onValueChange = { newTimeSlot = it }, placeholder = "Time (e.g. 09:00 AM - 09:45 AM)")
                         SubjectDropdownSelector(selectedClass = newClass, selectedSubject = newSubject, batches = batches, onSubjectSelected = { newSubject = it })
@@ -389,6 +402,10 @@ fun TimetableScreen(
                 }
             )
         }
+
+        if (showDatePicker) {
+            ModernDatePickerDialog(currentDate = classDate, onDateSelected = { classDate = it }, onDismiss = { showDatePicker = false })
+        }
     }
 }
 
@@ -403,6 +420,7 @@ fun OnlineClassesScreen(
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
     val onlineClasses by database.onlineClassDao().getOnlineClassesBySchool(schoolCode).collectAsState(initial = emptyList())
+    val batches by database.batchDao().getBatchesBySchool(schoolCode).collectAsState(initial = emptyList())
 
     var showAddDialog by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
@@ -496,9 +514,22 @@ fun OnlineClassesScreen(
                 title = { Text("Schedule Online Class", fontWeight = FontWeight.Bold, color = colors.textPrimary) },
                 text = {
                     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        var showOcClassMenu by remember { mutableStateOf(false) }
                         CustomRoundedInput(value = title, onValueChange = { title = it }, placeholder = "Session Title (e.g. Science Chapter 2)")
-                        CustomRoundedInput(value = gradeClass, onValueChange = { gradeClass = it }, placeholder = "Target Class (e.g. Class 2)")
-                        CustomRoundedInput(value = subject, onValueChange = { subject = it }, placeholder = "Subject")
+                        Box {
+                            DropdownTriggerInput(
+                                label = "Target Class",
+                                value = if (gradeClass.isBlank()) "Select Class" else gradeClass,
+                                onClick = { showOcClassMenu = true }
+                            )
+                            DropdownMenu(expanded = showOcClassMenu, onDismissRequest = { showOcClassMenu = false }) {
+                                val opts = if (batches.isEmpty()) listOf("Nursery", "LKG", "UKG", "Class 1", "Class 2", "Class 3", "Class 4", "Class 5") else batches.map { it.batchName }
+                                opts.forEach { bName ->
+                                    DropdownMenuItem(text = { Text(bName) }, onClick = { gradeClass = bName; showOcClassMenu = false })
+                                }
+                            }
+                        }
+                        SubjectDropdownSelector(selectedClass = gradeClass, selectedSubject = subject, batches = batches, onSubjectSelected = { subject = it })
                         CustomRoundedInput(value = meetingUrl, onValueChange = { meetingUrl = it }, placeholder = "Meeting Link (Google Meet / Zoom)")
                         Surface(
                             shape = RoundedCornerShape(10.dp),
@@ -578,6 +609,16 @@ fun QuestionBankScreen(
 
     val allSchools by database.schoolDao().getAllSchools().collectAsState(initial = emptyList())
     val currentSchoolName = allSchools.find { it.schoolCode == schoolCode }?.schoolName.orEmpty().ifBlank { "Admin" }
+    var assignedByLabel by remember { mutableStateOf("$currentSchoolName (Admin)") }
+    LaunchedEffect(schoolCode, currentSchoolName) {
+        val sess = database.sessionDao().getActiveSession()
+        assignedByLabel = if (sess != null && sess.role == "STAFF" && sess.staffId > 0L) {
+            val tName = database.staffDao().getStaffById(sess.staffId)?.name ?: "Teacher"
+            "$tName (Teacher)"
+        } else {
+            "$currentSchoolName (Admin)"
+        }
+    }
 
     val photoPickerLauncher = rememberPhotoPickerLauncher { base64 ->
         attachmentUrl = base64; attachmentType = "IMAGE"; attachmentName = "question_${getCurrentEpochMillis()}.jpg"
@@ -815,7 +856,7 @@ fun QuestionBankScreen(
                                             attachmentUrl = attachmentUrl,
                                             attachmentType = attachmentType,
                                             attachmentName = attachmentName,
-                                            assignedBy = "$currentSchoolName (Admin)",
+                                            assignedBy = assignedByLabel,
                                             createdAt = getCurrentEpochMillis()
                                         ); val _id = database.questionBankDao().insertQuestion(_ent); val _final = if (_id > 0L) _ent.copy(id = _id) else _ent; try { com.school.asn.core.firebase.FirestoreSyncService(database).pushQuestion(schoolCode, _final) } catch (_: Exception) {}; _id }
                                     questionText = ""

@@ -26,6 +26,12 @@ interface ExamDao {
     @Query("SELECT * FROM exam_definitions WHERE schoolCode = :schoolCode ORDER BY id DESC")
     fun getExamDefinitionsBySchool(schoolCode: String): Flow<List<ExamDefinitionEntity>>
 
+    @Query("SELECT * FROM exam_definitions WHERE schoolCode = :schoolCode ORDER BY id DESC")
+    suspend fun getExamDefinitionsList(schoolCode: String): List<ExamDefinitionEntity>
+
+    @Query("SELECT * FROM exam_definitions WHERE id = :id LIMIT 1")
+    suspend fun getExamDefinitionById(id: Long): ExamDefinitionEntity?
+
     @Query("SELECT * FROM exam_definitions WHERE schoolCode = :schoolCode AND examName = :examName AND targetClass = :targetClass AND academicYear = :academicYear LIMIT 1")
     suspend fun findExistingExamDefinition(
         schoolCode: String,
@@ -62,6 +68,12 @@ interface ExamDao {
     suspend fun deleteComponentsForExam(examId: Long)
 
     // Exam Results & Component Marks
+    @Query("SELECT * FROM exam_results WHERE schoolCode = :schoolCode ORDER BY id DESC")
+    suspend fun getAllExamResultsList(schoolCode: String): List<ExamResultEntity>
+
+    @Query("SELECT * FROM exam_results WHERE id = :id LIMIT 1")
+    suspend fun getExamResultById(id: Long): ExamResultEntity?
+
     @Query("SELECT COUNT(*) FROM exam_results WHERE schoolCode = :schoolCode AND examName = :examName AND academicYear = :academicYear")
     suspend fun countExamResults(schoolCode: String, examName: String, academicYear: Int): Int
 
@@ -132,6 +144,9 @@ interface ExamDao {
 
     @Query("UPDATE exam_results SET approvalStatus = :status WHERE id = :id")
     suspend fun updateMarksheetStatus(id: Long, status: String)
+
+    @Query("DELETE FROM exam_results WHERE id = :id")
+    suspend fun deleteExamResultById(id: Long)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertExamResult(result: ExamResultEntity): Long

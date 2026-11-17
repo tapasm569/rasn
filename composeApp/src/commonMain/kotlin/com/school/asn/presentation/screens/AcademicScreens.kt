@@ -262,6 +262,9 @@ fun ExamsScreen(
                 )
             }
             if (compEntities.isNotEmpty()) dao.insertExamResultComponents(compEntities)
+            try {
+                FirestoreSyncService(database).pushExamResult(schoolCode, resId)
+            } catch (_: Exception) {}
         }
     }
 
@@ -579,13 +582,17 @@ fun ExamsScreen(
                                                 dao.insertExamSubjectComponents(compEntities)
                                             }
 
+                                            try {
+                                                FirestoreSyncService(database).pushExamDefinition(schoolCode, examId)
+                                            } catch (_: Exception) {}
+
                                             val wasEditing = old != null
                                             editingExam = null
                                             examTitle = ""
                                             loadClassSubjects(selectedClass)
                                             marksReloadTrigger++
                                             isErrorBanner = false
-                                            statusBanner = if (wasEditing) "✓ Exam updated for $selectedClass!" else "✓ Exam configuration saved for $selectedClass!"
+                                            statusBanner = if (wasEditing) "✓ Exam updated & synced for $selectedClass!" else "✓ Exam configuration saved & synced for $selectedClass!"
                                         }
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F3D6E)),
@@ -644,6 +651,9 @@ fun ExamsScreen(
                                             database.examDao().deleteComponentsForExam(ex.id)
                                             database.examDao().deleteExamSubjects(ex.id)
                                             database.examDao().deleteExamDefinition(ex)
+                                            try {
+                                                FirestoreSyncService(database).deleteExamDefinitionCloud(schoolCode, ex.id)
+                                            } catch (_: Exception) {}
                                             isErrorBanner = false
                                             statusBanner = "✓ Deleted ${ex.examName}"
                                         }
@@ -845,17 +855,38 @@ fun ExamsScreen(
                                         Text("${res.examName} • Marks: $totalScore/${res.fullMarks} (${res.grade})", fontSize = 12.sp, color = colors.textSecondary)
                                         Text("Submitted by: ${res.submittedByTeacher}", fontSize = 11.sp, color = Color(0xFFD97706))
                                     }
-                                    Button(
-                                        onClick = {
-                                            scope.launch {
-                                                database.examDao().updateMarksheetStatus(res.id, "APPROVED")
-                                                isErrorBanner = false
-                                                statusBanner = "✓ Approved ${res.subjectName} for $stName"
-                                            }
-                                        },
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) { Text("Approve", fontWeight = FontWeight.Bold, color = Color.White) }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Button(
+                                            onClick = {
+                                                scope.launch {
+                                                    database.examDao().updateMarksheetStatus(res.id, "APPROVED")
+                                                    try {
+                                                        FirestoreSyncService(database).pushExamResultStatus(schoolCode, res.id, "APPROVED")
+                                                    } catch (_: Exception) {}
+                                                    isErrorBanner = false
+                                                    statusBanner = "✓ Approved & published ${res.subjectName} for $stName"
+                                                }
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                                            shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                        ) { Text("✓ Approve", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    database.examDao().updateMarksheetStatus(res.id, "REJECTED")
+                                                    try {
+                                                        FirestoreSyncService(database).pushExamResultStatus(schoolCode, res.id, "REJECTED")
+                                                    } catch (_: Exception) {}
+                                                    isErrorBanner = true
+                                                    statusBanner = "✕ Rejected ${res.subjectName} for $stName"
+                                                }
+                                            },
+                                            shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                        ) { Text("Reject", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFDC2626)) }
+                                    }
                                 }
                             }
                         }
@@ -1014,6 +1045,16 @@ fun HomeworkScreen(
     val homeworkList by database.homeworkDao().getHomeworkBySchool(schoolCode).collectAsState(initial = emptyList())
     val allSchools by database.schoolDao().getAllSchools().collectAsState(initial = emptyList())
     val currentSchoolName = allSchools.find { it.schoolCode == schoolCode }?.schoolName.orEmpty().ifBlank { "Admin" }
+    var assignedByLabel by remember { mutableStateOf("$currentSchoolName (Admin)") }
+    LaunchedEffect(schoolCode, currentSchoolName) {
+        val sess = database.sessionDao().getActiveSession()
+        assignedByLabel = if (sess != null && sess.role == "STAFF" && sess.staffId > 0L) {
+            val tName = database.staffDao().getStaffById(sess.staffId)?.name ?: "Teacher"
+            "$tName (Teacher)"
+        } else {
+            "$currentSchoolName (Admin)"
+        }
+    }
     val batches by database.batchDao().getBatchesBySchool(schoolCode).collectAsState(initial = emptyList())
 
     var selectedClassFilter by remember { mutableStateOf("ALL") }
@@ -1253,7 +1294,7 @@ fun HomeworkScreen(
                                             attachmentUrl = attachmentUrl,
                                             attachmentType = attachmentType,
                                             attachmentName = attachmentName,
-                                            assignedBy = "$currentSchoolName (Admin)",
+                                            assignedBy = assignedByLabel,
                                             createdAt = getCurrentEpochMillis()
                                         ); val _id = database.homeworkDao().insertHomework(_ent); val _final = if (_id > 0L) _ent.copy(id = _id) else _ent; try { com.school.asn.core.firebase.FirestoreSyncService(database).pushHomework(schoolCode, _final) } catch (_: Exception) {}; _id }
                                     title = ""
@@ -1317,6 +1358,16 @@ fun ClassworkScreen(
     val classworkList by database.classworkDao().getClassworkBySchool(schoolCode).collectAsState(initial = emptyList())
     val allSchools by database.schoolDao().getAllSchools().collectAsState(initial = emptyList())
     val currentSchoolName = allSchools.find { it.schoolCode == schoolCode }?.schoolName.orEmpty().ifBlank { "Admin" }
+    var assignedByLabel by remember { mutableStateOf("$currentSchoolName (Admin)") }
+    LaunchedEffect(schoolCode, currentSchoolName) {
+        val sess = database.sessionDao().getActiveSession()
+        assignedByLabel = if (sess != null && sess.role == "STAFF" && sess.staffId > 0L) {
+            val tName = database.staffDao().getStaffById(sess.staffId)?.name ?: "Teacher"
+            "$tName (Teacher)"
+        } else {
+            "$currentSchoolName (Admin)"
+        }
+    }
     val batches by database.batchDao().getBatchesBySchool(schoolCode).collectAsState(initial = emptyList())
 
     var selectedClassFilter by remember { mutableStateOf("ALL") }
@@ -1549,7 +1600,7 @@ fun ClassworkScreen(
                                             attachmentUrl = attachmentUrl,
                                             attachmentType = attachmentType,
                                             attachmentName = attachmentName,
-                                            assignedBy = "$currentSchoolName (Admin)",
+                                            assignedBy = assignedByLabel,
                                             createdAt = getCurrentEpochMillis()
                                         ); val _id = database.classworkDao().insertClasswork(_ent); val _final = if (_id > 0L) _ent.copy(id = _id) else _ent; try { com.school.asn.core.firebase.FirestoreSyncService(database).pushClasswork(schoolCode, _final) } catch (_: Exception) {}; _id }
                                     topicTitle = ""

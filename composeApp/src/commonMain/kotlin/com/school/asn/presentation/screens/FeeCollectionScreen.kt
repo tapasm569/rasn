@@ -697,6 +697,9 @@ fun FeeCollectionScreen(
                                 if (parsed.isNotEmpty()) {
                                     scope.launch {
                                         database.feeDao().replaceAllLateFeeRules(schoolCode, parsed)
+                                        try {
+                                            FirestoreSyncService(database).pushLateFeeRules(schoolCode, parsed)
+                                        } catch (_: Exception) {}
                                         showPenaltyDialog = false
                                     }
                                 }

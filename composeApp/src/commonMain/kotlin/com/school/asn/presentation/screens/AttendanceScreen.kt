@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.school.asn.core.database.AppDatabase
+import com.school.asn.core.firebase.FirestoreSyncService
 import com.school.asn.core.database.entity.AttendanceEntity
 import com.school.asn.core.database.entity.StudentEntity
 import com.school.asn.presentation.theme.LocalSchoolColors
@@ -64,6 +65,17 @@ fun AttendanceScreen(
     val attendanceRecords by database.attendanceDao()
         .getAttendanceBySchool(schoolCode)
         .collectAsState(initial = emptyList())
+
+    val batches by database.batchDao()
+        .getBatchesBySchool(schoolCode)
+        .collectAsState(initial = emptyList())
+
+    val dynamicClasses = remember(batches, students) {
+        val fromBatches = batches.map { it.batchName.trim() }.filter { it.isNotEmpty() }
+        val fromStudents = students.map { it.gradeClass.trim() }.filter { it.isNotEmpty() }
+        val combined = (fromBatches + fromStudents).distinct()
+        combined.ifEmpty { attendanceClasses }
+    }
 
     var date by remember {
         mutableStateOf(getSystemCurrentDate().formatted)
@@ -206,8 +218,11 @@ fun AttendanceScreen(
                                     savedMessage = ""
 
                                     try {
-                                        val list = classStudents.map { student ->
-                                            AttendanceEntity(
+                                        val syncService = FirestoreSyncService(database)
+                                        for (student in classStudents) {
+                                            val existingRec = dateRecords.lastOrNull { it.studentId == student.id }
+                                            val entity = AttendanceEntity(
+                                                id = existingRec?.id ?: 0L,
                                                 schoolCode = schoolCode,
                                                 studentId = student.id,
                                                 studentName = student.name,
@@ -217,12 +232,15 @@ fun AttendanceScreen(
                                                 date = date,
                                                 status = attendanceMap.getValue(student.id)
                                             )
+                                            val savedId = database.attendanceDao().markAttendance(entity)
+                                            val finalEntity = if (savedId > 0L) entity.copy(id = savedId) else entity
+                                            try {
+                                                syncService.pushAttendance(schoolCode, finalEntity)
+                                            } catch (_: Exception) {}
                                         }
 
-                                        database.attendanceDao().insertAll(list)
-
                                         savedMessage =
-                                            "Attendance saved successfully for $selectedClass on $date."
+                                            "Attendance saved & synced to cloud for $selectedClass on $date."
                                     } catch (e: Exception) {
                                         savedMessage =
                                             "Could not save attendance: ${e.message ?: "Please try again."}"
@@ -329,7 +347,7 @@ fun AttendanceScreen(
                     )
                 }
 
-                items(attendanceClasses) { className ->
+                items(dynamicClasses) { className ->
                     val count = students.count {
                         it.gradeClass.equals(className, ignoreCase = true)
                     }

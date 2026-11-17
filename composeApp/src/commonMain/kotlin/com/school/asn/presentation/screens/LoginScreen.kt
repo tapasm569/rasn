@@ -479,12 +479,31 @@ fun LoginScreen(
                                 try {
                                     when {
                                         isStudent -> {
-                                            val student = withContext(Dispatchers.IO) {
-                                                database.studentDao().loginStudent(schoolCode.trim(), passwordOrPhone.trim())
+                                            val sCode = schoolCode.trim()
+                                            val phone = passwordOrPhone.trim()
+                                            var student = withContext(Dispatchers.IO) {
+                                                database.studentDao().loginStudent(sCode, phone)
+                                            }
+                                            if (student == null && sCode.isNotEmpty() && phone.isNotEmpty()) {
+                                                withContext(Dispatchers.IO) {
+                                                    try {
+                                                        FirestoreSyncService(database).restoreAllFromCloud(sCode)
+                                                        student = database.studentDao().loginStudent(sCode, phone)
+                                                    } catch (e: Exception) {
+                                                        e.printStackTrace()
+                                                    }
+                                                }
                                             }
                                             if (student != null) {
+                                                scope.launch(Dispatchers.IO) {
+                                                    try {
+                                                        val sync = FirestoreSyncService(database)
+                                                        sync.restoreAllFromCloud(sCode)
+                                                        sync.startSync(sCode)
+                                                    } catch (_: Exception) {}
+                                                }
                                                 activeLoginRole = null
-                                                onStudentLoginSuccess(student.id)
+                                                onStudentLoginSuccess(student!!.id)
                                             } else {
                                                 errorMessage = "Invalid School Code or Mobile Number"
                                             }
@@ -504,8 +523,16 @@ fun LoginScreen(
                                                 }
                                             }
                                             if (staff != null) {
+                                                val sc = staff!!.schoolCode
+                                                scope.launch(Dispatchers.IO) {
+                                                    try {
+                                                        val sync = FirestoreSyncService(database)
+                                                        sync.restoreAllFromCloud(sc)
+                                                        sync.startSync(sc)
+                                                    } catch (_: Exception) {}
+                                                }
                                                 activeLoginRole = null
-                                                onStaffLoginSuccess(staff.id, staff.schoolCode, staff.name, staff.role)
+                                                onStaffLoginSuccess(staff!!.id, sc, staff!!.name, staff!!.role)
                                             } else {
                                                 errorMessage = "Invalid School Code or Staff Mobile Number"
                                             }

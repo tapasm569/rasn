@@ -99,6 +99,10 @@ class FirestoreSyncService(private val database: AppDatabase) {
             database.timetableDao().getTimetableBySchool(sCode).first().forEach { pushTimetable(sCode, it) }
             database.onlineClassDao().getOnlineClassesBySchool(sCode).first().forEach { pushOnlineClass(sCode, it) }
             database.questionBankDao().getQuestionsBySchool(sCode).first().forEach { pushQuestion(sCode, it) }
+            database.examDao().getExamDefinitionsList(sCode).forEach { pushExamDefinition(sCode, it.id) }
+            database.examDao().getAllExamResultsList(sCode).forEach { pushExamResult(sCode, it.id) }
+            val localRules = database.feeDao().getLateFeeRulesList(sCode)
+            if (localRules.isNotEmpty()) pushLateFeeRules(sCode, localRules)
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -140,7 +144,8 @@ class FirestoreSyncService(private val database: AppDatabase) {
 
             val allCollections = listOf(
                 "batches", "students", "staff", "fees", "fee_records", "expenses", "attendance",
-                "exams", "homework", "classwork", "enquiries", "staff_logs",
+                "exams", "exam_definitions", "exam_results", "late_fee_rules",
+                "homework", "classwork", "enquiries", "staff_logs",
                 "announcements", "leave_requests", "timetables", "online_classes", "question_bank"
             )
             for (col in allCollections) {
@@ -581,6 +586,129 @@ class FirestoreSyncService(private val database: AppDatabase) {
         )
     }
 
+
+    suspend fun pushExamDefinition(schoolCode: String, examId: Long) {
+        val targetSchool = resolveSchoolCode(schoolCode)
+        if (targetSchool.isBlank() || examId <= 0L) return
+        try {
+            val dao = database.examDao()
+            val def = dao.getExamDefinitionById(examId) ?: return
+            val subjects = dao.getSubjectsForExam(examId)
+            val subjectsMap = mutableMapOf<String, Any>()
+            subjects.forEachIndexed { sIdx, sub ->
+                val comps = dao.getExamSubjectComponents(sub.id)
+                val compsMap = mutableMapOf<String, Any>()
+                comps.forEachIndexed { cIdx, comp ->
+                    compsMap[cIdx.toString()] = mapOf(
+                        "id" to comp.id.toString(),
+                        "componentName" to comp.componentName,
+                        "maxMarks" to comp.maxMarks.toString(),
+                        "position" to comp.position.toString()
+                    )
+                }
+                subjectsMap[sIdx.toString()] = mapOf(
+                    "id" to sub.id.toString(),
+                    "subjectName" to sub.subjectName,
+                    "fullMarks" to sub.fullMarks.toString(),
+                    "hasWritten" to sub.hasWritten.toString(),
+                    "maxWritten" to sub.maxWritten.toString(),
+                    "hasOral" to sub.hasOral.toString(),
+                    "maxOral" to sub.maxOral.toString(),
+                    "hasPractical" to sub.hasPractical.toString(),
+                    "maxPractical" to sub.maxPractical.toString(),
+                    "components" to compsMap
+                )
+            }
+            rtdb.reference("schools").child(targetSchool).child("exam_definitions").child(examId.toString()).setValue(
+                mapOf(
+                    "id" to def.id.toString(),
+                    "schoolCode" to targetSchool,
+                    "examName" to def.examName,
+                    "targetClass" to def.targetClass,
+                    "examDate" to def.examDate,
+                    "academicYear" to def.academicYear.toString(),
+                    "subjects" to subjectsMap
+                )
+            )
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    suspend fun deleteExamDefinitionCloud(schoolCode: String, examId: Long) {
+        deleteModuleRecord(schoolCode, "exam_definitions", examId)
+    }
+
+    suspend fun pushExamResult(schoolCode: String, resultId: Long) {
+        val targetSchool = resolveSchoolCode(schoolCode)
+        if (targetSchool.isBlank() || resultId <= 0L) return
+        try {
+            val dao = database.examDao()
+            val res = dao.getExamResultById(resultId) ?: return
+            val comps = dao.getExamResultComponents(resultId)
+            val compsMap = mutableMapOf<String, Any>()
+            comps.forEachIndexed { idx, c ->
+                compsMap[idx.toString()] = mapOf(
+                    "id" to c.id.toString(),
+                    "componentName" to c.componentName,
+                    "maxMarks" to c.maxMarks.toString(),
+                    "obtainedMarks" to c.obtainedMarks.toString(),
+                    "position" to c.position.toString()
+                )
+            }
+            rtdb.reference("schools").child(targetSchool).child("exam_results").child(resultId.toString()).setValue(
+                mapOf(
+                    "id" to res.id.toString(),
+                    "schoolCode" to targetSchool,
+                    "studentId" to res.studentId.toString(),
+                    "examName" to res.examName,
+                    "academicYear" to res.academicYear.toString(),
+                    "subjectName" to res.subjectName,
+                    "fullMarks" to res.fullMarks.toString(),
+                    "writtenMarks" to res.writtenMarks.toString(),
+                    "oralMarks" to res.oralMarks.toString(),
+                    "practicalMarks" to res.practicalMarks.toString(),
+                    "grade" to res.grade,
+                    "submittedByTeacher" to res.submittedByTeacher,
+                    "approvalStatus" to res.approvalStatus,
+                    "components" to compsMap
+                )
+            )
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    suspend fun pushExamResultStatus(schoolCode: String, resultId: Long, status: String) {
+        val targetSchool = resolveSchoolCode(schoolCode)
+        if (targetSchool.isBlank() || resultId <= 0L) return
+        try {
+            rtdb.reference("schools").child(targetSchool).child("exam_results").child(resultId.toString())
+                .child("approvalStatus").setValue(status)
+            pushExamResult(targetSchool, resultId)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    suspend fun pushLateFeeRules(schoolCode: String, rules: List<LateFeeRuleEntity>) {
+        val targetSchool = resolveSchoolCode(schoolCode)
+        if (targetSchool.isBlank()) return
+        try {
+            val rulesMap = mutableMapOf<String, Any>()
+            rules.forEachIndexed { idx, r ->
+                rulesMap[idx.toString()] = mapOf(
+                    "dayFrom" to r.dayFrom.toString(),
+                    "dayTo" to r.dayTo.toString(),
+                    "fineAmount" to r.fineAmount.toString()
+                )
+            }
+            rtdb.reference("schools").child(targetSchool).child("late_fee_rules").setValue(rulesMap)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     private suspend fun syncCollectionFromSnapshot(
         schoolCode: String,
         collection: String,
@@ -750,6 +878,151 @@ class FirestoreSyncService(private val database: AppDatabase) {
                             status = map["status"]?.toString() ?: "PRESENT"
                         )
                     )
+                }
+            }
+
+            "exam_definitions" -> {
+                val dao = database.examDao()
+                for (child in children) {
+                    val map = child.value as? Map<*, *> ?: continue
+                    val id = map["id"]?.toString()?.toLongOrNull() ?: child.key?.toLongOrNull() ?: continue
+                    val examName = map["examName"]?.toString() ?: continue
+                    val targetClass = map["targetClass"]?.toString() ?: ""
+                    if (id <= 0L || examName.isBlank()) continue
+
+                    dao.insertExamDefinition(
+                        ExamDefinitionEntity(
+                            id = id,
+                            schoolCode = schoolCode,
+                            examName = examName,
+                            targetClass = targetClass,
+                            examDate = map["examDate"]?.toString() ?: "",
+                            academicYear = map["academicYear"]?.toString()?.toIntOrNull() ?: 2026
+                        )
+                    )
+
+                    val rawSubs = map["subjects"]
+                    val subMaps: List> = when (rawSubs) {
+                        is List<*> -> rawSubs.filterIsInstance>()
+                        is Map<*, *> -> rawSubs.values.filterIsInstance>()
+                        else -> emptyList()
+                    }
+                    if (subMaps.isNotEmpty()) {
+                        dao.deleteComponentsForExam(id)
+                        dao.deleteExamSubjects(id)
+                        val subEntities = subMaps.map { sm ->
+                            ExamSubjectEntity(
+                                examId = id,
+                                subjectName = sm["subjectName"]?.toString() ?: "",
+                                fullMarks = sm["fullMarks"]?.toString()?.toIntOrNull() ?: 0,
+                                hasWritten = sm["hasWritten"]?.toString()?.toBooleanStrictOrNull() ?: false,
+                                maxWritten = sm["maxWritten"]?.toString()?.toIntOrNull() ?: 0,
+                                hasOral = sm["hasOral"]?.toString()?.toBooleanStrictOrNull() ?: false,
+                                maxOral = sm["maxOral"]?.toString()?.toIntOrNull() ?: 0,
+                                hasPractical = sm["hasPractical"]?.toString()?.toBooleanStrictOrNull() ?: false,
+                                maxPractical = sm["maxPractical"]?.toString()?.toIntOrNull() ?: 0
+                            )
+                        }
+                        val insertedSubIds = dao.insertExamSubjects(subEntities)
+                        val compEntities = mutableListOf<ExamSubjectComponentEntity>()
+                        subMaps.forEachIndexed { idx, sm ->
+                            val sid = insertedSubIds.getOrNull(idx) ?: return@forEachIndexed
+                            val rawComps = sm["components"]
+                            val compMaps: List> = when (rawComps) {
+                                is List<*> -> rawComps.filterIsInstance>()
+                                is Map<*, *> -> rawComps.values.filterIsInstance>()
+                                else -> emptyList()
+                            }
+                            compMaps.forEachIndexed { cPos, cm ->
+                                val cName = cm["componentName"]?.toString() ?: ""
+                                if (cName.isNotBlank()) {
+                                    compEntities.add(
+                                        ExamSubjectComponentEntity(
+                                            examSubjectId = sid,
+                                            componentName = cName,
+                                            maxMarks = cm["maxMarks"]?.toString()?.toIntOrNull() ?: 0,
+                                            position = cm["position"]?.toString()?.toIntOrNull() ?: cPos
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                        if (compEntities.isNotEmpty()) {
+                            dao.insertExamSubjectComponents(compEntities)
+                        }
+                    }
+                }
+            }
+
+            "exam_results" -> {
+                val dao = database.examDao()
+                for (child in children) {
+                    val map = child.value as? Map<*, *> ?: continue
+                    val id = map["id"]?.toString()?.toLongOrNull() ?: child.key?.toLongOrNull() ?: continue
+                    val studentId = map["studentId"]?.toString()?.toLongOrNull() ?: 0L
+                    val examName = map["examName"]?.toString() ?: ""
+                    val subjectName = map["subjectName"]?.toString() ?: ""
+                    val academicYear = map["academicYear"]?.toString()?.toIntOrNull() ?: 2026
+                    if (id <= 0L || studentId <= 0L || examName.isBlank() || subjectName.isBlank()) continue
+
+                    val dup = dao.getExistingExamResult(schoolCode, studentId, examName, academicYear, subjectName)
+                    if (dup != null && dup.id != id) {
+                        dao.deleteExamResultComponents(dup.id)
+                        dao.deleteExamResultById(dup.id)
+                    }
+
+                    dao.insertExamResult(
+                        ExamResultEntity(
+                            id = id,
+                            schoolCode = schoolCode,
+                            studentId = studentId,
+                            examName = examName,
+                            academicYear = academicYear,
+                            subjectName = subjectName,
+                            fullMarks = map["fullMarks"]?.toString()?.toIntOrNull() ?: 100,
+                            writtenMarks = map["writtenMarks"]?.toString()?.toIntOrNull() ?: 0,
+                            oralMarks = map["oralMarks"]?.toString()?.toIntOrNull() ?: 0,
+                            practicalMarks = map["practicalMarks"]?.toString()?.toIntOrNull() ?: 0,
+                            grade = map["grade"]?.toString() ?: "",
+                            submittedByTeacher = map["submittedByTeacher"]?.toString() ?: "Admin",
+                            approvalStatus = map["approvalStatus"]?.toString() ?: "APPROVED"
+                        )
+                    )
+
+                    val rawComps = map["components"]
+                    val compMaps: List> = when (rawComps) {
+                        is List<*> -> rawComps.filterIsInstance>()
+                        is Map<*, *> -> rawComps.values.filterIsInstance>()
+                        else -> emptyList()
+                    }
+                    dao.deleteExamResultComponents(id)
+                    val compEntities = compMaps.mapIndexedNotNull { cPos, cm ->
+                        val cName = cm["componentName"]?.toString() ?: return@mapIndexedNotNull null
+                        if (cName.isBlank()) return@mapIndexedNotNull null
+                        ExamResultComponentEntity(
+                            examResultId = id,
+                            componentName = cName,
+                            maxMarks = cm["maxMarks"]?.toString()?.toIntOrNull() ?: 0,
+                            obtainedMarks = cm["obtainedMarks"]?.toString()?.toIntOrNull() ?: 0,
+                            position = cm["position"]?.toString()?.toIntOrNull() ?: cPos
+                        )
+                    }
+                    if (compEntities.isNotEmpty()) {
+                        dao.insertExamResultComponents(compEntities)
+                    }
+                }
+            }
+
+            "late_fee_rules" -> {
+                val parsed = children.mapNotNull { child ->
+                    val map = child.value as? Map<*, *> ?: return@mapNotNull null
+                    val f = map["dayFrom"]?.toString()?.toIntOrNull() ?: return@mapNotNull null
+                    val t = map["dayTo"]?.toString()?.toIntOrNull() ?: 9999
+                    val amt = map["fineAmount"]?.toString()?.toDoubleOrNull() ?: 0.0
+                    LateFeeRuleEntity(schoolCode = schoolCode, dayFrom = f, dayTo = t, fineAmount = amt)
+                }
+                if (parsed.isNotEmpty()) {
+                    database.feeDao().replaceAllLateFeeRules(schoolCode, parsed)
                 }
             }
 
@@ -1015,7 +1288,8 @@ class FirestoreSyncService(private val database: AppDatabase) {
                 val schoolRef = rtdb.reference("schools").child(sCode)
                 val collections = listOf(
                     "batches", "students", "staff", "fees", "fee_records", "expenses", "attendance",
-                    "exams", "homework", "classwork", "enquiries", "staff_logs",
+                    "exams", "exam_definitions", "exam_results", "late_fee_rules",
+                    "homework", "classwork", "enquiries", "staff_logs",
                     "announcements", "leave_requests", "timetables", "online_classes", "question_bank"
                 )
 

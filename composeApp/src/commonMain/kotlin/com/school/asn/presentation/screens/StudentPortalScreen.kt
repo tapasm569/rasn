@@ -86,11 +86,20 @@ val primaryColor = MaterialTheme.colorScheme.primary
     val studentClass = student?.gradeClass ?: ""
     val studentName = student?.name ?: "Student"
 
+    val sysDate = remember { com.school.asn.core.utils.getSystemCurrentDate() }
+    val batches by database.batchDao().getBatchesBySchool(schoolCode).collectAsState(initial = emptyList())
+    val rawPenaltyRules by database.feeDao().getLateFeeRulesBySchool(schoolCode).collectAsState(initial = emptyList())
+    val effectiveRules = remember(rawPenaltyRules, schoolCode) {
+        com.school.asn.core.utils.FeeCalculator.effectiveRules(rawPenaltyRules, schoolCode)
+    }
+
     // Dynamic data flows for student's class
     val homeworkList by database.homeworkDao().getHomeworkBySchool(schoolCode).collectAsState(initial = emptyList())
     val classworkList by database.classworkDao().getClassworkBySchool(schoolCode).collectAsState(initial = emptyList())
     val questionBankList by database.questionBankDao().getQuestionsBySchool(schoolCode).collectAsState(initial = emptyList())
     val examList by database.examDao().getExamsBySchool(schoolCode).collectAsState(initial = emptyList())
+    val examDefList by database.examDao().getExamDefinitionsBySchool(schoolCode).collectAsState(initial = emptyList())
+    val timetableList by database.timetableDao().getTimetableBySchool(schoolCode).collectAsState(initial = emptyList())
     val onlineClasses by database.onlineClassDao().getOnlineClassesBySchool(schoolCode).collectAsState(initial = emptyList())
     val leaves by database.leaveDao().getLeavesBySchool(schoolCode).collectAsState(initial = emptyList())
     val allAnnouncements by database.announcementDao().getAnnouncementsBySchool(schoolCode).collectAsState(initial = emptyList())
@@ -105,22 +114,37 @@ val primaryColor = MaterialTheme.colorScheme.primary
     val studentClasswork = classworkList.filter { it.gradeClass.equals(studentClass, ignoreCase = true) || it.gradeClass.isBlank() }
     val studentQuestionBank = questionBankList.filter { it.gradeClass.equals(studentClass, ignoreCase = true) }
     val studentExams = examList.filter { it.gradeClass.equals(studentClass, ignoreCase = true) || it.gradeClass.isBlank() }
+    val studentExamDefs = examDefList.filter { it.targetClass.equals(studentClass, ignoreCase = true) || it.targetClass.isBlank() }
+    val studentTimetable = timetableList.filter { it.gradeClass.equals(studentClass, ignoreCase = true) }
     val studentOnlineClasses = onlineClasses.filter { it.gradeClass.equals(studentClass, ignoreCase = true) || it.gradeClass.isBlank() }
-    val myLeaves = leaves.filter { it.applicantName.equals(studentName, ignoreCase = true) }
+    val myLeaves = leaves.filter {
+        it.applicantName.trim().equals(studentName.trim(), ignoreCase = true) &&
+        it.applicantType.equals("STUDENT", ignoreCase = true)
+    }
 
     // Active bottom-sheet / modal state
     var activeModal by remember { mutableStateOf<String?>(null) }
     var fullScreenImage by remember { mutableStateOf<String?>(null) }
 
     // Leave form state
-    var leaveStartDate by remember { mutableStateOf("05/10/2026") }
-    var leaveEndDate by remember { mutableStateOf("06/10/2026") }
+    var leaveStartDate by remember { mutableStateOf(sysDate.formatted) }
+    var leaveEndDate by remember { mutableStateOf(sysDate.formatted) }
+    var showLeaveStartPicker by remember { mutableStateOf(false) }
+    var showLeaveEndPicker by remember { mutableStateOf(false) }
     var leaveReason by remember { mutableStateOf("") }
     var leaveSubmittedMsg by remember { mutableStateOf("") }
 
     val totalPaid = feeRecords.sumOf { it.amountPaid }.toInt()
-    val totalFee = (student?.monthlyFee ?: 0.0).toInt()
-    val dueAmount = maxOf(0, totalFee - totalPaid)
+    val batchRate = batches.find { it.batchName.equals(studentClass, ignoreCase = true) }?.defaultMonthlyTuition ?: 0.0
+    val effectiveMonthlyRate = if ((student?.monthlyFee ?: 0.0) > 0.0) student!!.monthlyFee else batchRate
+    val dueStatuses = remember(student, feeRecords, effectiveRules, effectiveMonthlyRate, sysDate) {
+        val st = student ?: return@remember emptyList()
+        com.school.asn.core.utils.FeeCalculator.calculateDueMonthsWithAmounts(
+            st, feeRecords, effectiveRules, effectiveMonthlyRate, sysDate
+        ).filter { it.isDue && !it.isPaid }
+    }
+    val dueAmount = (dueStatuses.sumOf { it.baseFee + it.lateFee }).toInt()
+    val totalFee = totalPaid + dueAmount
 
     val presentDays = attendanceList.count { it.status.equals("PRESENT", ignoreCase = true) }
     val absentDays = attendanceList.count { it.status.equals("ABSENT", ignoreCase = true) }
@@ -321,6 +345,7 @@ StudentModernActionTile("Fees", "💰", Color(0xFFDCFCE7), onClick = { activeMod
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     StudentModernActionTile("Study Material", "📑", Color(0xFFE0E7FF), onClick = { activeModal = "QUESTION_BANK" })
+                    StudentModernActionTile("Timetable", "🗓️", Color(0xFFDBEAFE), onClick = { activeModal = "TIMETABLE" })
                     StudentModernActionTile("Live Class", "⏱️", Color(0xFFFFEDD5), onClick = { activeModal = "LIVE" })
                     StudentModernActionTile("Leave", "➖", Color(0xFFFEF9C3), onClick = { activeModal = "LEAVE" })
                 }
@@ -523,10 +548,24 @@ StudentModernActionTile("Fees", "💰", Color(0xFFDCFCE7), onClick = { activeMod
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Text("Scheduled Examinations", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF1E293B))
-                    if (studentExams.isEmpty()) {
+                    if (studentExamDefs.isEmpty() && studentExams.isEmpty()) {
                         Text("No examinations currently scheduled for Class $studentClass.", color = Color.Gray, fontSize = 13.sp)
                     } else {
-                        LazyColumn(modifier = Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LazyColumn(modifier = Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(studentExamDefs) { def ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC))
+                                ) {
+                                    Column(modifier = Modifier.padding(14.dp)) {
+                                        Text(def.examName, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF1E293B))
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text("Class: ${def.targetClass}  •  Session: ${def.academicYear}", fontSize = 12.sp, color = Color(0xFF64748B))
+                                        Text("Exam Date: ${def.examDate}", fontSize = 12.sp, color = primaryColor, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
                             items(studentExams) { exam ->
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
@@ -969,6 +1008,61 @@ StudentModernActionTile("Fees", "💰", Color(0xFFDCFCE7), onClick = { activeMod
             }
         }
 
+        // 5B. CLASS TIMETABLE MODAL
+        if (activeModal == "TIMETABLE") {
+            var selectedDay by remember { mutableStateOf("Monday") }
+            val daySlots = studentTimetable.filter { it.dayOfWeek.equals(selectedDay, ignoreCase = true) }
+            ModalBottomSheet(
+                onDismissRequest = { activeModal = null },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("Class Timetable ($studentClass)", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF1E293B))
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")) { d ->
+                            val sel = selectedDay == d
+                            Surface(
+                                onClick = { selectedDay = d },
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (sel) primaryColor else Color(0xFFF1F5F9)
+                            ) {
+                                Text(d.take(3), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (sel) Color.White else Color(0xFF334155), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                            }
+                        }
+                    }
+                    if (daySlots.isEmpty()) {
+                        Text("No periods scheduled for $selectedDay.", color = Color.Gray, fontSize = 13.sp)
+                    } else {
+                        daySlots.forEach { slot ->
+                            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)), shape = RoundedCornerShape(12.dp)) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text("Period ${slot.periodNo}: ${slot.subject}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F3D6E))
+                                    Text("⏰ ${slot.timeSlot}  •  👨‍🏫 ${slot.teacherName}", fontSize = 12.sp, color = Color(0xFF64748B))
+                                }
+                            }
+                        }
+                    }
+                    Button(onClick = { activeModal = null }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
+                        Text("Close")
+                    }
+                }
+            }
+        }
+
+        if (showLeaveStartPicker) {
+            ModernDatePickerDialog(currentDate = leaveStartDate, onDateSelected = { leaveStartDate = it }, onDismiss = { showLeaveStartPicker = false })
+        }
+        if (showLeaveEndPicker) {
+            ModernDatePickerDialog(currentDate = leaveEndDate, onDateSelected = { leaveEndDate = it }, onDismiss = { showLeaveEndPicker = false })
+        }
+
         // 6. LEAVE REQUEST MODAL
         if (activeModal == "LEAVE") {
             ModalBottomSheet(
@@ -988,23 +1082,32 @@ StudentModernActionTile("Fees", "💰", Color(0xFFDCFCE7), onClick = { activeMod
                 ) {
                     Text("Apply for Leave", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF1E293B))
 
-                    OutlinedTextField(
-                        value = leaveStartDate,
-                        onValueChange = { leaveStartDate = it.uppercase() },
-                        label = { Text("From Date (DD/MM/YYYY)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
-                    )
-
-                    OutlinedTextField(
-                        value = leaveEndDate,
-                        onValueChange = { leaveEndDate = it.uppercase() },
-                        label = { Text("To Date (DD/MM/YYYY)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Surface(
+                            onClick = { showLeaveStartPicker = true },
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0xFFF8FAFC),
+                            border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text("From Date 📅", fontSize = 11.sp, color = Color.Gray)
+                                Text(leaveStartDate, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF1E293B))
+                            }
+                        }
+                        Surface(
+                            onClick = { showLeaveEndPicker = true },
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0xFFF8FAFC),
+                            border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text("To Date 📅", fontSize = 11.sp, color = Color.Gray)
+                                Text(leaveEndDate, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF1E293B))
+                            }
+                        }
+                    }
 
                     OutlinedTextField(
                         value = leaveReason,
