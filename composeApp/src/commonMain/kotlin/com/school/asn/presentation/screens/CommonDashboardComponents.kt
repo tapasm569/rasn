@@ -933,7 +933,7 @@ fun Modifier.verticalScroll(
                 )
             }
         }
-        .then(androidx.compose.foundation.verticalScroll(state = state, enabled = enabled))
+        .then(Modifier.verticalScroll(state = state, enabled = enabled))
         .padding(end = if (state.maxValue > 0) 16.dp else 0.dp)
 }
 
