@@ -1,4 +1,6 @@
 package com.school.asn.presentation.navigation
+import com.school.asn.presentation.screens.OnlineClassesScreen
+import com.school.asn.presentation.screens.TimetableScreen
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
