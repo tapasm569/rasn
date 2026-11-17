@@ -65,26 +65,28 @@ android {
         applicationId = "com.school.asn"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.0.0"
+        val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = 100 + ciRunNumber
+        versionName = "1.0.$ciRunNumber"
     }
 
     signingConfigs {
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        create("permanent") {
+            storeFile = file("asn-signing.keystore")
+            storePassword = "asn_school_key_2026"
+            keyAlias = "asn_release_key"
+            keyPassword = "asn_school_key_2026"
         }
     }
 
     buildTypes {
         getByName("debug") {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("permanent")
         }
 
         getByName("release") {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("permanent")
         }
     }
 
