@@ -23,12 +23,20 @@ import java.awt.Font
 import java.awt.GradientPaint
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.Properties
 
 private fun createSchoolWindowIcon(): BufferedImage {
+    try {
+        val stream = Thread.currentThread().contextClassLoader.getResourceAsStream("app_icon.png")
+        if (stream != null) {
+            val loaded = ImageIO.read(stream)
+            if (loaded != null) return loaded
+        }
+    } catch (_: Exception) {}
     val img = BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB)
     val g = img.createGraphics()
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
