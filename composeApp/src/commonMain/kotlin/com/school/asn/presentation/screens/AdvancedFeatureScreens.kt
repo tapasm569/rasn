@@ -403,9 +403,6 @@ fun TimetableScreen(
             )
         }
 
-        if (showDatePicker) {
-            ModernDatePickerDialog(currentDate = classDate, onDateSelected = { classDate = it }, onDismiss = { showDatePicker = false })
-        }
     }
 }
 
@@ -576,6 +573,10 @@ fun OnlineClassesScreen(
                     TextButton(onClick = { showAddDialog = false }) { Text("Cancel", color = colors.textSecondary) }
                 }
             )
+        }
+
+        if (showDatePicker) {
+            ModernDatePickerDialog(currentDate = classDate, onDateSelected = { classDate = it }, onDismiss = { showDatePicker = false })
         }
     }
 }

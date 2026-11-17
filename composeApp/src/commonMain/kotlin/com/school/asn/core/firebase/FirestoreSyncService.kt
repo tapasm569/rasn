@@ -884,7 +884,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
             "exam_definitions" -> {
                 val dao = database.examDao()
                 for (child in children) {
-                    val map = child.value as? Map<*, *> ?: continue
+                    val map = child.value as? Map<Any?, Any?> ?: continue
                     val id = map["id"]?.toString()?.toLongOrNull() ?: child.key?.toLongOrNull() ?: continue
                     val examName = map["examName"]?.toString() ?: continue
                     val targetClass = map["targetClass"]?.toString() ?: ""
@@ -902,11 +902,17 @@ class FirestoreSyncService(private val database: AppDatabase) {
                     )
 
                     val rawSubs = map["subjects"]
-                    val subMaps: List> = when (rawSubs) {
-                        is List<*> -> rawSubs.filterIsInstance>()
-                        is Map<*, *> -> rawSubs.values.filterIsInstance>()
-                        else -> emptyList()
+                    val subMaps = mutableListOf>()
+                    if (rawSubs is Iterable<Any?>) {
+                        for (item in rawSubs) {
+                            if (item is Map<Any?, Any?>) subMaps.add(item)
+                        }
+                    } else if (rawSubs is Map<Any?, Any?>) {
+                        for (item in rawSubs.values) {
+                            if (item is Map<Any?, Any?>) subMaps.add(item)
+                        }
                     }
+
                     if (subMaps.isNotEmpty()) {
                         dao.deleteComponentsForExam(id)
                         dao.deleteExamSubjects(id)
@@ -928,10 +934,15 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         subMaps.forEachIndexed { idx, sm ->
                             val sid = insertedSubIds.getOrNull(idx) ?: return@forEachIndexed
                             val rawComps = sm["components"]
-                            val compMaps: List> = when (rawComps) {
-                                is List<*> -> rawComps.filterIsInstance>()
-                                is Map<*, *> -> rawComps.values.filterIsInstance>()
-                                else -> emptyList()
+                            val compMaps = mutableListOf>()
+                            if (rawComps is Iterable<Any?>) {
+                                for (item in rawComps) {
+                                    if (item is Map<Any?, Any?>) compMaps.add(item)
+                                }
+                            } else if (rawComps is Map<Any?, Any?>) {
+                                for (item in rawComps.values) {
+                                    if (item is Map<Any?, Any?>) compMaps.add(item)
+                                }
                             }
                             compMaps.forEachIndexed { cPos, cm ->
                                 val cName = cm["componentName"]?.toString() ?: ""
@@ -957,7 +968,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
             "exam_results" -> {
                 val dao = database.examDao()
                 for (child in children) {
-                    val map = child.value as? Map<*, *> ?: continue
+                    val map = child.value as? Map<Any?, Any?> ?: continue
                     val id = map["id"]?.toString()?.toLongOrNull() ?: child.key?.toLongOrNull() ?: continue
                     val studentId = map["studentId"]?.toString()?.toLongOrNull() ?: 0L
                     val examName = map["examName"]?.toString() ?: ""
@@ -990,10 +1001,15 @@ class FirestoreSyncService(private val database: AppDatabase) {
                     )
 
                     val rawComps = map["components"]
-                    val compMaps: List> = when (rawComps) {
-                        is List<*> -> rawComps.filterIsInstance>()
-                        is Map<*, *> -> rawComps.values.filterIsInstance>()
-                        else -> emptyList()
+                    val compMaps = mutableListOf>()
+                    if (rawComps is Iterable<Any?>) {
+                        for (item in rawComps) {
+                            if (item is Map<Any?, Any?>) compMaps.add(item)
+                        }
+                    } else if (rawComps is Map<Any?, Any?>) {
+                        for (item in rawComps.values) {
+                            if (item is Map<Any?, Any?>) compMaps.add(item)
+                        }
                     }
                     dao.deleteExamResultComponents(id)
                     val compEntities = compMaps.mapIndexedNotNull { cPos, cm ->
@@ -1015,7 +1031,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
 
             "late_fee_rules" -> {
                 val parsed = children.mapNotNull { child ->
-                    val map = child.value as? Map<*, *> ?: return@mapNotNull null
+                    val map = child.value as? Map<Any?, Any?> ?: return@mapNotNull null
                     val f = map["dayFrom"]?.toString()?.toIntOrNull() ?: return@mapNotNull null
                     val t = map["dayTo"]?.toString()?.toIntOrNull() ?: 9999
                     val amt = map["fineAmount"]?.toString()?.toDoubleOrNull() ?: 0.0
