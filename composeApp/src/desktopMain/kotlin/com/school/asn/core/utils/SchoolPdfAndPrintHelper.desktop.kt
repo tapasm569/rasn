@@ -77,15 +77,23 @@ actual fun generateAndOpenClassMarksheetsPdf(
             var passed = true
             sb.append("<div class='sheet'><h2 style='color:#0F3D6E;text-align:center;margin:0'>$sName</h2><h4 style='text-align:center;color:#d97706;margin:6px 0'>$examName</h4>")
             sb.append("<p><b>Student:</b> ${st.name} &nbsp;|&nbsp; <b>Class:</b> ${st.gradeClass} &nbsp;|&nbsp; <b>Roll:</b> ${st.rollNo}</p>")
-            sb.append("<table><tr><th style='text-align:left'>Subject</th><th>Full</th><th>Written</th><th>Oral</th><th>Practical</th><th>Obtained</th><th>Grade</th></tr>")
+            sb.append("<table><tr><th style='text-align:left'>Subject</th><th style='text-align:left'>Components</th><th>Full</th><th>Obtained</th><th>Grade</th></tr>")
             for (r in res) {
-                val comps = componentsByStudent[st.id]?.get(r.id).orEmpty()
+                val comps = componentsByStudent[st.id]?.get(r.id).orEmpty().sortedBy { it.position }
                 val tot = r.obtainedMarks + comps.sumOf { it.obtainedMarks }
                 grandFull += r.fullMarks
                 grandObt += tot
                 if (tot < r.fullMarks * 0.35) passed = false
-                val compText = if (comps.isNotEmpty()) "<br><small>${comps.joinToString(" | ") { "${it.componentName}: ${it.obtainedMarks}/${it.maxMarks}" }}</small>" else ""
-                sb.append("<tr><td style='text-align:left'>${r.subjectName}$compText</td><td>${r.fullMarks}</td><td>${r.writtenMarks}</td><td>${r.oralMarks}</td><td>${r.practicalMarks}</td><td><b>$tot</b></td><td><b>${r.grade}</b></td></tr>")
+                val compText = if (comps.isNotEmpty()) {
+                    comps.joinToString(" &nbsp;|&nbsp; ") { "${it.componentName}: <b>${it.obtainedMarks}</b>/${it.maxMarks}" }
+                } else {
+                    listOfNotNull(
+                        if (r.writtenMarks > 0) "Written: ${r.writtenMarks}" else null,
+                        if (r.oralMarks > 0) "Oral: ${r.oralMarks}" else null,
+                        if (r.practicalMarks > 0) "Practical: ${r.practicalMarks}" else null
+                    ).joinToString(" &nbsp;|&nbsp; ").ifBlank { "-" }
+                }
+                sb.append("<tr><td style='text-align:left'><b>${r.subjectName}</b></td><td style='text-align:left'>$compText</td><td>${r.fullMarks}</td><td><b>$tot</b></td><td><b>${r.grade}</b></td></tr>")
             }
             val pct = if (grandFull > 0) (grandObt.toDouble() / grandFull * 100.0) else 0.0
             sb.append("</table><p style='margin-top:14px;font-size:15px'><b>Grand Total:</b> $grandObt / $grandFull &nbsp;|&nbsp; <b>Percentage:</b> ${FeeCalculator.formatMoney(pct)}% &nbsp;|&nbsp; <b>Result:</b> <span style='color:${if (passed) "#16a34a" else "#dc2626"}'>${if (passed) "PASSED" else "FAILED"}</span></p></div>")

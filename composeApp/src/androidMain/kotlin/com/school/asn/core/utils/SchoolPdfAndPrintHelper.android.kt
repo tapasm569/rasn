@@ -608,12 +608,10 @@ private fun drawBiFoldPageTwo(
     paint.textSize = 9.5f
     val textHeaderY = currentY + 17f
     canvas.drawText("Subject Name", tableLeft + 10f, textHeaderY, paint)
-    canvas.drawText("Full", 220f, textHeaderY, paint)
-    canvas.drawText("Written", 270f, textHeaderY, paint)
-    canvas.drawText("Oral", 325f, textHeaderY, paint)
-    canvas.drawText("Practical", 380f, textHeaderY, paint)
-    canvas.drawText("Obtained", 445f, textHeaderY, paint)
-    canvas.drawText("Grade", 505f, textHeaderY, paint)
+    canvas.drawText("Components Breakdown", 190f, textHeaderY, paint)
+    canvas.drawText("Full", 405f, textHeaderY, paint)
+    canvas.drawText("Obtained", 450f, textHeaderY, paint)
+    canvas.drawText("Grade", 508f, textHeaderY, paint)
 
     paint.color = Color.BLACK
     paint.isFakeBoldText = false
@@ -625,7 +623,7 @@ private fun drawBiFoldPageTwo(
     currentY += headerHeight
 
     for (res in results) {
-        val components = componentsByResult[res.id].orEmpty()
+        val components = componentsByResult[res.id].orEmpty().sortedBy { it.position }
         val customObtained = components.sumOf { it.obtainedMarks }
         val totalObtained = res.obtainedMarks + customObtained
 
@@ -633,28 +631,37 @@ private fun drawBiFoldPageTwo(
         grandObtained += totalObtained
         if (totalObtained < (res.fullMarks * 0.35)) isPassed = false
 
-        val rowHeight = if (components.isNotEmpty()) 38f else 26f
+        val compSummary = if (components.isNotEmpty()) {
+            components.joinToString(" | ") { "${it.componentName}: ${it.obtainedMarks}/${it.maxMarks}" }
+        } else {
+            listOfNotNull(
+                if (res.writtenMarks > 0) "Written: ${res.writtenMarks}" else null,
+                if (res.oralMarks > 0) "Oral: ${res.oralMarks}" else null,
+                if (res.practicalMarks > 0) "Practical: ${res.practicalMarks}" else null
+            ).joinToString(" | ").ifBlank { "-" }
+        }
+
+        val line1 = compSummary.take(38)
+        val line2 = if (compSummary.length > 38) compSummary.drop(38).take(42) else ""
+        val rowHeight = if (line2.isNotEmpty()) 36f else 26f
         val baseTextY = currentY + 17f
 
         paint.color = Color.BLACK
         paint.textSize = 9.5f
-        canvas.drawText(res.subjectName.take(26), tableLeft + 10f, baseTextY, paint)
-        canvas.drawText(res.fullMarks.toString(), 220f, baseTextY, paint)
-        canvas.drawText(res.writtenMarks.toString(), 270f, baseTextY, paint)
-        canvas.drawText(res.oralMarks.toString(), 325f, baseTextY, paint)
-        canvas.drawText(res.practicalMarks.toString(), 380f, baseTextY, paint)
-        canvas.drawText(totalObtained.toString(), 445f, baseTextY, paint)
-        canvas.drawText(res.grade, 505f, baseTextY, paint)
-
-        if (components.isNotEmpty()) {
-            val detailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.DKGRAY
-                textSize = 7f
-            }
-            val details = components.sortedBy { it.position }
-                .joinToString("  |  ") { "${it.componentName}: ${it.obtainedMarks}/${it.maxMarks}" }
-            canvas.drawText("Components: $details", tableLeft + 10f, currentY + 30f, detailPaint)
+        paint.isFakeBoldText = true
+        canvas.drawText(res.subjectName.take(22), tableLeft + 10f, baseTextY, paint)
+        paint.isFakeBoldText = false
+        paint.textSize = 8.5f
+        canvas.drawText(line1, 190f, baseTextY, paint)
+        if (line2.isNotEmpty()) {
+            canvas.drawText(line2, 190f, currentY + 29f, paint)
         }
+        paint.textSize = 9.5f
+        canvas.drawText(res.fullMarks.toString(), 405f, baseTextY, paint)
+        paint.isFakeBoldText = true
+        canvas.drawText(totalObtained.toString(), 455f, baseTextY, paint)
+        canvas.drawText(res.grade, 512f, baseTextY, paint)
+        paint.isFakeBoldText = false
 
         paint.color = Color.parseColor("#E2E8F0")
         paint.strokeWidth = 1f
