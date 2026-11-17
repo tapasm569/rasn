@@ -1144,6 +1144,7 @@ StudentModernActionTile("Fees", "💰", Color(0xFFDCFCE7), onClick = { activeMod
             }
         )
     }
+}
 
 @Composable
 fun StudentModernActionTile(
@@ -1219,79 +1220,4 @@ fun StatBox(label: String, value: String, bgColor: Color, textColor: Color) {
 
     
 
-}
-
-
-@Composable
-private fun StudentModernActionTile(
-    title: String,
-    subtitle: String,
-    icon: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFEFF6FF)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(icon, fontSize = 20.sp)
-                }
-                Column {
-                    Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
-                    Text(subtitle, fontSize = 11.5.sp, color = Color(0xFF64748B))
-                }
-            }
-            Text("›", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF94A3B8))
-        }
-    }
-}
-
-@Composable
-private fun AttendancePill(label: String, count: String, color: Color) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = color.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.3f)),
-        modifier = Modifier.width(96.dp).height(50.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(count, fontWeight = FontWeight.Black, fontSize = 15.sp, color = color)
-            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = color)
-        }
-    }
-}
-
-@Composable
-private fun StatBox(label: String, value: String, color: Color) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = color.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.3f)),
-        modifier = Modifier.fillMaxWidth().height(56.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(value, fontWeight = FontWeight.Black, fontSize = 16.sp, color = color)
-            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = color)
-        }
-    }
 }

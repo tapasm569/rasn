@@ -1,5 +1,7 @@
 package com.school.asn.presentation.screens
 
+import androidx.compose.foundation.verticalScroll as foundationVerticalScroll
+
 import com.school.asn.core.utils.getSystemCurrentDate
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -933,7 +935,7 @@ fun Modifier.verticalScroll(
                 )
             }
         }
-        .then(Modifier.verticalScroll(state = state, enabled = enabled))
+        .then(Modifier.foundationVerticalScroll(state = state, enabled = enabled))
         .padding(end = if (state.maxValue > 0) 16.dp else 0.dp)
 }
 
