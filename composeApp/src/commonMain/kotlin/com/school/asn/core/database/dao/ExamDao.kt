@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ExamDao {
-    // Legacy single-subject exam queries
     @Query("SELECT * FROM exams WHERE schoolCode = :schoolCode ORDER BY id DESC")
     fun getExamsBySchool(schoolCode: String): Flow<List<ExamEntity>>
 
@@ -22,7 +21,6 @@ interface ExamDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMarks(marks: List<ExamMarksEntity>)
 
-    // Multi-Subject & Custom Component Exam Definitions
     @Query("SELECT * FROM exam_definitions WHERE schoolCode = :schoolCode ORDER BY id DESC")
     fun getExamDefinitionsBySchool(schoolCode: String): Flow<List<ExamDefinitionEntity>>
 
@@ -67,7 +65,6 @@ interface ExamDao {
     @Query("DELETE FROM exam_subject_components WHERE examSubjectId IN (SELECT id FROM exam_subjects WHERE examId = :examId)")
     suspend fun deleteComponentsForExam(examId: Long)
 
-    // Exam Results & Component Marks
     @Query("SELECT * FROM exam_results WHERE schoolCode = :schoolCode ORDER BY id DESC")
     suspend fun getAllExamResultsList(schoolCode: String): List<ExamResultEntity>
 
@@ -86,22 +83,22 @@ interface ExamDao {
         subjectName: String
     ): ExamResultEntity?
 
-    @Query("""
-        SELECT * FROM exam_results
-        WHERE schoolCode = :schoolCode
-        AND studentId = :studentId
-        AND examName = :examName
-        AND academicYear = :academicYear
-        AND id = (
-            SELECT MAX(x.id) FROM exam_results x
-            WHERE x.schoolCode = exam_results.schoolCode
-            AND x.studentId = exam_results.studentId
-            AND x.examName = exam_results.examName
-            AND x.academicYear = exam_results.academicYear
-            AND x.subjectName = exam_results.subjectName
-        )
-        ORDER BY id ASC
-    """)
+    @Query(
+        "SELECT * FROM exam_results " +
+        "WHERE schoolCode = :schoolCode " +
+        "AND studentId = :studentId " +
+        "AND examName = :examName " +
+        "AND academicYear = :academicYear " +
+        "AND id = (" +
+            "SELECT MAX(x.id) FROM exam_results x " +
+            "WHERE x.schoolCode = exam_results.schoolCode " +
+            "AND x.studentId = exam_results.studentId " +
+            "AND x.examName = exam_results.examName " +
+            "AND x.academicYear = exam_results.academicYear " +
+            "AND x.subjectName = exam_results.subjectName" +
+        ") " +
+        "ORDER BY id ASC"
+    )
     suspend fun getStudentExamResultsForYear(
         schoolCode: String,
         studentId: Long,
@@ -109,37 +106,37 @@ interface ExamDao {
         academicYear: Int
     ): List<ExamResultEntity>
 
-    @Query("""
-        SELECT * FROM exam_results
-        WHERE schoolCode = :schoolCode
-        AND studentId = :studentId
-        AND approvalStatus = 'APPROVED'
-        AND id = (
-            SELECT MAX(x.id) FROM exam_results x
-            WHERE x.schoolCode = exam_results.schoolCode
-            AND x.studentId = exam_results.studentId
-            AND x.examName = exam_results.examName
-            AND x.academicYear = exam_results.academicYear
-            AND x.subjectName = exam_results.subjectName
-        )
-        ORDER BY academicYear DESC, examName ASC, id ASC
-    """)
+    @Query(
+        "SELECT * FROM exam_results " +
+        "WHERE schoolCode = :schoolCode " +
+        "AND studentId = :studentId " +
+        "AND approvalStatus = 'APPROVED' " +
+        "AND id = (" +
+            "SELECT MAX(x.id) FROM exam_results x " +
+            "WHERE x.schoolCode = exam_results.schoolCode " +
+            "AND x.studentId = exam_results.studentId " +
+            "AND x.examName = exam_results.examName " +
+            "AND x.academicYear = exam_results.academicYear " +
+            "AND x.subjectName = exam_results.subjectName" +
+        ") " +
+        "ORDER BY academicYear DESC, examName ASC, id ASC"
+    )
     fun getStudentApprovedResultsFlow(schoolCode: String, studentId: Long): Flow<List<ExamResultEntity>>
 
-    @Query("""
-        SELECT * FROM exam_results e
-        WHERE e.schoolCode = :schoolCode
-        AND e.approvalStatus = 'PENDING'
-        AND e.id = (
-            SELECT MAX(x.id) FROM exam_results x
-            WHERE x.schoolCode = e.schoolCode
-            AND x.studentId = e.studentId
-            AND x.examName = e.examName
-            AND x.academicYear = e.academicYear
-            AND x.subjectName = e.subjectName
-        )
-        ORDER BY e.id DESC
-    """)
+    @Query(
+        "SELECT * FROM exam_results e " +
+        "WHERE e.schoolCode = :schoolCode " +
+        "AND e.approvalStatus = 'PENDING' " +
+        "AND e.id = (" +
+            "SELECT MAX(x.id) FROM exam_results x " +
+            "WHERE x.schoolCode = e.schoolCode " +
+            "AND x.studentId = e.studentId " +
+            "AND x.examName = e.examName " +
+            "AND x.academicYear = e.academicYear " +
+            "AND x.subjectName = e.subjectName" +
+        ") " +
+        "ORDER BY e.id DESC"
+    )
     fun getPendingMarksheetsFlow(schoolCode: String): Flow<List<ExamResultEntity>>
 
     @Query("UPDATE exam_results SET approvalStatus = :status WHERE id = :id")
