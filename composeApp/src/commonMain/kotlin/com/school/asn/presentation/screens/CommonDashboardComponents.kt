@@ -1,6 +1,24 @@
 package com.school.asn.presentation.screens
 
 import com.school.asn.core.utils.getSystemCurrentDate
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.launch
+
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -544,7 +562,7 @@ fun ModernDatePickerDialog(
             border = BorderStroke(1.dp, colors.borderCard),
             modifier = Modifier.fillMaxWidth().padding(8.dp)
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(20.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -781,3 +799,344 @@ fun SubjectDropdownSelector(
     }
 }
 
+
+
+
+// ============================================================================
+// UNIVERSAL INTERACTIVE WINDOWS SCROLLBARS FOR PAGES, POPUPS & MENUS
+// ============================================================================
+
+@Composable
+fun Modifier.verticalScroll(
+    state: ScrollState,
+    enabled: Boolean = true
+): Modifier = this.composed {
+    val scope = rememberCoroutineScope()
+    val railWidth = 18.dp
+    val btnHeight = 22.dp
+
+    Modifier
+        .pointerInput(state, enabled) {
+            if (!enabled) return@pointerInput
+            val railPx = railWidth.toPx()
+            val btnPx = btnHeight.toPx()
+            detectTapGestures { offset ->
+                if (state.maxValue > 0 && offset.x >= size.width - railPx - 4.dp.toPx()) {
+                    when {
+                        offset.y <= btnPx -> {
+                            scope.launch {
+                                state.animateScrollTo((state.value - 260).coerceAtLeast(0))
+                            }
+                        }
+                        offset.y >= size.height - btnPx -> {
+                            scope.launch {
+                                state.animateScrollTo((state.value + 260).coerceAtMost(state.maxValue))
+                            }
+                        }
+                        else -> {
+                            val trackHeight = (size.height - 2 * btnPx).coerceAtLeast(1f)
+                            val frac = ((offset.y - btnPx) / trackHeight).coerceIn(0f, 1f)
+                            scope.launch {
+                                state.animateScrollTo((frac * state.maxValue).toInt())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .pointerInput(state, enabled) {
+            if (!enabled) return@pointerInput
+            val railPx = railWidth.toPx()
+            val btnPx = btnHeight.toPx()
+            var isDraggingRail = false
+            detectVerticalDragGestures(
+                onDragStart = { startOffset ->
+                    isDraggingRail = state.maxValue > 0 && startOffset.x >= size.width - railPx - 8.dp.toPx()
+                },
+                onDragEnd = { isDraggingRail = false },
+                onDragCancel = { isDraggingRail = false },
+                onVerticalDrag = { change, dragAmount ->
+                    if (isDraggingRail && state.maxValue > 0) {
+                        change.consume()
+                        val trackHeight = (size.height - 2 * btnPx).coerceAtLeast(1f)
+                        val deltaScroll = (dragAmount / trackHeight) * state.maxValue
+                        scope.launch {
+                            state.scrollBy(deltaScroll)
+                        }
+                    }
+                }
+            )
+        }
+        .drawWithContent {
+            drawContent()
+            if (enabled && state.maxValue > 0 && size.height > 60.dp.toPx()) {
+                val railW = 14.dp.toPx()
+                val btnH = 20.dp.toPx()
+                val leftX = size.width - railW - 2.dp.toPx()
+
+                // Track background
+                drawRoundRect(
+                    color = Color(0xFF94A3B8).copy(alpha = 0.22f),
+                    topLeft = Offset(leftX, 2.dp.toPx()),
+                    size = Size(railW, size.height - 4.dp.toPx()),
+                    cornerRadius = CornerRadius(7.dp.toPx(), 7.dp.toPx())
+                )
+
+                // Up Button Box (▲)
+                drawRoundRect(
+                    color = Color(0xFF475569).copy(alpha = 0.75f),
+                    topLeft = Offset(leftX + 1.dp.toPx(), 2.dp.toPx()),
+                    size = Size(railW - 2.dp.toPx(), btnH),
+                    cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
+                )
+                val upPath = Path().apply {
+                    val cx = leftX + railW / 2f
+                    val cy = 2.dp.toPx() + btnH / 2f
+                    moveTo(cx, cy - 3.dp.toPx())
+                    lineTo(cx - 4.dp.toPx(), cy + 3.dp.toPx())
+                    lineTo(cx + 4.dp.toPx(), cy + 3.dp.toPx())
+                    close()
+                }
+                drawPath(upPath, color = Color.White)
+
+                // Down Button Box (▼)
+                val downTop = size.height - btnH - 2.dp.toPx()
+                drawRoundRect(
+                    color = Color(0xFF475569).copy(alpha = 0.75f),
+                    topLeft = Offset(leftX + 1.dp.toPx(), downTop),
+                    size = Size(railW - 2.dp.toPx(), btnH),
+                    cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
+                )
+                val downPath = Path().apply {
+                    val cx = leftX + railW / 2f
+                    val cy = downTop + btnH / 2f
+                    moveTo(cx, cy + 3.dp.toPx())
+                    lineTo(cx - 4.dp.toPx(), cy - 3.dp.toPx())
+                    lineTo(cx + 4.dp.toPx(), cy - 3.dp.toPx())
+                    close()
+                }
+                drawPath(downPath, color = Color.White)
+
+                // Proportional Thumb
+                val trackTop = btnH + 4.dp.toPx()
+                val trackHeight = (size.height - 2 * btnH - 8.dp.toPx()).coerceAtLeast(16.dp.toPx())
+                val totalContent = size.height + state.maxValue
+                val thumbHeight = ((size.height / totalContent) * trackHeight).coerceIn(24.dp.toPx(), trackHeight)
+                val scrollFraction = (state.value.toFloat() / state.maxValue.toFloat()).coerceIn(0f, 1f)
+                val thumbTop = trackTop + scrollFraction * (trackHeight - thumbHeight)
+
+                drawRoundRect(
+                    color = Color(0xFF2563EB).copy(alpha = 0.85f),
+                    topLeft = Offset(leftX + 2.dp.toPx(), thumbTop),
+                    size = Size(railW - 4.dp.toPx(), thumbHeight),
+                    cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
+                )
+            }
+        }
+        .then(androidx.compose.foundation.verticalScroll(state = state, enabled = enabled))
+        .padding(end = if (state.maxValue > 0) 16.dp else 0.dp)
+}
+
+@Composable
+fun LazyColumn(
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    reverseLayout: Boolean = false,
+    verticalArrangement: Arrangement.Vertical = if (!reverseLayout) Arrangement.Top else Arrangement.Bottom,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    userScrollEnabled: Boolean = true,
+    content: LazyListScope.() -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val canScroll = state.canScrollForward || state.canScrollBackward
+
+    Box(modifier = modifier) {
+        androidx.compose.foundation.lazy.LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = if (canScroll) 18.dp else 0.dp),
+            state = state,
+            contentPadding = contentPadding,
+            reverseLayout = reverseLayout,
+            verticalArrangement = verticalArrangement,
+            horizontalAlignment = horizontalAlignment,
+            userScrollEnabled = userScrollEnabled,
+            content = content
+        )
+
+        if (canScroll) {
+            InteractiveLazyColumnScrollbar(
+                state = state,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .width(16.dp)
+                    .padding(vertical = 2.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun InteractiveLazyColumnScrollbar(
+    state: LazyListState,
+    modifier: Modifier = Modifier
+) {
+    val scope = rememberCoroutineScope()
+    val layoutInfo = state.layoutInfo
+    val totalItems = layoutInfo.totalItemsCount.coerceAtLeast(1)
+    val visibleCount = layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)
+    val firstVisible = state.firstVisibleItemIndex
+
+    val progress = if (totalItems > visibleCount) {
+        (firstVisible.toFloat() / (totalItems - visibleCount).toFloat()).coerceIn(0f, 1f)
+    } else 0f
+
+    val thumbFraction = (visibleCount.toFloat() / totalItems.toFloat()).coerceIn(0.12f, 1f)
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF94A3B8).copy(alpha = 0.22f)),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // ▲ Up Button
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(22.dp)
+                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                .background(Color(0xFF475569).copy(alpha = 0.8f))
+                .clickable {
+                    scope.launch { state.animateScrollBy(-320f) }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("▲", fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
+        }
+
+        // Draggable Track & Thumb
+        BoxWithConstraints(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .pointerInput(state, totalItems, visibleCount) {
+                    detectTapGestures { offset ->
+                        val frac = (offset.y / size.height.toFloat()).coerceIn(0f, 1f)
+                        val targetIndex = (frac * (totalItems - 1)).toInt().coerceIn(0, totalItems - 1)
+                        scope.launch { state.scrollToItem(targetIndex) }
+                    }
+                }
+                .pointerInput(state) {
+                    detectVerticalDragGestures { change, dragAmount ->
+                        change.consume()
+                        scope.launch {
+                            state.scrollBy(dragAmount * 3.2f)
+                        }
+                    }
+                }
+        ) {
+            val trackH = maxHeight
+            val thumbH = (trackH * thumbFraction).coerceAtLeast(24.dp)
+            val maxOffset = (trackH - thumbH).coerceAtLeast(0.dp)
+            val thumbOffset = maxOffset * progress
+
+            Box(
+                modifier = Modifier
+                    .offset(y = thumbOffset)
+                    .padding(horizontal = 2.dp)
+                    .fillMaxWidth()
+                    .height(thumbH)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xFF2563EB).copy(alpha = 0.88f))
+            )
+        }
+
+        // ▼ Down Button
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(22.dp)
+                .clip(RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
+                .background(Color(0xFF475569).copy(alpha = 0.8f))
+                .clickable {
+                    scope.launch { state.animateScrollBy(320f) }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("▼", fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+// Desktop & Mobile Compatible Scrollable Modal Sheet (Replaces broken Material3 ModalBottomSheet)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ModalBottomSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    shape: Shape = RoundedCornerShape(24.dp),
+    containerColor: Color = Color.White,
+    contentColor: Color = Color(0xFF0F172A),
+    tonalElevation: Dp = 0.dp,
+    scrimColor: Color = Color.Black.copy(alpha = 0.5f),
+    dragHandle: @Composable (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Dialog(onDismissRequest = onDismissRequest) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = containerColor,
+            contentColor = contentColor,
+            tonalElevation = tonalElevation,
+            shadowElevation = 12.dp,
+            modifier = modifier
+                .fillMaxWidth()
+                .heightIn(max = 650.dp)
+                .padding(vertical = 12.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (dragHandle != null) {
+                            dragHandle()
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 42.dp, height = 5.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFCBD5E1))
+                            )
+                        }
+                    }
+                    Surface(
+                        onClick = onDismissRequest,
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFFF1F5F9)
+                    ) {
+                        Text(
+                            "✕ Close",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF475569),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+                HorizontalDivider(color = Color(0xFFE2E8F0).copy(alpha = 0.7f))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    content = content
+                )
+            }
+        }
+    }
+}

@@ -12,7 +12,6 @@ import com.school.asn.core.utils.rememberCsvFilePickerLauncher
 import com.school.asn.core.utils.ProfileAvatar
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.school.asn.core.utils.SchoolBackupManager
 
@@ -30,7 +29,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -965,20 +963,12 @@ var newAdminPassword by remember { mutableStateOf("") }
             ModalBottomSheet(
                 onDismissRequest = { showAddNewBottomSheet = false },
                 containerColor = colors.bgCard,
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                dragHandle = {
-                    Box(
-                        modifier = Modifier
-                            .padding(vertical = 12.dp)
-                            .size(width = 44.dp, height = 5.dp)
-                            .clip(CircleShape)
-                            .background(colors.borderCard)
-                    )
-                }
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp)
                         .padding(bottom = 30.dp)
                 ) {
@@ -1466,7 +1456,7 @@ AddNewOptionItem(
                     }
                 },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
                             "The academic session runs from January to December (12 Months). Select or enter the active session year for admissions, tuition dues, and attendance.",
                             fontSize = 12.sp,
@@ -2398,10 +2388,10 @@ AddNewOptionItem(
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = colors.bgCard,
-                border = BorderStroke(1.dp, colors.borderCard),
-                modifier = Modifier.fillMaxWidth().padding(16.dp)
+   border = BorderStroke(1.dp, colors.borderCard),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 600.dp).padding(16.dp)
             ) {
-                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("Manage School Subjects", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = colors.textPrimary)
                     Text("Add or remove subjects available across your school.", fontSize = 12.sp, color = colors.textSecondary)
 

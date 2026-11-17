@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -24,7 +23,6 @@ import com.school.asn.core.database.entity.ExpenseEntity
 import com.school.asn.core.database.entity.StaffEntity
 import com.school.asn.core.firebase.FirestoreSyncService
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.window.Dialog
 import com.school.asn.core.utils.getSystemCurrentDate
 import com.school.asn.core.utils.ProfileAvatar
