@@ -424,7 +424,11 @@ class FirestoreSyncService(private val database: AppDatabase) {
             "paymentDate" to fee.paymentDate,
             "feeMonth" to fee.feeMonth,
             "paymentMode" to fee.paymentMode,
-            "remarks" to fee.remarks
+            "remarks" to fee.remarks,
+            "receiptNo" to fee.receiptNo,
+            "baseAmount" to fee.baseAmount.toString(),
+            "lateFeeAmount" to fee.lateFeeAmount.toString(),
+            "waivedFineAmount" to fee.waivedFineAmount.toString()
         )
                 rtdb.reference("schools").child(targetSchool).child("fees").child(fee.id.toString()).setValue(payload)
                 rtdb.reference("schools").child(targetSchool).child("fee_records").child(fee.id.toString()).setValue(payload)
@@ -695,7 +699,11 @@ class FirestoreSyncService(private val database: AppDatabase) {
                             paymentDate = map["paymentDate"]?.toString() ?: "",
                             feeMonth = map["feeMonth"]?.toString() ?: "",
                             paymentMode = map["paymentMode"]?.toString() ?: "",
-                            remarks = map["remarks"]?.toString() ?: ""
+                            remarks = map["remarks"]?.toString() ?: "",
+                            receiptNo = map["receiptNo"]?.toString() ?: "",
+                            baseAmount = map["baseAmount"]?.toString()?.toDoubleOrNull() ?: 0.0,
+                            lateFeeAmount = map["lateFeeAmount"]?.toString()?.toDoubleOrNull() ?: 0.0,
+                            waivedFineAmount = map["waivedFineAmount"]?.toString()?.toDoubleOrNull() ?: 0.0
                         )
                     )
                 }

@@ -31,7 +31,62 @@ import com.school.asn.core.database.entity.*
 import com.school.asn.presentation.theme.LocalSchoolColors
 import kotlinx.coroutines.launch
 
-// 1. EXAMS & MARKS SCREEN
+// 1. EXAMS & MARKS SCREEN (SET EXAMS, PUBLISH RESULTS, APPROVE & BI-FOLD PDF)
+private data class CustomCompUi(var name: String, var maxMarks: String)
+private data class SubjectConfigUi(
+    var name: String,
+    var hasWritten: Boolean = true,
+    var maxWritten: String = "70",
+    var hasOral: Boolean = false,
+    var maxOral: String = "10",
+    var hasPractical: Boolean = false,
+    var maxPractical: String = "20",
+    val customComponents: MutableList<CustomCompUi> = mutableStateListOf()
+) {
+    val fullMarks: Int
+        get() = (if (hasWritten) maxWritten.toIntOrNull() ?: 0 else 0) +
+            (if (hasOral) maxOral.toIntOrNull() ?: 0 else 0) +
+            (if (hasPractical) maxPractical.toIntOrNull() ?: 0 else 0) +
+            customComponents.sumOf { it.maxMarks.toIntOrNull() ?: 0 }
+}
+
+private data class PublishCompUi(val name: String, val maxMarks: Int, var obtained: String = "0", val position: Int = 0)
+private data class PublishRowUi(
+    val subjectName: String,
+    val fullMarks: Int,
+    val hasWritten: Boolean,
+    val maxWritten: Int,
+    var written: String = "0",
+    val hasOral: Boolean,
+    val maxOral: Int,
+    var oral: String = "0",
+    val hasPractical: Boolean,
+    val maxPractical: Int,
+    var practical: String = "0",
+    val components: MutableList<PublishCompUi> = mutableStateListOf()
+) {
+    val totalObtained: Int
+        get() = (written.toIntOrNull() ?: 0).coerceIn(0, maxWritten) +
+            (oral.toIntOrNull() ?: 0).coerceIn(0, maxOral) +
+            (practical.toIntOrNull() ?: 0).coerceIn(0, maxPractical) +
+            components.sumOf { (it.obtained.toIntOrNull() ?: 0).coerceIn(0, it.maxMarks) }
+
+    val grade: String
+        get() {
+            val pct = if (fullMarks > 0) (totalObtained.toDouble() / fullMarks * 100.0) else 0.0
+            return when {
+                pct >= 90 -> "AA"
+                pct >= 80 -> "A+"
+                pct >= 70 -> "A"
+                pct >= 60 -> "B+"
+                pct >= 50 -> "B"
+                pct >= 35 -> "C"
+                pct >= 25 -> "D"
+                else -> "F"
+            }
+        }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExamsScreen(
@@ -41,292 +96,659 @@ fun ExamsScreen(
 ) {
     val colors = LocalSchoolColors.current
     val scope = rememberCoroutineScope()
-    val exams by database.examDao().getExamsBySchool(schoolCode).collectAsState(initial = emptyList())
+    val sysDate = remember { getSystemCurrentDate() }
+
+    val examDefs by database.examDao().getExamDefinitionsBySchool(schoolCode).collectAsState(initial = emptyList())
     val batches by database.batchDao().getBatchesBySchool(schoolCode).collectAsState(initial = emptyList())
     val students by database.studentDao().getStudentsBySchool(schoolCode).collectAsState(initial = emptyList())
+    val pendingMarks by database.examDao().getPendingMarksheetsFlow(schoolCode).collectAsState(initial = emptyList())
+    val allSchools by database.schoolDao().getAllSchools().collectAsState(initial = emptyList())
+    val currentSchool = remember(allSchools, schoolCode) { allSchools.find { it.schoolCode.equals(schoolCode, ignoreCase = true) } }
 
-    var showAddExamModal by remember { mutableStateOf(false) }
-    var selectedExamForMarks by remember { mutableStateOf<ExamEntity?>(null) }
+    var activeSessionRole by remember { mutableStateOf("ADMIN") }
+    var activeTeacherName by remember { mutableStateOf("Admin") }
+    LaunchedEffect(Unit) {
+        val sess = database.sessionDao().getActiveSession()
+        if (sess != null) {
+            activeSessionRole = sess.role
+            if (sess.role == "STAFF" && sess.staffId > 0L) {
+                activeTeacherName = database.staffDao().getStaffById(sess.staffId)?.name ?: "Teacher"
+            }
+        }
+    }
 
+    var selectedTab by remember { mutableStateOf(0) } // 0: Set Exams, 1: Publish Marks, 2: Approve Marks
+    var statusBanner by remember { mutableStateOf("") }
+
+    // --- TAB 0 STATE: SET EXAMS ---
+    var editingExam by remember { mutableStateOf<ExamDefinitionEntity?>(null) }
     var examTitle by remember { mutableStateOf("") }
     var selectedClass by remember { mutableStateOf("") }
-    var subject by remember { mutableStateOf("") }
-    var maxMarks by remember { mutableStateOf("100") }
-    val currentSysDate = remember { getSystemCurrentDate().formatted }
-    var examDate by remember { mutableStateOf(currentSysDate) }
+    var examDate by remember { mutableStateOf(sysDate.formatted) }
     var showDatePicker by remember { mutableStateOf(false) }
-    var showClassDropdown by remember { mutableStateOf(false) }
+    var showClassMenu by remember { mutableStateOf(false) }
+    val subjectConfigs = remember { mutableStateListOf<SubjectConfigUi>() }
+
+    fun loadClassSubjects(clsName: String) {
+        val b = batches.find { it.batchName.equals(clsName, ignoreCase = true) }
+        val names = b?.subjects?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() }.orEmpty()
+        subjectConfigs.clear()
+        if (names.isNotEmpty()) {
+            names.forEach { subjectConfigs.add(SubjectConfigUi(name = it)) }
+        } else {
+            listOf("Bengali", "English", "Mathematics", "General Science", "History", "Geography").forEach {
+                subjectConfigs.add(SubjectConfigUi(name = it))
+            }
+        }
+    }
+
+    LaunchedEffect(batches) {
+        if (selectedClass.isBlank() && batches.isNotEmpty()) {
+            selectedClass = batches.first().batchName
+            loadClassSubjects(selectedClass)
+        }
+    }
+
+    // --- TAB 1 STATE: PUBLISH MARKS ---
+    var selectedExamForMarks by remember { mutableStateOf<ExamDefinitionEntity?>(null) }
+    var showExamDropdown by remember { mutableStateOf(false) }
+    var currentStudentIndex by remember { mutableStateOf(0) }
+    var showStudentDropdown by remember { mutableStateOf(false) }
+    val publishRows = remember { mutableStateListOf<PublishRowUi>() }
+
+    val classStudents = remember(students, selectedExamForMarks) {
+        val target = selectedExamForMarks?.targetClass ?: return@remember emptyList()
+        students.filter { it.gradeClass.equals(target, ignoreCase = true) }
+    }
+
+    LaunchedEffect(examDefs) {
+        if (selectedExamForMarks == null && examDefs.isNotEmpty()) {
+            selectedExamForMarks = examDefs.first()
+        }
+    }
+
+    LaunchedEffect(selectedExamForMarks, currentStudentIndex, classStudents) {
+        val ex = selectedExamForMarks ?: return@LaunchedEffect
+        val subs = database.examDao().getSubjectsForExam(ex.id)
+        val st = classStudents.getOrNull(currentStudentIndex)
+        publishRows.clear()
+        for (s in subs) {
+            val comps = database.examDao().getExamSubjectComponents(s.id)
+            val existing = if (st != null) {
+                database.examDao().getExistingExamResult(schoolCode, st.id, ex.examName, ex.academicYear, s.subjectName)
+            } else null
+            val savedComps = if (existing != null) database.examDao().getExamResultComponents(existing.id) else emptyList()
+
+            val row = PublishRowUi(
+                subjectName = s.subjectName,
+                fullMarks = s.fullMarks,
+                hasWritten = s.hasWritten,
+                maxWritten = s.maxWritten,
+                written = (existing?.writtenMarks ?: 0).toString(),
+                hasOral = s.hasOral,
+                maxOral = s.maxOral,
+                oral = (existing?.oralMarks ?: 0).toString(),
+                hasPractical = s.hasPractical,
+                maxPractical = s.maxPractical,
+                practical = (existing?.practicalMarks ?: 0).toString()
+            )
+            comps.forEach { c ->
+                val sc = savedComps.find { it.componentName.equals(c.componentName, ignoreCase = true) }
+                row.components.add(PublishCompUi(c.componentName, c.maxMarks, (sc?.obtainedMarks ?: 0).toString(), c.position))
+            }
+            publishRows.add(row)
+        }
+    }
+
+    suspend fun saveCurrentStudentResult() {
+        val ex = selectedExamForMarks ?: return
+        val st = classStudents.getOrNull(currentStudentIndex) ?: return
+        val dao = database.examDao()
+        val approval = if (activeSessionRole == "ADMIN") "APPROVED" else "PENDING"
+
+        for (row in publishRows) {
+            val w = (row.written.toIntOrNull() ?: 0).coerceIn(0, row.maxWritten)
+            val o = (row.oral.toIntOrNull() ?: 0).coerceIn(0, row.maxOral)
+            val p = (row.practical.toIntOrNull() ?: 0).coerceIn(0, row.maxPractical)
+            val existing = dao.getExistingExamResult(schoolCode, st.id, ex.examName, ex.academicYear, row.subjectName)
+
+            val entity = ExamResultEntity(
+                id = existing?.id ?: 0L,
+                schoolCode = schoolCode,
+                studentId = st.id,
+                examName = ex.examName,
+                academicYear = ex.academicYear,
+                subjectName = row.subjectName,
+                fullMarks = row.fullMarks,
+                writtenMarks = w,
+                oralMarks = o,
+                practicalMarks = p,
+                grade = row.grade,
+                submittedByTeacher = activeTeacherName,
+                approvalStatus = if (activeSessionRole == "ADMIN") "APPROVED" else (existing?.approvalStatus ?: approval)
+            )
+            val resId = if (existing != null) {
+                dao.updateExamResult(entity)
+                existing.id
+            } else {
+                dao.insertExamResult(entity)
+            }
+            dao.deleteExamResultComponents(resId)
+            val compEntities = row.components.map { c ->
+                ExamResultComponentEntity(
+                    examResultId = resId,
+                    componentName = c.name,
+                    maxMarks = c.maxMarks,
+                    obtainedMarks = (c.obtained.toIntOrNull() ?: 0).coerceIn(0, c.maxMarks),
+                    position = c.position
+                )
+            }
+            if (compEntities.isNotEmpty()) dao.insertExamResultComponents(compEntities)
+        }
+    }
 
     Scaffold(
         containerColor = colors.bgApp,
         topBar = {
             TopAppBar(
-                title = { Text("Exams & Marks (" + exams.size + ")", fontWeight = FontWeight.Bold, color = colors.textPrimary) },
+                title = { Text("Examinations & Marksheets", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = colors.textPrimary) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) { Text("←", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.bgApp)
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddExamModal = true },
-                containerColor = colors.brandPrimary,
-                contentColor = Color.White,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text("+", fontSize = 28.sp)
-            }
         }
     ) { padding ->
-        if (exams.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("No exams scheduled yet. Tap + to create one.", color = colors.textSecondary)
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item { Spacer(modifier = Modifier.height(4.dp)) }
-                items(exams) { exam ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp)) {
+            // Top Mode Tabs
+            Row(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val tabs = if (activeSessionRole == "ADMIN") {
+                    listOf("📋 Set Exams", "✍️ Publish Marks", "✅ Approve (${pendingMarks.size})")
+                } else {
+                    listOf("📋 Set Exams", "✍️ Enter Marks")
+                }
+                tabs.forEachIndexed { idx, label ->
+                    val sel = selectedTab == idx
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = colors.bgCard,
-                        border = BorderStroke(1.dp, colors.borderCard),
-                        modifier = Modifier.fillMaxWidth()
+                        onClick = { selectedTab = idx; statusBanner = "" },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (sel) Color(0xFF0F3D6E) else colors.bgCard,
+                        border = BorderStroke(1.dp, if (sel) Color(0xFF0F3D6E) else colors.borderCard),
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(exam.title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = colors.textPrimary, modifier = Modifier.weight(1f).padding(end = 8.dp))
-                                Surface(shape = RoundedCornerShape(8.dp), color = colors.brandPrimary.copy(alpha = 0.15f)) {
-                                    Text(
-                                        text = exam.gradeClass,
-                                        color = colors.brandPrimary,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
+                            Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = if (sel) Color.White else colors.textPrimary, maxLines = 1)
+                        }
+                    }
+                }
+            }
+
+            if (statusBanner.isNotBlank()) {
+                Surface(shape = RoundedCornerShape(10.dp), color = Color(0xFFDCFCE7), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                    Text(statusBanner, color = Color(0xFF166534), fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(10.dp))
+                }
+            }
+
+            // =====================================================
+            // TAB 0: SET & CONFIGURE EXAMS
+            // =====================================================
+            if (selectedTab == 0) {
+                LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    item {
+                        Surface(shape = RoundedCornerShape(16.dp), color = colors.bgCard, border = BorderStroke(1.dp, colors.borderCard), modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(if (editingExam != null) "Edit Exam Setup" else "Configure New Exam", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF0F3D6E))
+
+                                Box {
+                                    DropdownTriggerInput(
+                                        label = "Target Class",
+                                        value = selectedClass.ifBlank { "Select Class" },
+                                        onClick = { showClassMenu = true }
                                     )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text("Subject: " + exam.subject + "  •  Max Marks: " + exam.maxMarks.toInt(), fontSize = 13.sp, color = colors.textSecondary)
-                            Text("Date: " + exam.examDate, fontSize = 12.sp, color = colors.textSecondary)
-
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Button(
-                                    onClick = { selectedExamForMarks = exam },
-                                    colors = ButtonDefaults.buttonColors(containerColor = colors.brandPrimary),
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(32.dp)
-                                ) {
-                                    Text("Record / View Marks", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                }
-
-                                Button(
-                                    onClick = { scope.launch { run { val _ent = exam; database.examDao().deleteExam(_ent); try { com.school.asn.core.firebase.FirestoreSyncService(database).deleteModuleRecord(schoolCode, "exams", _ent.id) } catch (_: Exception) {} } } },
-                                    colors = ButtonDefaults.buttonColors(containerColor = colors.error.copy(alpha = 0.15f), contentColor = colors.error),
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(32.dp)
-                                ) {
-                                    Text("Delete", fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-                item { Spacer(modifier = Modifier.height(20.dp)) }
-            }
-        }
-
-        if (showAddExamModal) {
-            AlertDialog(
-                onDismissRequest = { showAddExamModal = false },
-                containerColor = colors.bgCard,
-                title = { Text("Schedule New Exam", fontWeight = FontWeight.Bold, color = colors.textPrimary) },
-                text = {
-                    Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CustomRoundedInput(value = examTitle, onValueChange = { examTitle = it }, placeholder = "Exam Title (e.g. Unit Test 1)")
-
-                        Box {
-                            DropdownTriggerInput(
-                                label = "Select Class",
-                                value = if (selectedClass.isEmpty()) "Select Class" else selectedClass,
-                                onClick = { showClassDropdown = true }
-                            )
-                            DropdownMenu(expanded = showClassDropdown, onDismissRequest = { showClassDropdown = false }) {
-                                if (batches.isEmpty()) {
-                                    listOf("Nursery", "LKG", "UKG", "Class 1", "Class 2", "Class 5").forEach { b ->
-                                        DropdownMenuItem(text = { Text(b) }, onClick = { selectedClass = b; showClassDropdown = false })
-                                    }
-                                } else {
-                                    batches.forEach { b ->
-                                        DropdownMenuItem(text = { Text(b.batchName) }, onClick = { selectedClass = b.batchName; showClassDropdown = false })
+                                    DropdownMenu(expanded = showClassMenu, onDismissRequest = { showClassMenu = false }) {
+                                        val opts = if (batches.isEmpty()) listOf("Nursery", "LKG", "UKG", "Class 1", "Class 2", "Class 3", "Class 4") else batches.map { it.batchName }
+                                        opts.forEach { bName ->
+                                            DropdownMenuItem(text = { Text(bName) }, onClick = {
+                                                selectedClass = bName
+                                                if (editingExam == null) loadClassSubjects(bName)
+                                                showClassMenu = false
+                                            })
+                                        }
                                     }
                                 }
-                            }
-                        }
 
-                        SubjectDropdownSelector(selectedClass = selectedClass, selectedSubject = subject, batches = batches, onSubjectSelected = { subject = it })
-                        CustomRoundedInput(value = maxMarks, onValueChange = { maxMarks = it }, placeholder = "Max Marks (e.g. 100)")
+                                CustomRoundedInput(value = examTitle, onValueChange = { examTitle = it }, placeholder = "Exam Name (e.g. 1st Summative Evaluation)")
 
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = colors.inputBg,
-                            border = BorderStroke(1.dp, colors.inputBorder),
-                            modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true }
-                        ) {
-                            Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Exam Date: " + examDate, fontSize = 13.sp, color = colors.textPrimary)
-                                Text("📅", fontSize = 16.sp)
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.brandPrimary),
-                        onClick = {
-                            if (examTitle.isNotBlank() && selectedClass.isNotBlank()) {
-                                scope.launch {
-                                    run { val _ent = ExamEntity(
-                                            schoolCode = schoolCode,
-                                            title = examTitle.trim(),
-                                            gradeClass = selectedClass,
-                                            subject = subject.trim(),
-                                            examDate = examDate,
-                                            maxMarks = maxMarks.toDoubleOrNull() ?: 100.0
-                                        ); val _id = database.examDao().insertExam(_ent); val _final = if (_id > 0L) _ent.copy(id = _id) else _ent; try { com.school.asn.core.firebase.FirestoreSyncService(database).pushExam(schoolCode, _final) } catch (_: Exception) {}; _id }
-                                    examTitle = ""
-                                    subject = ""
-                                    showAddExamModal = false
-                                }
-                            }
-                        }
-                    ) { Text("Save Exam") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showAddExamModal = false }) { Text("Cancel", color = colors.textSecondary) }
-                }
-            )
-        }
-
-        selectedExamForMarks?.let { exam ->
-            val classStudents = students.filter { it.gradeClass.equals(exam.gradeClass, ignoreCase = true) }
-            val existingMarks by database.examDao().getMarksByExam(exam.id).collectAsState(initial = emptyList())
-            val marksMap = remember(exam.id) { mutableStateMapOf<Long, String>() }
-
-            LaunchedEffect(exam.id, existingMarks) {
-                existingMarks.forEach { m ->
-                    marksMap[m.studentId] = m.marksObtained.toInt().toString()
-                }
-            }
-
-            ModalBottomSheet(
-                onDismissRequest = { selectedExamForMarks = null },
-                containerColor = colors.bgCard,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-            ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(exam.title + " - Marks (" + exam.gradeClass + ")", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = colors.textPrimary)
-                    Text("Subject: " + exam.subject + " • Max Marks: " + exam.maxMarks.toInt(), fontSize = 12.sp, color = colors.textSecondary)
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    if (classStudents.isEmpty()) {
-                        Text("No students enrolled in " + exam.gradeClass + " to grade.", fontSize = 13.sp, color = colors.textSecondary)
-                    } else {
-                        LazyColumn(modifier = Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(classStudents) { st ->
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = colors.bgCardHover,
-                                    border = BorderStroke(1.dp, colors.borderCard),
-                                    modifier = Modifier.fillMaxWidth()
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = colors.inputBg,
+                                    border = BorderStroke(1.dp, colors.inputBorder),
+                                    modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true }
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(10.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(st.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.textPrimary)
-                                            Text("Roll No: " + st.rollNo.ifEmpty { "N/A" }, fontSize = 11.sp, color = colors.textSecondary)
-                                        }
+                                    Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Exam Date: $examDate", fontSize = 13.sp, color = colors.textPrimary)
+                                        Text("📅", fontSize = 16.sp)
+                                    }
+                                }
 
-                                        val currentVal = marksMap[st.id] ?: ""
-                                        val marksNum = currentVal.toDoubleOrNull() ?: 0.0
-                                        val pct = if (exam.maxMarks > 0) (marksNum / exam.maxMarks) * 100 else 0.0
-                                        val gradeStr = when {
-                                            pct >= 90 -> "A+"
-                                            pct >= 80 -> "A"
-                                            pct >= 70 -> "B+"
-                                            pct >= 60 -> "B"
-                                            pct >= 50 -> "C"
-                                            else -> "F"
-                                        }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Subjects & Marks Breakdown", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = colors.textPrimary)
+                                    TextButton(onClick = { subjectConfigs.add(SubjectConfigUi("New Subject")) }) {
+                                        Text("+ Add Subject", fontWeight = FontWeight.Bold, color = Color(0xFF0F3D6E))
+                                    }
+                                }
 
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            OutlinedTextField(
-                                                value = currentVal,
-                                                onValueChange = { marksMap[st.id] = it },
-                                                placeholder = { Text("0") },
-                                                singleLine = true,
-                                                modifier = Modifier.width(76.dp)
-                                            )
-                                            Surface(
-                                                shape = RoundedCornerShape(6.dp),
-                                                color = if (gradeStr != "F") colors.success.copy(alpha = 0.15f) else colors.error.copy(alpha = 0.15f)
-                                            ) {
-                                                Text(
-                                                    text = gradeStr,
-                                                    color = if (gradeStr != "F") colors.success else colors.error,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 11.sp,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                subjectConfigs.forEachIndexed { sIdx, sub ->
+                                    Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF8FAFC), border = BorderStroke(1.dp, Color(0xFFE2E8F0)), modifier = Modifier.fillMaxWidth()) {
+                                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                OutlinedTextField(
+                                                    value = sub.name,
+                                                    onValueChange = { sub.name = it },
+                                                    label = { Text("Subject") },
+                                                    singleLine = true,
+                                                    modifier = Modifier.weight(1f)
                                                 )
+                                                Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFEFF6FF)) {
+                                                    Text("Full: ${sub.fullMarks}", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Color(0xFF0F3D6E), modifier = Modifier.padding(8.dp))
+                                                }
+                                                TextButton(onClick = { subjectConfigs.removeAt(sIdx) }) { Text("✕", color = Color.Red) }
+                                            }
+
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                FilterChip(selected = sub.hasWritten, onClick = { sub.hasWritten = !sub.hasWritten }, label = { Text("Written", fontSize = 10.sp) })
+                                                if (sub.hasWritten) {
+                                                    OutlinedTextField(value = sub.maxWritten, onValueChange = { sub.maxWritten = it }, singleLine = true, modifier = Modifier.width(64.dp))
+                                                }
+                                                FilterChip(selected = sub.hasOral, onClick = { sub.hasOral = !sub.hasOral }, label = { Text("Oral", fontSize = 10.sp) })
+                                                if (sub.hasOral) {
+                                                    OutlinedTextField(value = sub.maxOral, onValueChange = { sub.maxOral = it }, singleLine = true, modifier = Modifier.width(60.dp))
+                                                }
+                                                FilterChip(selected = sub.hasPractical, onClick = { sub.hasPractical = !sub.hasPractical }, label = { Text("Prac", fontSize = 10.sp) })
+                                                if (sub.hasPractical) {
+                                                    OutlinedTextField(value = sub.maxPractical, onValueChange = { sub.maxPractical = it }, singleLine = true, modifier = Modifier.width(60.dp))
+                                                }
+                                            }
+
+                                            sub.customComponents.forEachIndexed { cIdx, comp ->
+                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    OutlinedTextField(
+                                                        value = comp.name,
+                                                        onValueChange = { newName ->
+                                                            val oldName = comp.name
+                                                            subjectConfigs.forEach { targetSub ->
+                                                                targetSub.customComponents.filter { it.name.equals(oldName, ignoreCase = true) }.forEach { it.name = newName }
+                                                            }
+                                                        },
+                                                        label = { Text("Component") },
+                                                        singleLine = true,
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                    OutlinedTextField(
+                                                        value = comp.maxMarks,
+                                                        onValueChange = { newMax ->
+                                                            subjectConfigs.forEach { targetSub ->
+                                                                targetSub.customComponents.filter { it.name.equals(comp.name, ignoreCase = true) }.forEach { it.maxMarks = newMax }
+                                                            }
+                                                        },
+                                                        label = { Text("Max") },
+                                                        singleLine = true,
+                                                        modifier = Modifier.width(68.dp)
+                                                    )
+                                                    TextButton(onClick = {
+                                                        val targetName = comp.name
+                                                        subjectConfigs.forEach { targetSub ->
+                                                            targetSub.customComponents.removeAll { it.name.equals(targetName, ignoreCase = true) }
+                                                        }
+                                                    }) { Text("✕", color = Color.Red) }
+                                                }
+                                            }
+
+                                            TextButton(onClick = {
+                                                val compName = "Project"
+                                                subjectConfigs.forEach { targetSub ->
+                                                    if (targetSub.customComponents.none { it.name.equals(compName, ignoreCase = true) }) {
+                                                        targetSub.customComponents.add(CustomCompUi(compName, "10"))
+                                                    }
+                                                }
+                                            }) {
+                                                Text("+ Add Shared Component (e.g. Project / Viva)", fontSize = 11.sp, color = Color(0xFF2563EB))
                                             }
                                         }
                                     }
                                 }
+
+                                Button(
+                                    onClick = {
+                                        if (examTitle.isBlank() || selectedClass.isBlank() || subjectConfigs.isEmpty()) return@Button
+                                        scope.launch {
+                                            val dao = database.examDao()
+                                            val old = editingExam
+                                            val examId = if (old != null) {
+                                                dao.updateExamDefinition(old.copy(examDate = examDate))
+                                                val resCount = dao.countExamResults(schoolCode, old.examName, old.academicYear)
+                                                if (resCount == 0) {
+                                                    dao.deleteComponentsForExam(old.id)
+                                                    dao.deleteExamSubjects(old.id)
+                                                }
+                                                old.id
+                                            } else {
+                                                dao.insertExamDefinition(
+                                                    ExamDefinitionEntity(
+                                                        schoolCode = schoolCode,
+                                                        examName = examTitle.trim(),
+                                                        targetClass = selectedClass,
+                                                        examDate = examDate,
+                                                        academicYear = sysDate.year
+                                                    )
+                                                )
+                                            }
+
+                                            val canWriteSubjects = old == null || dao.countExamResults(schoolCode, old.examName, old.academicYear) == 0
+                                            if (canWriteSubjects) {
+                                                val subEntities = subjectConfigs.map {
+                                                    ExamSubjectEntity(
+                                                        examId = examId,
+                                                        subjectName = it.name.trim(),
+                                                        fullMarks = it.fullMarks,
+                                                        hasWritten = it.hasWritten,
+                                                        maxWritten = it.maxWritten.toIntOrNull() ?: 0,
+                                                        hasOral = it.hasOral,
+                                                        maxOral = it.maxOral.toIntOrNull() ?: 0,
+                                                        hasPractical = it.hasPractical,
+                                                        maxPractical = it.maxPractical.toIntOrNull() ?: 0
+                                                    )
+                                                }
+                                                val subIds = dao.insertExamSubjects(subEntities)
+                                                val compEntities = mutableListOf<ExamSubjectComponentEntity>()
+                                                subjectConfigs.forEachIndexed { i, sc ->
+                                                    val sid = subIds.getOrNull(i) ?: return@forEachIndexed
+                                                    sc.customComponents.forEachIndexed { pos, c ->
+                                                        compEntities.add(ExamSubjectComponentEntity(examSubjectId = sid, componentName = c.name.trim(), maxMarks = c.maxMarks.toIntOrNull() ?: 0, position = pos))
+                                                    }
+                                                }
+                                                if (compEntities.isNotEmpty()) dao.insertExamSubjectComponents(compEntities)
+                                            }
+
+                                            editingExam = null
+                                            examTitle = ""
+                                            statusBanner = "✓ Exam configuration saved for $selectedClass!"
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F3D6E)),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                                ) {
+                                    Text(if (editingExam != null) "Update Exam Configuration" else "Save Exam Configuration", fontWeight = FontWeight.Bold, color = Color.White)
+                                }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                val marksList = classStudents.map { st ->
-                                    val obt = (marksMap[st.id] ?: "0").toDoubleOrNull() ?: 0.0
-                                    val pct = if (exam.maxMarks > 0) (obt / exam.maxMarks) * 100 else 0.0
-                                    val gr = when {
-                                        pct >= 90 -> "A+"
-                                        pct >= 80 -> "A"
-                                        pct >= 70 -> "B+"
-                                        pct >= 60 -> "B"
-                                        pct >= 50 -> "C"
-                                        else -> "F"
+                    item { Text("Configured Exams (${examDefs.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.textPrimary) }
+
+                    items(examDefs) { ex ->
+                        Surface(shape = RoundedCornerShape(14.dp), color = colors.bgCard, border = BorderStroke(1.dp, colors.borderCard), modifier = Modifier.fillMaxWidth()) {
+                            Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("${ex.examName} (${ex.targetClass})", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0F3D6E))
+                                    Text("Date: ${ex.examDate} • Session ${ex.academicYear}", fontSize = 12.sp, color = colors.textSecondary)
+                                }
+                                Row {
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            editingExam = ex
+                                            examTitle = ex.examName
+                                            selectedClass = ex.targetClass
+                                            examDate = ex.examDate
+                                            val subs = database.examDao().getSubjectsForExam(ex.id)
+                                            subjectConfigs.clear()
+                                            for (s in subs) {
+                                                val comps = database.examDao().getExamSubjectComponents(s.id)
+                                                val ui = SubjectConfigUi(s.subjectName, s.hasWritten, s.maxWritten.toString(), s.hasOral, s.maxOral.toString(), s.hasPractical, s.maxPractical.toString())
+                                                comps.forEach { ui.customComponents.add(CustomCompUi(it.componentName, it.maxMarks.toString())) }
+                                                subjectConfigs.add(ui)
+                                            }
+                                        }
+                                    }) { Text("Edit", fontWeight = FontWeight.Bold) }
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            database.examDao().deleteComponentsForExam(ex.id)
+                                            database.examDao().deleteExamSubjects(ex.id)
+                                            database.examDao().deleteExamDefinition(ex)
+                                        }
+                                    }) { Text("Delete", color = Color.Red) }
+                                }
+                            }
+                        }
+                    }
+                    item { Spacer(modifier = Modifier.height(20.dp)) }
+                }
+            }
+
+            // =====================================================
+            // TAB 1: ENTER MARKS & PUBLISH BI-FOLD REPORT CARDS
+            // =====================================================
+            if (selectedTab == 1) {
+                LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    item {
+                        Surface(shape = RoundedCornerShape(16.dp), color = colors.bgCard, border = BorderStroke(1.dp, colors.borderCard), modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Box {
+                                    DropdownTriggerInput(
+                                        label = "1. Select Configured Exam",
+                                        value = selectedExamForMarks?.let { "${it.examName} (${it.targetClass})" } ?: "No exams configured yet",
+                                        onClick = { showExamDropdown = true }
+                                    )
+                                    DropdownMenu(expanded = showExamDropdown, onDismissRequest = { showExamDropdown = false }) {
+                                        examDefs.forEach { ex ->
+                                            DropdownMenuItem(text = { Text("${ex.examName} (${ex.targetClass})") }, onClick = {
+                                                selectedExamForMarks = ex
+                                                currentStudentIndex = 0
+                                                showExamDropdown = false
+                                            })
+                                        }
                                     }
-                                    ExamMarksEntity(
-                                        examId = exam.id,
-                                        studentId = st.id,
-                                        studentName = st.name,
-                                        marksObtained = obt,
-                                        grade = gr
+                                }
+
+                                Box {
+                                    val st = classStudents.getOrNull(currentStudentIndex)
+                                    DropdownTriggerInput(
+                                        label = "2. Select Student (${classStudents.size} in class)",
+                                        value = st?.let { "${it.name} (Roll ${it.rollNo})" } ?: "No students in this class",
+                                        onClick = { showStudentDropdown = true }
+                                    )
+                                    DropdownMenu(expanded = showStudentDropdown, onDismissRequest = { showStudentDropdown = false }) {
+                                        classStudents.forEachIndexed { idx, s ->
+                                            DropdownMenuItem(text = { Text("${s.name} (Roll ${s.rollNo})") }, onClick = {
+                                                currentStudentIndex = idx
+                                                showStudentDropdown = false
+                                            })
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    items(publishRows) { row ->
+                        Surface(shape = RoundedCornerShape(14.dp), color = colors.bgCard, border = BorderStroke(1.dp, colors.borderCard), modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("${row.subjectName} (Full: ${row.fullMarks})", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F3D6E))
+                                    Surface(shape = RoundedCornerShape(8.dp), color = if (row.grade == "F") Color(0xFFFEE2E2) else Color(0xFFDCFCE7)) {
+                                        Text(
+                                            "Grade: ${row.grade} (${row.totalObtained}/${row.fullMarks})",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (row.grade == "F") Color(0xFFDC2626) else Color(0xFF16A34A),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (row.hasWritten) {
+                                        OutlinedTextField(
+                                            value = row.written,
+                                            onValueChange = { row.written = it },
+                                            label = { Text("Written /${row.maxWritten}") },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (row.hasOral) {
+                                        OutlinedTextField(
+                                            value = row.oral,
+                                            onValueChange = { row.oral = it },
+                                            label = { Text("Oral /${row.maxOral}") },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (row.hasPractical) {
+                                        OutlinedTextField(
+                                            value = row.practical,
+                                            onValueChange = { row.practical = it },
+                                            label = { Text("Prac /${row.maxPractical}") },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+
+                                row.components.forEach { comp ->
+                                    OutlinedTextField(
+                                        value = comp.obtained,
+                                        onValueChange = { comp.obtained = it },
+                                        label = { Text("${comp.name} (/${comp.maxMarks})") },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
-                                database.examDao().insertMarks(marksList)
-                                selectedExamForMarks = null
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.brandPrimary)
-                    ) {
-                        Text("Save Marks", fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    if (classStudents.isNotEmpty() && publishRows.isNotEmpty()) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    Button(
+                                        onClick = {
+                                            scope.launch {
+                                                saveCurrentStudentResult()
+                                                statusBanner = if (activeSessionRole == "ADMIN") "✓ Marks Saved & Approved!" else "✓ Marks Submitted for Admin Approval!"
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F3D6E)),
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f).height(46.dp)
+                                    ) { Text("Save Marks", fontWeight = FontWeight.Bold, color = Color.White) }
+
+                                    Button(
+                                        onClick = {
+                                            scope.launch {
+                                                saveCurrentStudentResult()
+                                                if (currentStudentIndex < classStudents.size - 1) {
+                                                    currentStudentIndex++
+                                                    statusBanner = "✓ Saved! Next: ${classStudents[currentStudentIndex].name}"
+                                                } else {
+                                                    statusBanner = "✓ All students in this class completed!"
+                                                }
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f).height(46.dp)
+                                    ) { Text("Save & Next →", fontWeight = FontWeight.Bold, color = Color.White) }
+                                }
+
+                                Button(
+                                    onClick = {
+                                        scope.launch {
+                                            saveCurrentStudentResult()
+                                            val ex = selectedExamForMarks ?: return@launch
+                                            val st = classStudents.getOrNull(currentStudentIndex) ?: return@launch
+                                            val dao = database.examDao()
+                                            val resList = dao.getStudentExamResultsForYear(schoolCode, st.id, ex.examName, ex.academicYear)
+                                            val compMap = resList.associate { it.id to dao.getExamResultComponents(it.id) }
+                                            generateAndOpenMarksheetPdf(currentSchool, st, ex.examName, resList, compMap)
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED)),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                                ) { Text("📄 Generate Student Bi-Fold Report Card PDF", fontWeight = FontWeight.Bold, color = Color.White) }
+
+                                if (activeSessionRole == "ADMIN") {
+                                    OutlinedButton(
+                                        onClick = {
+                                            scope.launch {
+                                                val ex = selectedExamForMarks ?: return@launch
+                                                val dao = database.examDao()
+                                                val resBySt = mutableMapOf<Long, List<ExamResultEntity>>()
+                                                val compBySt = mutableMapOf<Long, Map<Long, List<ExamResultComponentEntity>>>()
+                                                for (st in classStudents) {
+                                                    val approved = dao.getStudentExamResultsForYear(schoolCode, st.id, ex.examName, ex.academicYear)
+                                                        .filter { it.approvalStatus.equals("APPROVED", ignoreCase = true) }
+                                                    if (approved.isNotEmpty()) {
+                                                        resBySt[st.id] = approved
+                                                        compBySt[st.id] = approved.associate { it.id to dao.getExamResultComponents(it.id) }
+                                                    }
+                                                }
+                                                generateAndOpenClassMarksheetsPdf(currentSchool, classStudents, ex.examName, resBySt, compBySt)
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth().height(46.dp)
+                                    ) { Text("📚 Export Whole Class Approved Marksheets PDF", fontWeight = FontWeight.Bold, color = Color(0xFF0F3D6E)) }
+                                }
+                            }
+                        }
+                    }
+                    item { Spacer(modifier = Modifier.height(24.dp)) }
+                }
+            }
+
+            // =====================================================
+            // TAB 2: APPROVE PENDING TEACHER MARKSHEETS (ADMIN ONLY)
+            // =====================================================
+            if (selectedTab == 2 && activeSessionRole == "ADMIN") {
+                LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (pendingMarks.isEmpty()) {
+                        item {
+                            Box(modifier = Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+                                Text("✓ All teacher-submitted marksheets are approved!", color = colors.textSecondary)
+                            }
+                        }
+                    } else {
+                        items(pendingMarks) { res ->
+                            val stName = students.find { it.id == res.studentId }?.name ?: "Student #${res.studentId}"
+                            Surface(shape = RoundedCornerShape(14.dp), color = colors.bgCard, border = BorderStroke(1.dp, colors.borderCard), modifier = Modifier.fillMaxWidth()) {
+                                Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("$stName • ${res.subjectName}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.textPrimary)
+                                        Text("${res.examName} • Marks: ${res.obtainedMarks}/${res.fullMarks} (${res.grade})", fontSize = 12.sp, color = colors.textSecondary)
+                                        Text("Submitted by: ${res.submittedByTeacher}", fontSize = 11.sp, color = Color(0xFFD97706))
+                                    }
+                                    Button(
+                                        onClick = {
+                                            scope.launch {
+                                                database.examDao().updateMarksheetStatus(res.id, "APPROVED")
+                                                statusBanner = "✓ Approved ${res.subjectName} for $stName"
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) { Text("Approve", fontWeight = FontWeight.Bold, color = Color.White) }
+                                }
+                            }
+                        }
                     }
                 }
             }

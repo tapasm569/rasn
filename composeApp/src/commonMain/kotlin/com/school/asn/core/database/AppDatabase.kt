@@ -12,11 +12,17 @@ import com.school.asn.core.database.entity.*
         StudentEntity::class,
         AttendanceEntity::class,
         FeeRecordEntity::class,
+        LateFeeRuleEntity::class,
         ExpenseEntity::class,
         StaffEntity::class,
         BatchEntity::class,
         ExamEntity::class,
         ExamMarksEntity::class,
+        ExamDefinitionEntity::class,
+        ExamSubjectEntity::class,
+        ExamSubjectComponentEntity::class,
+        ExamResultEntity::class,
+        ExamResultComponentEntity::class,
         HomeworkEntity::class,
         ClassworkEntity::class,
         EnquiryEntity::class,
@@ -27,7 +33,7 @@ import com.school.asn.core.database.entity.*
         OnlineClassEntity::class,
         QuestionBankEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

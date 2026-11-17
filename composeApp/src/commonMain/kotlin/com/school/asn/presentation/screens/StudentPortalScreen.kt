@@ -1083,84 +1083,54 @@ StudentModernActionTile("Fees", "💰", Color(0xFFDCFCE7), onClick = { activeMod
     }
 
     // ================= STUDENT RESULT / MARKSHEET DIALOG =================
+    val approvedResults by database.examDao().getStudentApprovedResultsFlow(schoolCode, studentId).collectAsState(initial = emptyList())
     if (showResultDialog) {
+        val groupedByExam = approvedResults.groupBy { "${it.examName} (${it.academicYear})" }
         AlertDialog(
             onDismissRequest = { showResultDialog = false },
-            shape = RoundedCornerShape(24.dp),
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("📊", fontSize = 22.sp)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Exam Results", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                }
-            },
+            containerColor = Color.White,
+            title = { Text("Published Exam Results", fontWeight = FontWeight.Bold, color = Color(0xFF0F3D6E)) },
             text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Official Academic Scorecard",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.Gray
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFF1F5F9),
-                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text("Term Examination", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = Color(0xFFDCFCE7)
-                                ) {
-                                    Text(
-                                        "PASSED",
-                                        color = Color(0xFF15803D),
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Divider(color = Color(0xFFCBD5E1), thickness = 0.5.dp)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Mathematics", fontSize = 13.sp, color = Color(0xFF334155))
-                                Text("92 / 100", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("English", fontSize = 13.sp, color = Color(0xFF334155))
-                                Text("85 / 100", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Science", fontSize = 13.sp, color = Color(0xFF334155))
-                                Text("88 / 100", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            }
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFE0E7FF),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Overall Percentage", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E40AF))
-                                    Text("88.3% (Grade A+)", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF1E40AF))
+                Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (groupedByExam.isEmpty()) {
+                        Text("No approved marksheets published yet for $studentName.", fontSize = 13.sp, color = Color(0xFF64748B))
+                    } else {
+                        groupedByExam.forEach { (examLabel, subjects) ->
+                            val grandFull = subjects.sumOf { it.fullMarks }
+                            val grandObt = subjects.sumOf { it.obtainedMarks }
+                            val pct = if (grandFull > 0) (grandObt.toDouble() / grandFull * 100.0) else 0.0
+                            val passed = subjects.all { it.obtainedMarks >= it.fullMarks * 0.35 }
+
+                            Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFF8FAFC), border = BorderStroke(1.dp, Color(0xFFE2E8F0)), modifier = Modifier.fillMaxWidth()) {
+                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(examLabel, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F3D6E))
+                                    subjects.forEach { r ->
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Text(r.subjectName, fontSize = 12.5.sp, color = Color(0xFF334155))
+                                            Text("${r.obtainedMarks} / ${r.fullMarks} (${r.grade})", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                        }
+                                    }
+                                    Surface(shape = RoundedCornerShape(8.dp), color = if (passed) Color(0xFFDCFCE7) else Color(0xFFFEE2E2), modifier = Modifier.fillMaxWidth()) {
+                                        Row(modifier = Modifier.padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Text("Total: $grandObt / $grandFull", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                            Text("${com.school.asn.core.utils.FeeCalculator.formatMoney(pct)}% • ${if (passed) "PASSED" else "FAILED"}", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = if (passed) Color(0xFF16A34A) else Color(0xFFDC2626))
+                                        }
+                                    }
+                                    Button(
+                                        onClick = {
+                                            val st = student ?: return@Button
+                                            scope.launch {
+                                                val dao = database.examDao()
+                                                val compMap = subjects.associate { it.id to dao.getExamResultComponents(it.id) }
+                                                com.school.asn.core.utils.generateAndOpenMarksheetPdf(school, st, subjects.first().examName, subjects, compMap)
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F3D6E)),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("📄 Download Official Report Card PDF", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    }
                                 }
                             }
                         }
@@ -1168,18 +1138,12 @@ StudentModernActionTile("Fees", "💰", Color(0xFFDCFCE7), onClick = { activeMod
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = { showResultDialog = false },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E40AF))
-                ) {
+                Button(onClick = { showResultDialog = false }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E40AF))) {
                     Text("Close", fontWeight = FontWeight.Bold)
                 }
             }
         )
     }
-
-}
 
 @Composable
 fun StudentModernActionTile(

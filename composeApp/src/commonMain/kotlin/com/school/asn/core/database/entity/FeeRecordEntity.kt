@@ -14,5 +14,18 @@ data class FeeRecordEntity(
     val paymentDate: String = "",
     val feeMonth: String = "",
     val paymentMode: String = "CASH",
-    val remarks: String = ""
+    val remarks: String = "",
+    val receiptNo: String = "",
+    val baseAmount: Double = 0.0,
+    val lateFeeAmount: Double = 0.0,
+    val waivedFineAmount: Double = 0.0
+)
+
+@Entity(tableName = "late_fee_rules")
+data class LateFeeRuleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val schoolCode: String = "",
+    val dayFrom: Int = 1,
+    val dayTo: Int = 4,
+    val fineAmount: Double = 0.0
 )

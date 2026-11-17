@@ -67,29 +67,30 @@ fun StudentDuesScreen(
     var searchQuery by remember { mutableStateOf("") }
     var studentForPayment by remember { mutableStateOf<StudentDueItem?>(null) }
 
-    // Real-time calculation of student dues
-    val allDuesList = remember(students, allFeeRecords, batches, sysDate) {
+    val rawPenaltyRules by database.feeDao().getLateFeeRulesBySchool(schoolCode).collectAsState(initial = emptyList())
+    val effectiveRules = remember(rawPenaltyRules, schoolCode) { com.school.asn.core.utils.FeeCalculator.effectiveRules(rawPenaltyRules, schoolCode) }
+
+    // Real-time calculation of student dues harmonized with FeeCalculator
+    val allDuesList = remember(students, allFeeRecords, batches, sysDate, effectiveRules) {
         students.mapNotNull { student ->
-            val paid = allFeeRecords
-                .filter { it.studentId == student.id }
-                .sumOf { it.amountPaid }
-
-            val parts = student.admissionDate.split("/")
-            val admMonth = parts.getOrNull(1)?.toIntOrNull()?.minus(1) ?: sysDate.monthIndex
-            val admYear = parts.getOrNull(2)?.toIntOrNull() ?: sysDate.year
-            val elapsedMonths = if (admYear < sysDate.year) maxOf(1, sysDate.monthIndex + 1) else maxOf(1, sysDate.monthIndex - admMonth + 1)
-
+            val stPayments = allFeeRecords.filter { it.studentId == student.id }
             val batch = batches.find { it.batchName.equals(student.gradeClass, ignoreCase = true) }
             val monthlyRate = if (student.monthlyFee > 0.0) student.monthlyFee else (batch?.defaultMonthlyTuition ?: 0.0)
-            val expected = (monthlyRate * elapsedMonths) + student.admissionFee
-            val due = maxOf(0.0, expected - paid)
+            val statuses = com.school.asn.core.utils.FeeCalculator.calculateDueMonthsWithAmounts(
+                student, stPayments, effectiveRules, monthlyRate, sysDate
+            ).filter { it.isDue && !it.isPaid }
+
+            val baseDue = statuses.sumOf { it.baseFee }
+            val fineDue = statuses.sumOf { it.lateFee }
+            val paid = stPayments.sumOf { it.amountPaid }
+            val due = baseDue + fineDue
 
             if (due > 0.0) {
                 StudentDueItem(
                     student = student,
                     monthlyRate = monthlyRate,
-                    elapsedMonths = elapsedMonths,
-                    totalExpected = expected,
+                    elapsedMonths = statuses.size,
+                    totalExpected = due + paid,
                     totalPaid = paid,
                     dueAmount = due
                 )
