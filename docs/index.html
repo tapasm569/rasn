@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Adarsha Sishu Niketan | Ranirhat, Mekhliganj, Cooch Behar</title>
-    <meta name="description" content="Official Website of Adarsha Sishu Niketan, Ranirhat, Mekhliganj, Cooch Behar (735301). Quality education, smart digital campus, online admission & student portal." />
+    <meta name="description" content="Official Website of Adarsha Sishu Niketan, Ranirhat, Mekhliganj, Cooch Behar (735301). Quality education, smart digital campus & online admission." />
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
@@ -83,7 +83,7 @@
             </a>
 
             <!-- Desktop Navigation Links -->
-            <nav class="hidden xl:flex items-center gap-5 text-sm font-semibold text-slate-600">
+            <nav class="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600">
                 <a href="#about" class="hover:text-brand-600 transition" data-i18n="nav_about">About Us</a>
                 <a href="#academics" class="hover:text-brand-600 transition" data-i18n="nav_academics">Academics</a>
                 <a href="#notices" class="hover:text-brand-600 transition" data-i18n="nav_notices">Notice Board</a>
@@ -93,19 +93,16 @@
             </nav>
 
             <!-- Action Buttons, Admin CMS Button & Language Switcher -->
-            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
                 <button onclick="toggleLanguage()" id="langBtn" class="px-2.5 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-100 text-[11px] sm:text-xs font-bold text-slate-700 transition">
                     বাংলা / EN
                 </button>
-                <button onclick="openPortalModal()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs sm:text-sm shadow-sm transition flex items-center gap-1">
-                    <span>🎒</span> <span class="hidden sm:inline" data-i18n="btn_portal">Student Portal</span><span class="sm:hidden">Portal</span>
-                </button>
+                <a href="#admission" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm shadow-sm transition" data-i18n="btn_apply">
+                    Apply Online
+                </a>
                 <button onclick="openAdminModal()" id="navAdminBtn" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1">
                     <span>🔐</span> <span id="navAdminBtnText">Admin</span>
                 </button>
-                <a href="#admission" class="hidden md:inline-flex px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm shadow-sm transition" data-i18n="btn_apply">
-                    Apply Online
-                </a>
             </div>
         </div>
     </header>
@@ -129,11 +126,11 @@
                         <a href="#admission" class="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-amber-500/25 transition flex items-center gap-2">
                             <span>📝</span> <span data-i18n="hero_cta_admission">Online Admission Enquiry</span>
                         </a>
-                        <button onclick="openPortalModal()" class="px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm sm:text-base backdrop-blur transition flex items-center gap-2">
-                            <span>🔐</span> <span data-i18n="hero_cta_portal">Parent / Student Login</span>
-                        </button>
-                        <a id="heroWhatsappLink" href="https://wa.me/919932655607?text=Hello%20Adarsha%20Sishu%20Niketan%2C%20I%20would%20like%20to%20enquire%20about%20admission." target="_blank" class="px-5 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm sm:text-base shadow-lg transition flex items-center gap-2">
+                        <a id="heroWhatsappLink" href="https://wa.me/919932655607?text=Hello%20Adarsha%20Sishu%20Niketan%2C%20I%20would%20like%20to%20enquire%20about%20admission." target="_blank" class="px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm sm:text-base shadow-lg transition flex items-center gap-2">
                             <span>💬</span> <span>WhatsApp Us</span>
+                        </a>
+                        <a href="#notices" class="px-5 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm sm:text-base backdrop-blur transition flex items-center gap-2">
+                            <span>🔔</span> <span data-i18n="nav_notices">Notice Board</span>
                         </a>
                     </div>
                     <div class="pt-3 flex flex-wrap items-center gap-6 text-xs sm:text-sm text-slate-300 font-medium">
@@ -212,7 +209,7 @@
                             </div>
                         </div>
                         <blockquote id="principalMsgDisplay" class="text-slate-600 text-sm sm:text-base italic leading-relaxed border-l-4 border-amber-500 pl-4">
-                            "At Adarsha Sishu Niketan, our mission is to nurture every child with strong academic fundamentals, moral discipline, and modern digital literacy. Through our real-time parent-school portal, we ensure complete transparency in attendance, daily lessons, and student progress."
+                            "At Adarsha Sishu Niketan, our mission is to nurture every child with strong academic fundamentals, moral discipline, and modern digital literacy. We ensure complete transparency in attendance, daily lessons, and student progress."
                         </blockquote>
                         <div class="pt-2 flex items-center justify-between text-xs text-slate-500 border-t border-slate-100">
                             <span id="principalLocDisplay">📍 Ranirhat, Mekhliganj, Cooch Behar</span>
@@ -238,8 +235,8 @@
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex gap-4">
                         <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl shrink-0">📱</div>
                         <div>
-                            <h4 class="font-bold text-slate-900 text-sm sm:text-base">Smart Digital Parent App</h4>
-                            <p class="text-xs text-slate-600 mt-1">Track daily attendance, homework, exam marks, and digital fee receipts live from your phone.</p>
+                            <h4 class="font-bold text-slate-900 text-sm sm:text-base">Smart Digital Campus</h4>
+                            <p class="text-xs text-slate-600 mt-1">Modern digital attendance, computer-generated fee receipts, and structured academic tracking.</p>
                         </div>
                     </div>
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex gap-4">
@@ -530,8 +527,6 @@
             <div class="flex flex-wrap items-center gap-4">
                 <a href="tel:9932655607" class="hover:text-white">📞 +91 9932655607</a>
                 <span>•</span>
-                <button onclick="openPortalModal()" class="text-amber-400 font-bold hover:underline">Student Web Portal</button>
-                <span>•</span>
                 <button onclick="openAdminModal()" class="text-sky-400 font-bold hover:underline">🔐 Admin CMS Login</button>
             </div>
         </div>
@@ -782,131 +777,16 @@
         </div>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- STUDENT / PARENT LIVE PORTAL MODAL (SYNCED WITH FIREBASE ASN001)    -->
-    <!-- =================================================================== -->
-    <div id="portalModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-            <!-- Modal Header -->
-            <div class="bg-gradient-to-r from-brand-900 to-brand-700 text-white px-6 py-4 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-3">
-                    <span class="text-2xl">🎒</span>
-                    <div>
-                        <h3 class="font-extrabold text-base sm:text-lg">Student & Parent Web Portal</h3>
-                        <p class="text-[11px] text-brand-100">Adarsha Sishu Niketan • Code: ASN001</p>
-                    </div>
-                </div>
-                <button onclick="closePortalModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center font-bold">✕</button>
-            </div>
-
-            <!-- Modal Body -->
-            <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-6">
-                <!-- Login View -->
-                <div id="portalLoginView" class="max-w-md mx-auto py-6 space-y-4">
-                    <div class="text-center space-y-1">
-                        <h4 class="text-xl font-extrabold text-slate-900">Sign In to Student Portal</h4>
-                        <p class="text-xs text-slate-500">Enter your Registered Mobile Number to view live attendance, homework, fees & marks.</p>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Institute Code</label>
-                        <input type="text" id="portalCodeInput" value="ASN001" readonly class="w-full px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-300 text-sm font-bold text-slate-700" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Registered Mobile Number *</label>
-                        <input type="tel" id="portalPhoneInput" placeholder="Enter 10-digit mobile number" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-500 outline-none text-sm font-semibold" />
-                    </div>
-                    <div id="portalLoginError" class="hidden text-xs font-bold text-red-600 bg-red-50 p-3 rounded-xl"></div>
-                    <button onclick="loginStudentPortal()" class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm shadow">
-                        Sign In 🚀
-                    </button>
-                </div>
-
-                <!-- Logged-in Student Dashboard View -->
-                <div id="portalDashboardView" class="hidden space-y-6">
-                    <div class="flex flex-wrap items-center justify-between gap-4 bg-brand-50 p-4 rounded-2xl border border-brand-100">
-                        <div class="flex items-center gap-3.5">
-                            <div id="stAvatar" class="w-14 h-14 rounded-2xl bg-brand-600 text-white flex items-center justify-center font-extrabold text-xl overflow-hidden">🎓</div>
-                            <div>
-                                <h4 id="stName" class="text-lg font-extrabold text-slate-900">Student Name</h4>
-                                <p id="stMeta" class="text-xs font-semibold text-brand-700">Class • Roll No</p>
-                                <p id="stGuardian" class="text-xs text-slate-500">Guardian</p>
-                            </div>
-                        </div>
-                        <button onclick="logoutStudentPortal()" class="px-3.5 py-1.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs">
-                            🚪 Logout
-                        </button>
-                    </div>
-
-                    <!-- Quick Summary Cards -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <div class="bg-emerald-50 border border-emerald-200 p-3.5 rounded-2xl">
-                            <div class="text-[11px] font-bold text-emerald-700 uppercase">Present Days</div>
-                            <div id="stPresentCount" class="text-2xl font-black text-emerald-900 mt-0.5">0</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3.5 rounded-2xl">
-                            <div class="text-[11px] font-bold text-rose-700 uppercase">Absent Days</div>
-                            <div id="stAbsentCount" class="text-2xl font-black text-rose-900 mt-0.5">0</div>
-                        </div>
-                        <div class="bg-blue-50 border border-blue-200 p-3.5 rounded-2xl">
-                            <div class="text-[11px] font-bold text-blue-700 uppercase">Total Fee Paid</div>
-                            <div id="stFeePaid" class="text-2xl font-black text-blue-900 mt-0.5">₹0</div>
-                        </div>
-                        <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl">
-                            <div class="text-[11px] font-bold text-amber-800 uppercase">Monthly Tuition</div>
-                            <div id="stMonthlyFee" class="text-2xl font-black text-amber-900 mt-0.5">₹0</div>
-                        </div>
-                    </div>
-
-                    <!-- Homework & Classwork -->
-                    <div class="grid md:grid-cols-2 gap-4">
-                        <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
-                            <h5 class="font-extrabold text-sm text-slate-900">📋 Class Homework</h5>
-                            <div id="stHomeworkList" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
-                        </div>
-                        <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
-                            <h5 class="font-extrabold text-sm text-slate-900">📊 Daily Classwork & Study Material</h5>
-                            <div id="stClassworkList" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
-                        </div>
-                    </div>
-
-                    <!-- Fee Receipts & Online Leave Request -->
-                    <div class="grid md:grid-cols-2 gap-4">
-                        <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
-                            <h5 class="font-extrabold text-sm text-slate-900">💰 Fee Payment History</h5>
-                            <div id="stFeeList" class="space-y-2 max-h-56 overflow-y-auto text-xs"></div>
-                        </div>
-
-                        <div class="border border-slate-200 rounded-2xl p-4 space-y-3 bg-slate-50">
-                            <h5 class="font-extrabold text-sm text-slate-900">✉️ Apply for Student Leave</h5>
-                            <form onsubmit="submitStudentLeave(event)" class="space-y-2.5 text-xs">
-                                <div class="grid grid-cols-2 gap-2">
-                                    <input type="text" id="leaveStart" required placeholder="From (DD/MM/YYYY)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
-                                    <input type="text" id="leaveEnd" required placeholder="To (DD/MM/YYYY)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
-                                </div>
-                                <input type="text" id="leaveReason" required placeholder="Reason for leave..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
-                                <button type="submit" class="w-full py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold">
-                                    Submit Leave Application
-                                </button>
-                                <div id="leaveStatusMsg" class="hidden text-emerald-700 font-bold"></div>
-                            </form>
-                            <div id="stLeaveHistory" class="space-y-1.5 pt-2 text-[11px]"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- FIREBASE REST, REALTIME SYNC & ADMIN CMS SCRIPT -->
     <script>
         const RTDB_BASE = "https://asnapp-704d3-default-rtdb.asia-southeast1.firebasedatabase.app";
         const SCHOOL_CODE = "ASN001";
         let schoolDataCache = {};
         let currentLang = "en";
-        let loggedInStudent = null;
         let isWebsiteAdminLoggedIn = false;
         let selectedGalleryCategory = "ALL";
         let pendingGalleryBase64 = "";
+        let renderedGalleryItems = [];
 
         const i18nDict = {
             bn: {
@@ -919,13 +799,11 @@
                 nav_faculty: "শিক্ষকমণ্ডলী",
                 nav_gallery: "গ্যালারি",
                 nav_contact: "যোগাযোগ",
-                btn_portal: "স্টুডেন্ট পোর্টাল",
                 btn_apply: "ভর্তি ফর্ম",
                 hero_badge: "ভর্তি চলছে • শিক্ষাবর্ষ ২০২৬ - ২০২৭",
                 hero_title: "আদর্শ শিক্ষা ও নৈতিক মূল্যবোধের নির্ভরযোগ্য প্রতিষ্ঠান",
                 hero_desc: "রাণীরহাট, মেখলিগঞ্জ, কোচবিহারে অবস্থিত আদর্শ শিশু নিকেতনে আপনার সন্তানকে স্বাগতম। অভিজ্ঞ শিক্ষকমণ্ডলী এবং ১০০% ডিজিটাল স্মার্ট ক্যাম্পাসের মাধ্যমে আমরা গড়ে তুলি উজ্জ্বল ভবিষ্যৎ।",
                 hero_cta_admission: "অনলাইন ভর্তি অনুসন্ধান",
-                hero_cta_portal: "অভিভাবক ও ছাত্র লগইন",
                 stat_students: "শিক্ষার্থী",
                 stat_classes: "শ্রেণী",
                 stat_teachers: "শিক্ষক-শিক্ষিকা",
@@ -937,6 +815,37 @@
                 form_side_title: "আদর্শ শিশু নিকেতনে ভর্তির জন্য আবেদন করুন"
             }
         };
+
+        // Safely extract non-null objects from Firebase RTDB objects or sparse numeric arrays
+        function cleanEntries(collection) {
+            if (!collection || typeof collection !== "object") return [];
+            return Object.entries(collection)
+                .filter(([_, val]) => val !== null && val !== undefined && typeof val === "object")
+                .map(([key, val]) => ({ _key: key, ...val }));
+        }
+
+        function sortNewestFirst(items) {
+            return items.sort((a, b) => {
+                const numA = Number(String(a.id || a._key || 0).replace(/\D/g, "")) || 0;
+                const numB = Number(String(b.id || b._key || 0).replace(/\D/g, "")) || 0;
+                return numB - numA;
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function normalizeBase64Src(raw) {
+            if (!raw) return "";
+            const s = String(raw).trim();
+            return s.startsWith("data:") ? s : `data:image/jpeg;base64,${s}`;
+        }
 
         function toggleLanguage() {
             currentLang = currentLang === "en" ? "bn" : "en";
@@ -958,11 +867,13 @@
             return `${day}/${month}/${d.getFullYear()}`;
         }
 
-        function showAdminToast(msg) {
+        function showAdminToast(msg, isError = false) {
             const toast = document.getElementById("adminToast");
+            toast.className = isError
+                ? "p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold block"
+                : "p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold block";
             toast.textContent = msg;
-            toast.classList.remove("hidden");
-            setTimeout(() => toast.classList.add("hidden"), 4000);
+            setTimeout(() => toast.classList.add("hidden"), 4500);
         }
 
         // Compress Image in Browser before saving to Firebase
@@ -1067,7 +978,7 @@
             loginBtn.textContent = "Verifying Credentials...";
 
             try {
-                const res = await fetch(`${RTDB_BASE}/schools/${code}/info.json`);
+                const res = await fetch(`${RTDB_BASE}/schools/${code}/info.json?t=${Date.now()}`, { cache: "no-store" });
                 const info = await res.json();
                 const validPass = (info && info.password) ? String(info.password) : (code === "ASN001" ? "India360@" : null);
 
@@ -1120,25 +1031,38 @@
             };
 
             try {
-                await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/announcements/${id}.json`, {
+                const res = await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/announcements/${id}.json`, {
                     method: "PUT",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
                 });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                // Optimistically update local cache so notice renders immediately
+                if (!schoolDataCache.announcements || Array.isArray(schoolDataCache.announcements)) {
+                    const obj = {};
+                    cleanEntries(schoolDataCache.announcements).forEach(item => { obj[item._key] = item; });
+                    schoolDataCache.announcements = obj;
+                }
+                schoolDataCache.announcements[String(id)] = payload;
+                renderPublicNotices();
+                renderAdminCmsLists();
+
                 document.getElementById("cmsNoticeTitle").value = "";
                 document.getElementById("cmsNoticeMsg").value = "";
-                await loadSchoolPortalData();
-                renderAdminCmsLists();
                 showAdminToast("✓ Notice published live to Website & App!");
+                await loadSchoolPortalData();
+            } catch (err) {
+                showAdminToast(`Failed to publish notice (${err.message}). Check internet connection.`, true);
             } finally {
                 btn.disabled = false;
                 btn.textContent = "🚀 Publish Notice Live";
             }
         }
 
-        async function deleteWebNotice(id) {
+        async function deleteWebNotice(key) {
             if (!isWebsiteAdminLoggedIn || !confirm("Delete this announcement?")) return;
-            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/announcements/${id}.json`, { method: "DELETE" });
+            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/announcements/${key}.json`, { method: "DELETE" });
             await loadSchoolPortalData();
             renderAdminCmsLists();
             showAdminToast("✓ Notice deleted.");
@@ -1148,14 +1072,18 @@
         async function previewSelectedGalleryPhoto(event) {
             const file = event.target.files[0];
             if (!file) return;
-            pendingGalleryBase64 = await compressImageFile(file, 960, 0.78, false);
+            pendingGalleryBase64 = await compressImageFile(file, 880, 0.76, false);
             document.getElementById("cmsPhotoPreviewImg").src = `data:image/jpeg;base64,${pendingGalleryBase64}`;
             document.getElementById("cmsPhotoPreviewWrap").classList.remove("hidden");
         }
 
         async function publishGalleryPhoto(event) {
             event.preventDefault();
-            if (!isWebsiteAdminLoggedIn || !pendingGalleryBase64) return;
+            if (!isWebsiteAdminLoggedIn) return;
+            if (!pendingGalleryBase64) {
+                showAdminToast("Please choose an image file first.", true);
+                return;
+            }
             const btn = document.getElementById("cmsPhotoSubmitBtn");
             const category = document.getElementById("cmsPhotoCategory").value;
             const caption = document.getElementById("cmsPhotoCaption").value.trim();
@@ -1164,6 +1092,7 @@
             btn.textContent = "Uploading Photo...";
 
             const id = Date.now();
+            const key = `photo_${id}`;
             const payload = {
                 id: String(id),
                 category,
@@ -1173,27 +1102,41 @@
             };
 
             try {
-                await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/website_gallery/${id}.json`, {
+                const res = await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/website_gallery/${key}.json`, {
                     method: "PUT",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
                 });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                // Immediately render on public webpage & admin list
+                if (!schoolDataCache.website_gallery || Array.isArray(schoolDataCache.website_gallery)) {
+                    const obj = {};
+                    cleanEntries(schoolDataCache.website_gallery).forEach(item => { obj[item._key] = item; });
+                    schoolDataCache.website_gallery = obj;
+                }
+                schoolDataCache.website_gallery[key] = payload;
+                selectedGalleryCategory = "ALL";
+                renderPublicGallery();
+                renderAdminCmsLists();
+
                 pendingGalleryBase64 = "";
                 document.getElementById("cmsPhotoFile").value = "";
                 document.getElementById("cmsPhotoCaption").value = "";
                 document.getElementById("cmsPhotoPreviewWrap").classList.add("hidden");
-                await loadSchoolPortalData();
-                renderAdminCmsLists();
                 showAdminToast("✓ Photo published to Website Gallery!");
+                await loadSchoolPortalData();
+            } catch (err) {
+                showAdminToast(`Photo upload failed (${err.message}). Try a smaller photo.`, true);
             } finally {
                 btn.disabled = false;
                 btn.textContent = "📤 Upload & Publish Photo";
             }
         }
 
-        async function deleteGalleryPhoto(id) {
+        async function deleteGalleryPhoto(key) {
             if (!isWebsiteAdminLoggedIn || !confirm("Remove this photo from gallery?")) return;
-            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/website_gallery/${id}.json`, { method: "DELETE" });
+            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/website_gallery/${key}.json`, { method: "DELETE" });
             await loadSchoolPortalData();
             renderAdminCmsLists();
             showAdminToast("✓ Photo removed from gallery.");
@@ -1258,6 +1201,8 @@
 
                 await loadSchoolPortalData();
                 showAdminToast("✓ School Website & Principal Settings Updated!");
+            } catch (err) {
+                showAdminToast(`Error saving settings (${err.message}).`, true);
             } finally {
                 btn.disabled = false;
                 btn.textContent = "💾 Save & Publish All Website Changes";
@@ -1265,9 +1210,9 @@
         }
 
         // CMS Action 4: Enquiries & Leaves Actions
-        async function updateEnquiryStatus(id, status) {
+        async function updateEnquiryStatus(key, status) {
             if (!isWebsiteAdminLoggedIn) return;
-            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/enquiries/${id}/status.json`, {
+            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/enquiries/${key}/status.json`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(status)
@@ -1277,16 +1222,16 @@
             showAdminToast(`✓ Enquiry marked as ${status}`);
         }
 
-        async function deleteEnquiryRecord(id) {
+        async function deleteEnquiryRecord(key) {
             if (!isWebsiteAdminLoggedIn || !confirm("Delete this enquiry?")) return;
-            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/enquiries/${id}.json`, { method: "DELETE" });
+            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/enquiries/${key}.json`, { method: "DELETE" });
             await loadSchoolPortalData();
             renderAdminCmsLists();
         }
 
-        async function updateLeaveStatus(id, status) {
+        async function updateLeaveStatus(key, status) {
             if (!isWebsiteAdminLoggedIn) return;
-            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/leave_requests/${id}/status.json`, {
+            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/leave_requests/${key}/status.json`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(status)
@@ -1297,88 +1242,78 @@
         }
 
         function renderAdminCmsLists() {
-            // Notices list
-            const notices = Object.entries(schoolDataCache.announcements || {})
-                .map(([k, v]) => ({ key: k, ...v }))
-                .sort((a, b) => Number(b.id || b.key || 0) - Number(a.id || a.key || 0));
+            const notices = sortNewestFirst(cleanEntries(schoolDataCache.announcements));
             document.getElementById("cmsNoticeCount").textContent = notices.length;
             document.getElementById("cmsNoticesList").innerHTML = notices.length === 0
                 ? `<p class="text-xs text-slate-400">No announcements published yet.</p>`
                 : notices.map(n => `
                     <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-3">
                         <div>
-                            <div class="text-xs font-extrabold text-slate-900">${n.title} <span class="text-[10px] text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded ml-1">${n.priority || 'NORMAL'}</span></div>
-                            <p class="text-xs text-slate-600 mt-0.5">${n.message}</p>
-                            <span class="text-[10px] text-slate-400">📅 ${n.date || ''}</span>
+                            <div class="text-xs font-extrabold text-slate-900">${escapeHtml(n.title)} <span class="text-[10px] text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded ml-1">${escapeHtml(n.priority || 'NORMAL')}</span></div>
+                            <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(n.message)}</p>
+                            <span class="text-[10px] text-slate-400">📅 ${escapeHtml(n.date || '')}</span>
                         </div>
-                        <button onclick="deleteWebNotice('${n.key}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold shrink-0">🗑 Delete</button>
+                        <button onclick="deleteWebNotice('${escapeHtml(n._key)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold shrink-0">🗑 Delete</button>
                     </div>
                 `).join("");
 
-            // Gallery list
-            const photos = Object.entries(schoolDataCache.website_gallery || {})
-                .map(([k, v]) => ({ key: k, ...v }))
-                .sort((a, b) => Number(b.id || b.key || 0) - Number(a.id || a.key || 0));
+            const photos = sortNewestFirst(cleanEntries(schoolDataCache.website_gallery));
             document.getElementById("cmsGalleryCount").textContent = photos.length;
             document.getElementById("cmsGalleryList").innerHTML = photos.length === 0
                 ? `<p class="text-xs text-slate-400 col-span-full">No photos uploaded yet.</p>`
                 : photos.map(p => `
                     <div class="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
-                        <img src="data:image/jpeg;base64,${p.photoBase64}" class="w-full h-24 object-cover" />
+                        <img src="${normalizeBase64Src(p.photoBase64)}" class="w-full h-24 object-cover" />
                         <div class="p-2 flex-1 flex flex-col justify-between gap-1">
-                            <div class="text-[11px] font-bold text-slate-800 line-clamp-2">${p.caption || ''}</div>
-                            <button onclick="deleteGalleryPhoto('${p.key}')" class="w-full py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[10px] font-bold">🗑 Remove</button>
+                            <div class="text-[11px] font-bold text-slate-800 line-clamp-2">${escapeHtml(p.caption || '')}</div>
+                            <button onclick="deleteGalleryPhoto('${escapeHtml(p._key)}')" class="w-full py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[10px] font-bold">🗑 Remove</button>
                         </div>
                     </div>
                 `).join("");
 
-            // Enquiries list
-            const enquiries = Object.entries(schoolDataCache.enquiries || {})
-                .map(([k, v]) => ({ key: k, ...v }))
-                .sort((a, b) => Number(b.id || b.key || 0) - Number(a.id || a.key || 0));
+            const enquiries = sortNewestFirst(cleanEntries(schoolDataCache.enquiries));
             document.getElementById("cmsEnquiryCount").textContent = enquiries.length;
             document.getElementById("cmsEnquiriesList").innerHTML = enquiries.length === 0
                 ? `<p class="text-xs text-slate-400">No admission enquiries yet.</p>`
                 : enquiries.map(e => `
                     <div class="p-3 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
-                            <div class="font-extrabold text-slate-900">${e.studentName} (${e.gradeClass}) <span class="px-1.5 py-0.5 rounded text-[10px] bg-blue-100 text-blue-800 ml-1">${e.status || 'NEW'}</span></div>
-                            <div class="text-slate-600">Parent: ${e.parentName} • 📞 ${e.phone} • 📅 ${e.date || ''}</div>
-                            <div class="text-slate-400 text-[11px]">${e.notes || ''}</div>
+                            <div class="font-extrabold text-slate-900">${escapeHtml(e.studentName)} (${escapeHtml(e.gradeClass)}) <span class="px-1.5 py-0.5 rounded text-[10px] bg-blue-100 text-blue-800 ml-1">${escapeHtml(e.status || 'NEW')}</span></div>
+                            <div class="text-slate-600">Parent: ${escapeHtml(e.parentName)} • 📞 ${escapeHtml(e.phone)} • 📅 ${escapeHtml(e.date || '')}</div>
+                            <div class="text-slate-400 text-[11px]">${escapeHtml(e.notes || '')}</div>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <a href="https://wa.me/91${String(e.phone || '').replace(/\D/g,'')}" target="_blank" class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 font-bold">WhatsApp</a>
-                            <button onclick="updateEnquiryStatus('${e.key}', 'CONTACTED')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 font-bold">Contacted</button>
-                            <button onclick="deleteEnquiryRecord('${e.key}')" class="px-2 py-1 rounded bg-red-50 text-red-600 font-bold">🗑</button>
+                            <button onclick="updateEnquiryStatus('${escapeHtml(e._key)}', 'CONTACTED')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 font-bold">Contacted</button>
+                            <button onclick="deleteEnquiryRecord('${escapeHtml(e._key)}')" class="px-2 py-1 rounded bg-red-50 text-red-600 font-bold">🗑</button>
                         </div>
                     </div>
                 `).join("");
 
-            // Leaves list
-            const leaves = Object.entries(schoolDataCache.leave_requests || {})
-                .map(([k, v]) => ({ key: k, ...v }))
-                .sort((a, b) => Number(b.id || b.key || 0) - Number(a.id || a.key || 0));
+            const leaves = sortNewestFirst(cleanEntries(schoolDataCache.leave_requests));
             document.getElementById("cmsLeaveCount").textContent = leaves.length;
             document.getElementById("cmsLeavesList").innerHTML = leaves.length === 0
                 ? `<p class="text-xs text-slate-400">No leave requests found.</p>`
                 : leaves.map(l => `
                     <div class="p-3 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
-                            <div class="font-extrabold text-slate-900">${l.applicantName} <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100">${l.status}</span></div>
-                            <div class="text-slate-600">${l.startDate} to ${l.endDate} — ${l.reason}</div>
+                            <div class="font-extrabold text-slate-900">${escapeHtml(l.applicantName)} <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100">${escapeHtml(l.status)}</span></div>
+                            <div class="text-slate-600">${escapeHtml(l.startDate)} to ${escapeHtml(l.endDate)} — ${escapeHtml(l.reason)}</div>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <button onclick="updateLeaveStatus('${l.key}', 'APPROVED')" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">Approve</button>
-                            <button onclick="updateLeaveStatus('${l.key}', 'REJECTED')" class="px-2.5 py-1 rounded bg-rose-600 text-white font-bold">Reject</button>
+                            <button onclick="updateLeaveStatus('${escapeHtml(l._key)}', 'APPROVED')" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">Approve</button>
+                            <button onclick="updateLeaveStatus('${escapeHtml(l._key)}', 'REJECTED')" class="px-2.5 py-1 rounded bg-rose-600 text-white font-bold">Reject</button>
                         </div>
                     </div>
                 `).join("");
         }
 
-        function openPhotoLightbox(photoBase64, caption, category) {
-            document.getElementById("lightboxImg").src = `data:image/jpeg;base64,${photoBase64}`;
-            document.getElementById("lightboxCaption").textContent = caption || "Adarsha Sishu Niketan";
-            document.getElementById("lightboxCategory").textContent = category || "Campus Life";
+        function openPhotoLightboxByIndex(idx) {
+            const p = renderedGalleryItems[idx];
+            if (!p) return;
+            document.getElementById("lightboxImg").src = normalizeBase64Src(p.photoBase64);
+            document.getElementById("lightboxCaption").textContent = p.caption || "Adarsha Sishu Niketan";
+            document.getElementById("lightboxCategory").textContent = p.category || "Campus Life";
             document.getElementById("photoLightbox").classList.remove("hidden");
         }
 
@@ -1386,9 +1321,52 @@
             document.getElementById("photoLightbox").classList.add("hidden");
         }
 
+        function renderPublicNotices() {
+            const announcementsList = sortNewestFirst(cleanEntries(schoolDataCache.announcements));
+            const cfg = schoolDataCache.website_config || {};
+            const info = schoolDataCache.info || {};
+            const pName = cfg.principalName || "Tapas Mondal";
+            const phone = (cfg.phone || info.phone || "9932655607").replace(/\D/g, "") || "9932655607";
+
+            if (announcementsList.length > 0) {
+                document.getElementById("topTickerText").textContent = announcementsList
+                    .map(a => `🔔 [${a.date || "Notice"}] ${a.title || "Notice"}: ${a.message || ""}`)
+                    .join("   •   ");
+
+                document.getElementById("noticesContainer").innerHTML = announcementsList.slice(0, 9).map(a => `
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${a.priority === 'HIGH' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}">${escapeHtml(a.priority || 'NOTICE')}</span>
+                            <span class="text-xs text-slate-400 font-semibold">📅 ${escapeHtml(a.date || '')}</span>
+                        </div>
+                        <h4 class="font-extrabold text-slate-900 text-base">${escapeHtml(a.title || 'School Announcement')}</h4>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(a.message || '')}</p>
+                    </div>
+                `).join("");
+            } else {
+                document.getElementById("noticesContainer").innerHTML = `
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800">ADMISSION OPEN</span>
+                        <h4 class="font-extrabold text-slate-900 text-base">Admissions Open for 2026 - 2027 Session</h4>
+                        <p class="text-xs sm:text-sm text-slate-600">Application forms for Nursery to Upper Primary classes are now available at the school office at Ranirhat, Mekhliganj and online.</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-blue-100 text-blue-800">DIGITAL CAMPUS</span>
+                        <h4 class="font-extrabold text-slate-900 text-base">Smart Digital Campus Active</h4>
+                        <p class="text-xs sm:text-sm text-slate-600">Digital attendance, computer-generated fee receipts, and structured progress reporting for every student.</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-800">HELPLINE</span>
+                        <h4 class="font-extrabold text-slate-900 text-base">Office Hours & Direct Enquiry</h4>
+                        <p class="text-xs sm:text-sm text-slate-600">Visit our Ranirhat campus during school hours or call Principal ${escapeHtml(pName)} at +91 ${escapeHtml(phone)}.</p>
+                    </div>
+                `;
+            }
+        }
+
         function renderPublicGallery() {
-            const allPhotos = Object.values(schoolDataCache.website_gallery || {})
-                .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+            const allPhotos = sortNewestFirst(cleanEntries(schoolDataCache.website_gallery))
+                .filter(p => p.photoBase64 && String(p.photoBase64).length > 20);
 
             const categories = ["ALL", "Cultural & Puja", "Sports & Events", "National Days", "Campus & Class"];
             document.getElementById("galleryCategoryFilters").innerHTML = categories.map(cat => {
@@ -1400,20 +1378,21 @@
                 ? allPhotos
                 : allPhotos.filter(p => p.category === selectedGalleryCategory);
 
+            renderedGalleryItems = filtered;
             const grid = document.getElementById("publishedPhotosGrid");
             const fallback = document.getElementById("defaultGalleryCards");
 
             if (filtered.length > 0) {
-                grid.innerHTML = filtered.map(p => `
-                    <div onclick="openPhotoLightbox('${p.photoBase64}', '${String(p.caption || '').replace(/'/g, "\\'")}', '${String(p.category || '').replace(/'/g, "\\'")}')"
+                grid.innerHTML = filtered.map((p, idx) => `
+                    <div onclick="openPhotoLightboxByIndex(${idx})"
                          class="group bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition cursor-pointer flex flex-col">
                         <div class="h-48 overflow-hidden bg-slate-100 relative">
-                            <img src="data:image/jpeg;base64,${p.photoBase64}" alt="${p.caption || 'School Photo'}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-                            <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/75 text-white text-[10px] font-bold backdrop-blur-sm">${p.category || 'Campus'}</span>
+                            <img src="${normalizeBase64Src(p.photoBase64)}" alt="${escapeHtml(p.caption || 'School Photo')}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                            <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/75 text-white text-[10px] font-bold backdrop-blur-sm">${escapeHtml(p.category || 'Campus')}</span>
                         </div>
                         <div class="p-3.5">
-                            <h4 class="font-bold text-slate-900 text-sm line-clamp-1">${p.caption || 'School Event'}</h4>
-                            <p class="text-[11px] text-slate-400 mt-0.5">📅 ${p.date || ''}</p>
+                            <h4 class="font-bold text-slate-900 text-sm line-clamp-1">${escapeHtml(p.caption || 'School Event')}</h4>
+                            <p class="text-[11px] text-slate-400 mt-0.5">📅 ${escapeHtml(p.date || '')}</p>
                         </div>
                     </div>
                 `).join("");
@@ -1426,7 +1405,7 @@
 
         async function loadSchoolPortalData() {
             try {
-                const res = await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}.json`);
+                const res = await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}.json?t=${Date.now()}`, { cache: "no-store" });
                 const data = (await res.json()) || {};
                 schoolDataCache = data;
 
@@ -1438,14 +1417,14 @@
                 const sName = cfg.schoolName || info.schoolName || "Adarsha Sishu Niketan";
                 const pName = cfg.principalName || "Tapas Mondal";
                 const pQual = cfg.principalQual || "M.A., B.Ed.";
-                const pMsg = cfg.principalMsg || `"At Adarsha Sishu Niketan, our mission is to nurture every child with strong academic fundamentals, moral discipline, and modern digital literacy. Through our real-time parent-school portal, we ensure complete transparency in attendance, daily lessons, and student progress."`;
+                const pMsg = cfg.principalMsg || `"At Adarsha Sishu Niketan, our mission is to nurture every child with strong academic fundamentals, moral discipline, and modern digital literacy. We ensure complete transparency in attendance, daily lessons, and student progress."`;
                 const addr = cfg.address || info.address || "Ranirhat, Mekhliganj, Cooch Behar - 735301";
                 const phone = (cfg.phone || info.phone || "9932655607").replace(/\D/g, "") || "9932655607";
                 const sessionYear = profile.activeSession || "2026";
 
                 document.getElementById("navSchoolName").textContent = sName.toUpperCase();
                 document.getElementById("cardSchoolName").textContent = sName;
-                if (cfg.heroBadge) document.getElementById("heroBadgeText").innerHTML = `<span>✨</span> <span>${cfg.heroBadge}</span>`;
+                if (cfg.heroBadge) document.getElementById("heroBadgeText").innerHTML = `<span>✨</span> <span>${escapeHtml(cfg.heroBadge)}</span>`;
                 if (cfg.heroTitle) document.getElementById("heroTitleDisplay").textContent = cfg.heroTitle;
                 if (cfg.heroDesc) document.getElementById("heroDescDisplay").textContent = cfg.heroDesc;
 
@@ -1489,16 +1468,14 @@
                 document.getElementById("cfgPhone").value = phone;
 
                 // School Logo
-                if (info.photoBase64 && info.photoBase64.length > 20) {
-                    const src = info.photoBase64.startsWith("data:") ? info.photoBase64 : `data:image/jpeg;base64,${info.photoBase64}`;
-                    document.getElementById("navLogoContainer").innerHTML = `<img src="${src}" alt="School Logo" class="w-full h-full object-cover" />`;
+                if (info.photoBase64 && String(info.photoBase64).length > 20) {
+                    document.getElementById("navLogoContainer").innerHTML = `<img src="${normalizeBase64Src(info.photoBase64)}" alt="School Logo" class="w-full h-full object-cover" />`;
                 }
 
-                // Counts
-                const studentsList = Object.values(data.students || {});
-                const batchesList = Object.values(data.batches || {});
-                const staffList = Object.values(data.staff || {});
-                const announcementsList = Object.values(data.announcements || {}).sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+                // Safely extract lists (filtering out any Firebase null slots)
+                const studentsList = cleanEntries(data.students);
+                const batchesList = cleanEntries(data.batches);
+                const staffList = cleanEntries(data.staff);
 
                 document.getElementById("statStudents").textContent = studentsList.length || "50+";
                 document.getElementById("statClasses").textContent = batchesList.length || "8";
@@ -1508,7 +1485,7 @@
                 const rawSubjects = info.masterSubjects || profile.masterSubjects || "Bengali, English, Mathematics, Science, Geography, History, Computer, Drawing, General Knowledge, Physical Education";
                 const subjectsArr = rawSubjects.split(",").map(s => s.trim()).filter(Boolean);
                 document.getElementById("subjectsContainer").innerHTML = subjectsArr.map(sub =>
-                    `<span class="px-3.5 py-1.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-800 text-xs font-bold">📘 ${sub}</span>`
+                    `<span class="px-3.5 py-1.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-800 text-xs font-bold">📘 ${escapeHtml(sub)}</span>`
                 ).join("");
 
                 // Classes Grid
@@ -1527,54 +1504,24 @@
                     <div class="bg-slate-50 hover:bg-brand-50/60 transition rounded-2xl p-5 border border-slate-200 flex flex-col justify-between space-y-3">
                         <div>
                             <div class="flex items-center justify-between">
-                                <h4 class="font-extrabold text-lg text-slate-900">${b.batchName}</h4>
-                                <span class="px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700 text-[11px] font-bold">Sec: ${b.sections || "A"}</span>
+                                <h4 class="font-extrabold text-lg text-slate-900">${escapeHtml(b.batchName)}</h4>
+                                <span class="px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700 text-[11px] font-bold">Sec: ${escapeHtml(b.sections || "A")}</span>
                             </div>
-                            <p class="text-xs text-slate-600 mt-2 line-clamp-3">${b.subjects || rawSubjects}</p>
+                            <p class="text-xs text-slate-600 mt-2 line-clamp-3">${escapeHtml(b.subjects || rawSubjects)}</p>
                         </div>
-                        <a href="#admission" onclick="document.getElementById('enqClass').value='${b.batchName}'" class="text-xs font-extrabold text-brand-600 hover:underline pt-2 border-t border-slate-200/80">
-                            Apply for ${b.batchName} ➔
+                        <a href="#admission" onclick="document.getElementById('enqClass').value='${escapeHtml(b.batchName)}'" class="text-xs font-extrabold text-brand-600 hover:underline pt-2 border-t border-slate-200/80">
+                            Apply for ${escapeHtml(b.batchName)} ➔
                         </a>
                     </div>
                 `).join("");
 
                 if (batchesList.length > 0) {
                     const selectEl = document.getElementById("enqClass");
-                    selectEl.innerHTML = `<option value="">Select Target Class</option>` + batchesList.map(b => `<option value="${b.batchName}">${b.batchName}</option>`).join("");
+                    selectEl.innerHTML = `<option value="">Select Target Class</option>` + batchesList.map(b => `<option value="${escapeHtml(b.batchName)}">${escapeHtml(b.batchName)}</option>`).join("");
                 }
 
-                // Announcements & Ticker
-                if (announcementsList.length > 0) {
-                    document.getElementById("topTickerText").textContent = announcementsList.map(a => `🔔 [${a.date || "Notice"}] ${a.title}: ${a.message}`).join("   •   ");
-                    document.getElementById("noticesContainer").innerHTML = announcementsList.slice(0, 6).map(a => `
-                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
-                            <div class="flex items-center justify-between">
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${a.priority === 'HIGH' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}">${a.priority || 'NOTICE'}</span>
-                                <span class="text-xs text-slate-400 font-semibold">📅 ${a.date || ''}</span>
-                            </div>
-                            <h4 class="font-extrabold text-slate-900 text-base">${a.title || 'School Announcement'}</h4>
-                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${a.message || ''}</p>
-                        </div>
-                    `).join("");
-                } else {
-                    document.getElementById("noticesContainer").innerHTML = `
-                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800">ADMISSION OPEN</span>
-                            <h4 class="font-extrabold text-slate-900 text-base">Admissions Open for 2026 - 2027 Session</h4>
-                            <p class="text-xs sm:text-sm text-slate-600">Application forms for Nursery to Upper Primary classes are now available at the school office at Ranirhat, Mekhliganj and online.</p>
-                        </div>
-                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-blue-100 text-blue-800">DIGITAL CAMPUS</span>
-                            <h4 class="font-extrabold text-slate-900 text-base">Parent & Student Digital Portal Active</h4>
-                            <p class="text-xs sm:text-sm text-slate-600">Parents can check daily attendance, fee receipts, and homework online using their registered mobile number.</p>
-                        </div>
-                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-800">HELPLINE</span>
-                            <h4 class="font-extrabold text-slate-900 text-base">Office Hours & Direct Enquiry</h4>
-                            <p class="text-xs sm:text-sm text-slate-600">Visit our Ranirhat campus during school hours or call Principal ${pName} at +91 ${phone}.</p>
-                        </div>
-                    `;
-                }
+                // Render Notices & Ticker
+                renderPublicNotices();
 
                 // Faculty Showcase
                 const principalCard = `
@@ -1582,30 +1529,30 @@
                         <div class="w-14 h-14 rounded-2xl bg-amber-500 text-slate-950 font-black text-xl flex items-center justify-center shrink-0">${initials}</div>
                         <div>
                             <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Principal</span>
-                            <h4 class="font-extrabold text-white text-base mt-1">${pName}</h4>
-                            <p class="text-xs text-slate-300">${pQual} • Head of Institution</p>
+                            <h4 class="font-extrabold text-white text-base mt-1">${escapeHtml(pName)}</h4>
+                            <p class="text-xs text-slate-300">${escapeHtml(pQual)} • Head of Institution</p>
                         </div>
                     </div>
                 `;
                 const staffCards = staffList.map(st => {
-                    const hasPhoto = st.photoBase64 && st.photoBase64.length > 20;
+                    const hasPhoto = st.photoBase64 && String(st.photoBase64).length > 20;
                     const imgHtml = hasPhoto
-                        ? `<img src="${st.photoBase64.startsWith('data:') ? st.photoBase64 : 'data:image/jpeg;base64,' + st.photoBase64}" class="w-14 h-14 rounded-2xl object-cover shrink-0" />`
+                        ? `<img src="${normalizeBase64Src(st.photoBase64)}" class="w-14 h-14 rounded-2xl object-cover shrink-0" />`
                         : `<div class="w-14 h-14 rounded-2xl bg-brand-600 text-white font-bold text-lg flex items-center justify-center shrink-0">👩‍🏫</div>`;
                     return `
                         <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-5 flex items-center gap-4">
                             ${imgHtml}
                             <div>
-                                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-500/20 text-brand-300">${st.role || 'Teacher'}</span>
-                                <h4 class="font-extrabold text-white text-base mt-1">${st.name}</h4>
-                                <p class="text-xs text-slate-400">${st.qualification || 'Faculty Member'}</p>
+                                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-500/20 text-brand-300">${escapeHtml(st.role || 'Teacher')}</span>
+                                <h4 class="font-extrabold text-white text-base mt-1">${escapeHtml(st.name)}</h4>
+                                <p class="text-xs text-slate-400">${escapeHtml(st.qualification || 'Faculty Member')}</p>
                             </div>
                         </div>
                     `;
                 }).join("");
                 document.getElementById("facultyGrid").innerHTML = principalCard + staffCards;
 
-                // Render Photo Gallery
+                // Render Photo Gallery & Admin lists
                 renderPublicGallery();
                 if (isWebsiteAdminLoggedIn) renderAdminCmsLists();
 
@@ -1642,13 +1589,15 @@
             };
 
             try {
-                await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/enquiries/${id}.json`, {
+                const res = await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/enquiries/${id}.json`, {
                     method: "PUT",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
                 });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
                 statusBox.className = "p-4 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 block";
-                statusBox.innerHTML = `✓ Thank you! Admission enquiry for <strong>${studentName} (${gradeClass})</strong> has been registered in our school system. Principal Tapas Mondal's office will contact you shortly. <a href="https://wa.me/919932655607?text=${encodeURIComponent('Namaskar, I submitted an online admission enquiry for ' + studentName + ' (' + gradeClass + '). Parent: ' + parentName + ', Phone: ' + phone)}" target="_blank" class="underline text-brand-700 ml-1">Send instant WhatsApp alert ➔</a>`;
+                statusBox.innerHTML = `✓ Thank you! Admission enquiry for <strong>${escapeHtml(studentName)} (${escapeHtml(gradeClass)})</strong> has been registered in our school system. Principal Tapas Mondal's office will contact you shortly. <a href="https://wa.me/919932655607?text=${encodeURIComponent('Namaskar, I submitted an online admission enquiry for ' + studentName + ' (' + gradeClass + '). Parent: ' + parentName + ', Phone: ' + phone)}" target="_blank" class="underline text-brand-700 ml-1">Send instant WhatsApp alert ➔</a>`;
                 document.getElementById("enquiryForm").reset();
             } catch (err) {
                 statusBox.className = "p-4 rounded-xl text-xs sm:text-sm font-bold bg-red-50 text-red-700 block";
@@ -1657,153 +1606,6 @@
                 btn.disabled = false;
                 btn.textContent = "🚀 Submit Admission Enquiry";
             }
-        }
-
-        // Student & Parent Portal Functions
-        function openPortalModal() {
-            document.getElementById("portalModal").classList.remove("hidden");
-        }
-        function closePortalModal() {
-            document.getElementById("portalModal").classList.add("hidden");
-        }
-        function logoutStudentPortal() {
-            loggedInStudent = null;
-            document.getElementById("portalDashboardView").classList.add("hidden");
-            document.getElementById("portalLoginView").classList.remove("hidden");
-        }
-
-        async function loginStudentPortal() {
-            const phone = document.getElementById("portalPhoneInput").value.trim();
-            const errEl = document.getElementById("portalLoginError");
-            errEl.classList.add("hidden");
-
-            if (!phone) {
-                errEl.textContent = "Please enter your registered 10-digit mobile number.";
-                errEl.classList.remove("hidden");
-                return;
-            }
-
-            await loadSchoolPortalData();
-            const students = Object.values(schoolDataCache.students || {});
-            const matched = students.find(s => String(s.phone || "").trim() === phone || String(s.whatsapp || "").trim() === phone);
-
-            if (!matched) {
-                errEl.textContent = "No student found with this mobile number in ASN001. Please verify with the school office (+91 9932655607).";
-                errEl.classList.remove("hidden");
-                return;
-            }
-
-            loggedInStudent = matched;
-            renderStudentPortalDashboard(matched);
-        }
-
-        function renderStudentPortalDashboard(st) {
-            document.getElementById("portalLoginView").classList.add("hidden");
-            document.getElementById("portalDashboardView").classList.remove("hidden");
-
-            document.getElementById("stName").textContent = st.name || "Student";
-            document.getElementById("stMeta").textContent = `Class: ${st.gradeClass || 'N/A'} (${st.section || 'A'}) • Roll No: ${st.rollNo || 'N/A'}`;
-            document.getElementById("stGuardian").textContent = `Guardian: ${st.fatherName || st.guardianName || 'N/A'} • Phone: ${st.phone || ''}`;
-            document.getElementById("stMonthlyFee").textContent = `₹${parseInt(st.monthlyFee || 0)}`;
-
-            if (st.photoBase64 && st.photoBase64.length > 20) {
-                const src = st.photoBase64.startsWith("data:") ? st.photoBase64 : `data:image/jpeg;base64,${st.photoBase64}`;
-                document.getElementById("stAvatar").innerHTML = `<img src="${src}" class="w-full h-full object-cover" />`;
-            }
-
-            const attList = Object.values(schoolDataCache.attendance || {}).filter(a => String(a.studentId) === String(st.id));
-            document.getElementById("stPresentCount").textContent = attList.filter(a => a.status === "PRESENT").length;
-            document.getElementById("stAbsentCount").textContent = attList.filter(a => a.status === "ABSENT").length;
-
-            const feeMap = Object.assign({}, schoolDataCache.fees || {}, schoolDataCache.fee_records || {});
-            const stFees = Object.values(feeMap).filter(f => String(f.studentId) === String(st.id));
-            const totalPaid = stFees.reduce((acc, f) => acc + (parseFloat(f.amountPaid) || 0), 0);
-            document.getElementById("stFeePaid").textContent = `₹${Math.round(totalPaid)}`;
-
-            document.getElementById("stFeeList").innerHTML = stFees.length === 0
-                ? `<p class="text-slate-400">No fee records found.</p>`
-                : stFees.map(f => `
-                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
-                        <div>
-                            <div class="font-bold text-slate-800">₹${parseInt(f.amountPaid || 0)} • ${f.feeMonth || ''}</div>
-                            <div class="text-[11px] text-slate-500">${f.remarks || 'Tuition Fee'}</div>
-                        </div>
-                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">${f.paymentDate || ''}</span>
-                    </div>
-                `).join("");
-
-            const hwList = Object.values(schoolDataCache.homework || {}).filter(h =>
-                String(h.gradeClass || "").toLowerCase() === String(st.gradeClass || "").toLowerCase()
-            );
-            document.getElementById("stHomeworkList").innerHTML = hwList.length === 0
-                ? `<p class="text-slate-400">No homework assigned for ${st.gradeClass}.</p>`
-                : hwList.map(h => `
-                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                        <div class="flex justify-between font-bold text-slate-900">
-                            <span>${h.subject || 'Subject'}: ${h.title || ''}</span>
-                            <span class="text-rose-600">Due: ${h.dueDate || ''}</span>
-                        </div>
-                        <p class="text-slate-600">${h.description || ''}</p>
-                    </div>
-                `).join("");
-
-            const cwList = Object.values(schoolDataCache.classwork || {}).filter(c =>
-                String(c.gradeClass || "").toLowerCase() === String(st.gradeClass || "").toLowerCase()
-            );
-            document.getElementById("stClassworkList").innerHTML = cwList.length === 0
-                ? `<p class="text-slate-400">No daily classwork logged yet for ${st.gradeClass}.</p>`
-                : cwList.map(c => `
-                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                        <div class="flex justify-between font-bold text-slate-900">
-                            <span>${c.subject || ''}: ${c.topicTitle || ''}</span>
-                            <span class="text-brand-600">${c.date || ''}</span>
-                        </div>
-                        <p class="text-slate-600">${c.summary || ''}</p>
-                    </div>
-                `).join("");
-
-            const leaves = Object.values(schoolDataCache.leave_requests || {}).filter(l =>
-                String(l.applicantName || "").toLowerCase().includes(String(st.name || "").toLowerCase())
-            );
-            document.getElementById("stLeaveHistory").innerHTML = leaves.map(l =>
-                `<div class="flex justify-between bg-white px-2.5 py-1.5 rounded border border-slate-200">
-                    <span>${l.startDate} - ${l.endDate}: ${l.reason}</span>
-                    <strong class="${l.status === 'APPROVED' ? 'text-emerald-600' : l.status === 'REJECTED' ? 'text-rose-600' : 'text-amber-600'}">${l.status}</strong>
-                </div>`
-            ).join("");
-        }
-
-        async function submitStudentLeave(event) {
-            event.preventDefault();
-            if (!loggedInStudent) return;
-            const start = document.getElementById("leaveStart").value.trim();
-            const end = document.getElementById("leaveEnd").value.trim();
-            const reason = document.getElementById("leaveReason").value.trim();
-            const msgEl = document.getElementById("leaveStatusMsg");
-
-            const id = Date.now();
-            const payload = {
-                id: String(id),
-                schoolCode: SCHOOL_CODE,
-                applicantName: `${loggedInStudent.name} (${loggedInStudent.gradeClass})`,
-                applicantType: "STUDENT",
-                startDate: start,
-                endDate: end,
-                reason: reason,
-                status: "PENDING"
-            };
-
-            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/leave_requests/${id}.json`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
-
-            msgEl.textContent = "✓ Leave request sent to Admin App for verification!";
-            msgEl.classList.remove("hidden");
-            document.getElementById("leaveReason").value = "";
-            await loadSchoolPortalData();
-            renderStudentPortalDashboard(loggedInStudent);
         }
 
         // Restore saved Admin session if active
