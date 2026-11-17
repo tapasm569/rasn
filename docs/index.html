@@ -107,19 +107,30 @@
         </div>
     </header>
 
-    <!-- 3. HERO SECTION -->
-    <section class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-brand-900 to-brand-700 text-white py-16 sm:py-24">
-        <div class="absolute inset-0 opacity-15 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:20px_20px]"></div>
+    <!-- 3. HERO SECTION (SUPPORTS CUSTOM BACKGROUND IMAGE + READABILITY OVERLAY) -->
+    <section id="heroSection" class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-brand-900 to-brand-700 text-white py-16 sm:py-24">
+        <!-- Custom Uploaded Cover Photo Layer -->
+        <div id="heroBgImageLayer" class="hidden absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-500"></div>
+        <!-- Readability Tint Layer over Custom Cover Photo -->
+        <div id="heroBgOverlayLayer" class="hidden absolute inset-0" style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.78), rgba(30, 58, 138, 0.62));"></div>
+        <!-- Subtle Dot Pattern Layer -->
+        <div id="heroPatternLayer" class="absolute inset-0 opacity-15 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:20px_20px]"></div>
+
+        <!-- Quick Admin Button to Change Hero Background Image -->
+        <button onclick="openAdminModal('settings')" id="quickHeroBgBtn" class="hidden absolute top-4 right-4 z-20 px-3.5 py-2 rounded-xl bg-slate-950/75 hover:bg-slate-950 text-white border border-white/25 backdrop-blur-md text-xs font-bold shadow-lg flex items-center gap-1.5 transition">
+            <span>🖼️</span> <span>Change Hero Background</span>
+        </button>
+
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div class="grid lg:grid-cols-12 gap-10 items-center">
                 <div class="lg:col-span-7 space-y-6">
                     <div id="heroBadgeText" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-amber-300 text-xs font-bold uppercase tracking-wider">
                         <span>✨</span> <span data-i18n="hero_badge">Admissions Open • Session 2026 - 2027</span>
                     </div>
-                    <h2 id="heroTitleDisplay" class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12]" data-i18n="hero_title">
+                    <h2 id="heroTitleDisplay" class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12] drop-shadow-sm" data-i18n="hero_title">
                         Shaping Young Minds with Excellence & Values
                     </h2>
-                    <p id="heroDescDisplay" class="text-slate-200 text-base sm:text-lg max-w-2xl leading-relaxed" data-i18n="hero_desc">
+                    <p id="heroDescDisplay" class="text-slate-100 text-base sm:text-lg max-w-2xl leading-relaxed drop-shadow-sm" data-i18n="hero_desc">
                         Welcome to <strong class="text-white">Adarsha Sishu Niketan</strong>, Ranirhat, Mekhliganj, Cooch Behar. We combine strong foundational academics, caring faculty, and a 100% smart digital campus for your child's bright future.
                     </p>
                     <div class="flex flex-wrap gap-3.5 pt-2">
@@ -133,7 +144,7 @@
                             <span>🔔</span> <span data-i18n="nav_notices">Notice Board</span>
                         </a>
                     </div>
-                    <div class="pt-3 flex flex-wrap items-center gap-6 text-xs sm:text-sm text-slate-300 font-medium">
+                    <div class="pt-3 flex flex-wrap items-center gap-6 text-xs sm:text-sm text-slate-200 font-medium">
                         <div class="flex items-center gap-2">📍 <span id="heroAddressDisplay">Ranirhat, Mekhliganj, Cooch Behar - 735301</span></div>
                         <div class="flex items-center gap-2">📞 <a id="heroPhoneLink" href="tel:9932655607" class="text-amber-300 font-bold hover:underline">+91 9932655607</a></div>
                     </div>
@@ -141,7 +152,7 @@
 
                 <!-- Live Campus Stats Card -->
                 <div class="lg:col-span-5">
-                    <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+                    <div class="bg-slate-950/45 backdrop-blur-xl border border-white/20 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
                         <div class="flex items-center justify-between border-b border-white/15 pb-4">
                             <div>
                                 <span class="text-xs uppercase tracking-widest text-amber-300 font-bold">Live Digital Campus</span>
@@ -167,17 +178,17 @@
                             </div>
                         </div>
 
-                        <div class="bg-slate-950/40 rounded-2xl p-4 space-y-2 text-xs sm:text-sm border border-white/10">
+                        <div class="bg-slate-950/50 rounded-2xl p-4 space-y-2 text-xs sm:text-sm border border-white/10">
                             <div class="flex justify-between">
-                                <span class="text-slate-400">Institute Code:</span>
+                                <span class="text-slate-300">Institute Code:</span>
                                 <span class="font-bold text-amber-300">ASN001</span>
                             </div>
                             <div class="flex justify-between">
-                                <span class="text-slate-400">Principal:</span>
+                                <span class="text-slate-300">Principal:</span>
                                 <span id="cardPrincipalName" class="font-bold text-white">Tapas Mondal</span>
                             </div>
                             <div class="flex justify-between">
-                                <span class="text-slate-400">Academic Cycle:</span>
+                                <span class="text-slate-300">Academic Cycle:</span>
                                 <span id="statSession" class="font-bold text-emerald-300">Jan – Dec (2026)</span>
                             </div>
                         </div>
@@ -568,7 +579,7 @@
                     <span class="text-2xl">⚙️</span>
                     <div>
                         <h3 class="font-extrabold text-base sm:text-lg">Website Admin Control Panel</h3>
-                        <p class="text-[11px] text-amber-300">Manage Notices, Photo Gallery, School Info & Enquiries • ASN001</p>
+                        <p class="text-[11px] text-amber-300">Manage Hero Background, Notices, Photo Gallery, School Info & Enquiries • ASN001</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -586,7 +597,7 @@
                     <div class="text-center space-y-1">
                         <div class="w-14 h-14 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center text-3xl mx-auto mb-2">🔐</div>
                         <h4 class="text-xl font-extrabold text-slate-900">Administrator Login</h4>
-                        <p class="text-xs text-slate-500">Sign in with your School Admin credentials to publish notices, upload gallery photos, and edit webpage details.</p>
+                        <p class="text-xs text-slate-500">Sign in with your School Admin credentials to change the hero background, publish notices, upload gallery photos, and edit webpage details.</p>
                     </div>
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Institute Code</label>
@@ -613,7 +624,7 @@
                             🖼️ Photo Gallery
                         </button>
                         <button onclick="switchAdminTab('settings')" id="tabBtn_settings" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200">
-                            🏫 School & Principal Info
+                            🏫 Hero Banner & School Info
                         </button>
                         <button onclick="switchAdminTab('enquiries')" id="tabBtn_enquiries" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200">
                             📝 Enquiries & Leaves
@@ -693,10 +704,46 @@
                         </div>
                     </div>
 
-                    <!-- TAB C: SCHOOL PROFILE, LOGO & PRINCIPAL SETTINGS -->
+                    <!-- TAB C: HERO BACKGROUND IMAGE, SCHOOL PROFILE & PRINCIPAL SETTINGS -->
                     <div id="adminTab_settings" class="admin-tab-panel hidden space-y-4">
                         <form onsubmit="saveWebsiteSettings(event)" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
-                            <h5 class="font-extrabold text-sm text-slate-900">🏫 Edit School Website Content & Branding</h5>
+                            <h5 class="font-extrabold text-sm text-slate-900">🖼️ Hero Banner Background Image & School Branding</h5>
+
+                            <!-- Hero Cover Image Upload Box -->
+                            <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h6 class="text-xs font-extrabold uppercase text-brand-800">Hero Section Background Image (Replaces Blue Banner)</h6>
+                                        <p class="text-[11px] text-slate-600">Upload a wide photo of your school campus, students, or event.</p>
+                                    </div>
+                                    <button type="button" id="clearHeroBgBtn" onclick="clearHeroBgImage()" class="hidden px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">
+                                        🗑️ Remove Image (Reset Blue)
+                                    </button>
+                                </div>
+
+                                <div class="grid sm:grid-cols-3 gap-3 items-center">
+                                    <div class="sm:col-span-2">
+                                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Choose Background Image</label>
+                                        <input type="file" id="cfgHeroBgFile" accept="image/*" onchange="previewHeroBgFile(event)" class="w-full text-xs bg-white border border-slate-300 rounded-xl p-2" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Dark Overlay Tint</label>
+                                        <select id="cfgHeroOverlay" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                                            <option value="0.45">Light Tint (Bright Photo)</option>
+                                            <option value="0.68" selected>Balanced Tint (Recommended)</option>
+                                            <option value="0.82">Dark Tint (High Text Contrast)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div id="cfgHeroBgPreviewWrap" class="hidden flex items-center gap-3 bg-white p-2.5 rounded-xl border border-slate-200">
+                                    <img id="cfgHeroBgPreviewImg" src="" class="w-28 h-16 object-cover rounded-lg border border-slate-200" />
+                                    <div class="text-xs text-slate-600">
+                                        <div class="font-bold text-slate-900">Active Hero Background Preview</div>
+                                        <div>Click "Save & Publish All Website Changes" below to apply.</div>
+                                    </div>
+                                </div>
+                            </div>
 
                             <div class="grid sm:grid-cols-2 gap-3">
                                 <div>
@@ -786,6 +833,7 @@
         let isWebsiteAdminLoggedIn = false;
         let selectedGalleryCategory = "ALL";
         let pendingGalleryBase64 = "";
+        let pendingHeroBgBase64 = null; // null = unchanged, "" = cleared, string = new image
         let renderedGalleryItems = [];
 
         const i18nDict = {
@@ -816,7 +864,6 @@
             }
         };
 
-        // Safely extract non-null objects from Firebase RTDB objects or sparse numeric arrays
         function cleanEntries(collection) {
             if (!collection || typeof collection !== "object") return [];
             return Object.entries(collection)
@@ -876,7 +923,6 @@
             setTimeout(() => toast.classList.add("hidden"), 4500);
         }
 
-        // Compress Image in Browser before saving to Firebase
         function compressImageFile(file, maxEdge, quality, squareCrop = false) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -909,12 +955,60 @@
             });
         }
 
+        function applyHeroBackground(bgBase64, overlayAlpha = "0.68") {
+            const bgLayer = document.getElementById("heroBgImageLayer");
+            const overlayLayer = document.getElementById("heroBgOverlayLayer");
+            const patternLayer = document.getElementById("heroPatternLayer");
+            const previewWrap = document.getElementById("cfgHeroBgPreviewWrap");
+            const previewImg = document.getElementById("cfgHeroBgPreviewImg");
+            const clearBtn = document.getElementById("clearHeroBgBtn");
+
+            if (bgBase64 && String(bgBase64).length > 30) {
+                const src = normalizeBase64Src(bgBase64);
+                const alpha = parseFloat(overlayAlpha) || 0.68;
+                const alpha2 = Math.max(0.25, alpha - 0.14);
+                bgLayer.style.backgroundImage = `url('${src}')`;
+                bgLayer.classList.remove("hidden");
+                overlayLayer.style.background = `linear-gradient(135deg, rgba(15, 23, 42, ${alpha}), rgba(30, 58, 138, ${alpha2}))`;
+                overlayLayer.classList.remove("hidden");
+                patternLayer.classList.add("hidden");
+
+                previewImg.src = src;
+                previewWrap.classList.remove("hidden");
+                clearBtn.classList.remove("hidden");
+            } else {
+                bgLayer.style.backgroundImage = "";
+                bgLayer.classList.add("hidden");
+                overlayLayer.classList.add("hidden");
+                patternLayer.classList.remove("hidden");
+
+                previewWrap.classList.add("hidden");
+                clearBtn.classList.add("hidden");
+            }
+        }
+
+        async function previewHeroBgFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            pendingHeroBgBase64 = await compressImageFile(file, 1440, 0.80, false);
+            const overlayVal = document.getElementById("cfgHeroOverlay").value;
+            applyHeroBackground(pendingHeroBgBase64, overlayVal);
+        }
+
+        function clearHeroBgImage() {
+            pendingHeroBgBase64 = "";
+            document.getElementById("cfgHeroBgFile").value = "";
+            applyHeroBackground("", "0.68");
+            showAdminToast("Hero background cleared. Click 'Save & Publish All Website Changes' to confirm.");
+        }
+
         function updateAdminUiState() {
             const btn = document.getElementById("navAdminBtn");
             const btnText = document.getElementById("navAdminBtnText");
             const logoutBtn = document.getElementById("adminLogoutBtn");
             const quickNotice = document.getElementById("quickPostNoticeBtn");
             const quickPhoto = document.getElementById("quickUploadPhotoBtn");
+            const quickHeroBg = document.getElementById("quickHeroBgBtn");
 
             if (isWebsiteAdminLoggedIn) {
                 btn.className = "px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-sm transition flex items-center gap-1";
@@ -922,6 +1016,7 @@
                 logoutBtn.classList.remove("hidden");
                 quickNotice.classList.remove("hidden");
                 quickPhoto.classList.remove("hidden");
+                quickHeroBg.classList.remove("hidden");
                 document.getElementById("adminLoginView").classList.add("hidden");
                 document.getElementById("adminDashboardView").classList.remove("hidden");
                 renderAdminCmsLists();
@@ -931,6 +1026,7 @@
                 logoutBtn.classList.add("hidden");
                 quickNotice.classList.add("hidden");
                 quickPhoto.classList.add("hidden");
+                quickHeroBg.classList.add("hidden");
                 document.getElementById("adminDashboardView").classList.add("hidden");
                 document.getElementById("adminLoginView").classList.remove("hidden");
             }
@@ -1007,7 +1103,6 @@
             updateAdminUiState();
         }
 
-        // CMS Action 1: Publish Notice
         async function publishWebNotice(event) {
             event.preventDefault();
             if (!isWebsiteAdminLoggedIn) return;
@@ -1038,7 +1133,6 @@
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-                // Optimistically update local cache so notice renders immediately
                 if (!schoolDataCache.announcements || Array.isArray(schoolDataCache.announcements)) {
                     const obj = {};
                     cleanEntries(schoolDataCache.announcements).forEach(item => { obj[item._key] = item; });
@@ -1053,7 +1147,7 @@
                 showAdminToast("✓ Notice published live to Website & App!");
                 await loadSchoolPortalData();
             } catch (err) {
-                showAdminToast(`Failed to publish notice (${err.message}). Check internet connection.`, true);
+                showAdminToast(`Failed to publish notice (${err.message}).`, true);
             } finally {
                 btn.disabled = false;
                 btn.textContent = "🚀 Publish Notice Live";
@@ -1068,7 +1162,6 @@
             showAdminToast("✓ Notice deleted.");
         }
 
-        // CMS Action 2: Gallery Photo Preview & Publish
         async function previewSelectedGalleryPhoto(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1109,7 +1202,6 @@
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-                // Immediately render on public webpage & admin list
                 if (!schoolDataCache.website_gallery || Array.isArray(schoolDataCache.website_gallery)) {
                     const obj = {};
                     cleanEntries(schoolDataCache.website_gallery).forEach(item => { obj[item._key] = item; });
@@ -1127,7 +1219,7 @@
                 showAdminToast("✓ Photo published to Website Gallery!");
                 await loadSchoolPortalData();
             } catch (err) {
-                showAdminToast(`Photo upload failed (${err.message}). Try a smaller photo.`, true);
+                showAdminToast(`Photo upload failed (${err.message}).`, true);
             } finally {
                 btn.disabled = false;
                 btn.textContent = "📤 Upload & Publish Photo";
@@ -1142,7 +1234,6 @@
             showAdminToast("✓ Photo removed from gallery.");
         }
 
-        // CMS Action 3: Save Website Branding & Principal Settings
         async function saveWebsiteSettings(event) {
             event.preventDefault();
             if (!isWebsiteAdminLoggedIn) return;
@@ -1151,10 +1242,12 @@
             btn.textContent = "Saving Changes...";
 
             try {
+                const existingCfg = schoolDataCache.website_config || {};
                 const schoolName = document.getElementById("cfgSchoolName").value.trim() || "Adarsha Sishu Niketan";
                 const heroBadge = document.getElementById("cfgHeroBadge").value.trim();
                 const heroTitle = document.getElementById("cfgHeroTitle").value.trim();
                 const heroDesc = document.getElementById("cfgHeroDesc").value.trim();
+                const heroOverlayOpacity = document.getElementById("cfgHeroOverlay").value || "0.68";
                 const principalName = document.getElementById("cfgPrincipalName").value.trim() || "Tapas Mondal";
                 const principalQual = document.getElementById("cfgPrincipalQual").value.trim() || "M.A., B.Ed.";
                 const sessionYear = document.getElementById("cfgSessionYear").value.trim() || "2026";
@@ -1162,11 +1255,17 @@
                 const address = document.getElementById("cfgAddress").value.trim() || "Ranirhat, Mekhliganj, Cooch Behar - 735301";
                 const phone = document.getElementById("cfgPhone").value.trim() || "9932655607";
 
+                const finalHeroBg = pendingHeroBgBase64 !== null
+                    ? pendingHeroBgBase64
+                    : (existingCfg.heroBgBase64 || "");
+
                 const webCfg = {
                     schoolName,
                     heroBadge,
                     heroTitle,
                     heroDesc,
+                    heroBgBase64: finalHeroBg,
+                    heroOverlayOpacity,
                     principalName,
                     principalQual,
                     principalMsg,
@@ -1174,11 +1273,12 @@
                     phone
                 };
 
-                await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/website_config.json`, {
+                const res = await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/website_config.json`, {
                     method: "PUT",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(webCfg)
                 });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
                 const infoPatch = { schoolName, address, phone };
                 const logoInput = document.getElementById("cfgLogoFile");
@@ -1199,8 +1299,10 @@
                     body: JSON.stringify(sessionYear)
                 });
 
+                pendingHeroBgBase64 = null;
+                document.getElementById("cfgHeroBgFile").value = "";
                 await loadSchoolPortalData();
-                showAdminToast("✓ School Website & Principal Settings Updated!");
+                showAdminToast("✓ Hero Background & School Website Settings Published!");
             } catch (err) {
                 showAdminToast(`Error saving settings (${err.message}).`, true);
             } finally {
@@ -1209,7 +1311,6 @@
             }
         }
 
-        // CMS Action 4: Enquiries & Leaves Actions
         async function updateEnquiryStatus(key, status) {
             if (!isWebsiteAdminLoggedIn) return;
             await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/enquiries/${key}/status.json`, {
@@ -1413,6 +1514,10 @@
                 const profile = data.profile || {};
                 const cfg = data.website_config || {};
 
+                // Apply Custom Hero Cover Image if configured
+                applyHeroBackground(cfg.heroBgBase64 || "", cfg.heroOverlayOpacity || "0.68");
+                document.getElementById("cfgHeroOverlay").value = cfg.heroOverlayOpacity || "0.68";
+
                 // Apply Branding & Website Config
                 const sName = cfg.schoolName || info.schoolName || "Adarsha Sishu Niketan";
                 const pName = cfg.principalName || "Tapas Mondal";
@@ -1472,7 +1577,7 @@
                     document.getElementById("navLogoContainer").innerHTML = `<img src="${normalizeBase64Src(info.photoBase64)}" alt="School Logo" class="w-full h-full object-cover" />`;
                 }
 
-                // Safely extract lists (filtering out any Firebase null slots)
+                // Safely extract lists
                 const studentsList = cleanEntries(data.students);
                 const batchesList = cleanEntries(data.batches);
                 const staffList = cleanEntries(data.staff);
@@ -1520,10 +1625,8 @@
                     selectEl.innerHTML = `<option value="">Select Target Class</option>` + batchesList.map(b => `<option value="${escapeHtml(b.batchName)}">${escapeHtml(b.batchName)}</option>`).join("");
                 }
 
-                // Render Notices & Ticker
                 renderPublicNotices();
 
-                // Faculty Showcase
                 const principalCard = `
                     <div class="bg-slate-800/90 border border-amber-500/40 rounded-2xl p-5 flex items-center gap-4">
                         <div class="w-14 h-14 rounded-2xl bg-amber-500 text-slate-950 font-black text-xl flex items-center justify-center shrink-0">${initials}</div>
@@ -1552,7 +1655,6 @@
                 }).join("");
                 document.getElementById("facultyGrid").innerHTML = principalCard + staffCards;
 
-                // Render Photo Gallery & Admin lists
                 renderPublicGallery();
                 if (isWebsiteAdminLoggedIn) renderAdminCmsLists();
 
@@ -1561,7 +1663,6 @@
             }
         }
 
-        // Submit Online Admission Enquiry -> Saves directly to schools/ASN001/enquiries/{id}
         async function submitAdmissionEnquiry(event) {
             event.preventDefault();
             const btn = document.getElementById("enqSubmitBtn");
@@ -1608,7 +1709,6 @@
             }
         }
 
-        // Restore saved Admin session if active
         try {
             const savedAdmin = JSON.parse(localStorage.getItem("asn_web_admin_session") || "null");
             if (savedAdmin && savedAdmin.code === SCHOOL_CODE) {
