@@ -43,7 +43,7 @@
             animation-play-state: paused;
         }
         .glass-nav {
-            background: rgba(255, 255, 255, 0.92);
+            background: rgba(255, 255, 255, 0.94);
             backdrop-filter: blur(12px);
         }
     </style>
@@ -66,24 +66,24 @@
 
     <!-- 2. STICKY NAVIGATION BAR -->
     <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/80 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-2 sm:gap-3">
             <!-- Brand Logo & Name -->
-            <a href="#" class="flex items-center gap-3 group">
-                <div id="navLogoContainer" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-800 to-brand-500 flex items-center justify-center text-white text-2xl shadow-md overflow-hidden shrink-0">
+            <a href="#" class="flex items-center gap-3 group min-w-0">
+                <div id="navLogoContainer" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-brand-800 to-brand-500 flex items-center justify-center text-white text-2xl shadow-md overflow-hidden shrink-0">
                     🏫
                 </div>
-                <div>
-                    <h1 class="font-extrabold text-base sm:text-xl text-slate-900 tracking-tight leading-tight" data-i18n="school_name">
+                <div class="min-w-0">
+                    <h1 id="navSchoolName" class="font-extrabold text-sm sm:text-xl text-slate-900 tracking-tight leading-tight truncate" data-i18n="school_name">
                         ADARSHA SISHU NIKETAN
                     </h1>
-                    <p class="text-[11px] sm:text-xs font-semibold text-brand-600" data-i18n="school_loc_short">
+                    <p id="navSchoolLoc" class="text-[10px] sm:text-xs font-semibold text-brand-600 truncate" data-i18n="school_loc_short">
                         Ranirhat, Mekhliganj • Code: ASN001
                     </p>
                 </div>
             </a>
 
             <!-- Desktop Navigation Links -->
-            <nav class="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600">
+            <nav class="hidden xl:flex items-center gap-5 text-sm font-semibold text-slate-600">
                 <a href="#about" class="hover:text-brand-600 transition" data-i18n="nav_about">About Us</a>
                 <a href="#academics" class="hover:text-brand-600 transition" data-i18n="nav_academics">Academics</a>
                 <a href="#notices" class="hover:text-brand-600 transition" data-i18n="nav_notices">Notice Board</a>
@@ -92,15 +92,18 @@
                 <a href="#contact" class="hover:text-brand-600 transition" data-i18n="nav_contact">Contact</a>
             </nav>
 
-            <!-- Action Buttons & Language Switcher -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <button onclick="toggleLanguage()" id="langBtn" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
+            <!-- Action Buttons, Admin CMS Button & Language Switcher -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <button onclick="toggleLanguage()" id="langBtn" class="px-2.5 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-100 text-[11px] sm:text-xs font-bold text-slate-700 transition">
                     বাংলা / EN
                 </button>
-                <button onclick="openPortalModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
-                    <span>🎒</span> <span data-i18n="btn_portal">Student Portal</span>
+                <button onclick="openPortalModal()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs sm:text-sm shadow-sm transition flex items-center gap-1">
+                    <span>🎒</span> <span class="hidden sm:inline" data-i18n="btn_portal">Student Portal</span><span class="sm:hidden">Portal</span>
                 </button>
-                <a href="#admission" class="hidden sm:inline-flex px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm shadow-sm transition" data-i18n="btn_apply">
+                <button onclick="openAdminModal()" id="navAdminBtn" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1">
+                    <span>🔐</span> <span id="navAdminBtnText">Admin</span>
+                </button>
+                <a href="#admission" class="hidden md:inline-flex px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm shadow-sm transition" data-i18n="btn_apply">
                     Apply Online
                 </a>
             </div>
@@ -113,13 +116,13 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div class="grid lg:grid-cols-12 gap-10 items-center">
                 <div class="lg:col-span-7 space-y-6">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-amber-300 text-xs font-bold uppercase tracking-wider">
+                    <div id="heroBadgeText" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-amber-300 text-xs font-bold uppercase tracking-wider">
                         <span>✨</span> <span data-i18n="hero_badge">Admissions Open • Session 2026 - 2027</span>
                     </div>
-                    <h2 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12]" data-i18n="hero_title">
+                    <h2 id="heroTitleDisplay" class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12]" data-i18n="hero_title">
                         Shaping Young Minds with Excellence & Values
                     </h2>
-                    <p class="text-slate-200 text-base sm:text-lg max-w-2xl leading-relaxed" data-i18n="hero_desc">
+                    <p id="heroDescDisplay" class="text-slate-200 text-base sm:text-lg max-w-2xl leading-relaxed" data-i18n="hero_desc">
                         Welcome to <strong class="text-white">Adarsha Sishu Niketan</strong>, Ranirhat, Mekhliganj, Cooch Behar. We combine strong foundational academics, caring faculty, and a 100% smart digital campus for your child's bright future.
                     </p>
                     <div class="flex flex-wrap gap-3.5 pt-2">
@@ -129,13 +132,13 @@
                         <button onclick="openPortalModal()" class="px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm sm:text-base backdrop-blur transition flex items-center gap-2">
                             <span>🔐</span> <span data-i18n="hero_cta_portal">Parent / Student Login</span>
                         </button>
-                        <a href="https://wa.me/919932655607?text=Hello%20Adarsha%20Sishu%20Niketan%2C%20I%20would%20like%20to%20enquire%20about%20admission." target="_blank" class="px-5 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm sm:text-base shadow-lg transition flex items-center gap-2">
+                        <a id="heroWhatsappLink" href="https://wa.me/919932655607?text=Hello%20Adarsha%20Sishu%20Niketan%2C%20I%20would%20like%20to%20enquire%20about%20admission." target="_blank" class="px-5 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm sm:text-base shadow-lg transition flex items-center gap-2">
                             <span>💬</span> <span>WhatsApp Us</span>
                         </a>
                     </div>
                     <div class="pt-3 flex flex-wrap items-center gap-6 text-xs sm:text-sm text-slate-300 font-medium">
-                        <div class="flex items-center gap-2">📍 <span>Ranirhat, Mekhliganj, Cooch Behar - 735301</span></div>
-                        <div class="flex items-center gap-2">📞 <a href="tel:9932655607" class="text-amber-300 font-bold hover:underline">+91 9932655607</a></div>
+                        <div class="flex items-center gap-2">📍 <span id="heroAddressDisplay">Ranirhat, Mekhliganj, Cooch Behar - 735301</span></div>
+                        <div class="flex items-center gap-2">📞 <a id="heroPhoneLink" href="tel:9932655607" class="text-amber-300 font-bold hover:underline">+91 9932655607</a></div>
                     </div>
                 </div>
 
@@ -145,7 +148,7 @@
                         <div class="flex items-center justify-between border-b border-white/15 pb-4">
                             <div>
                                 <span class="text-xs uppercase tracking-widest text-amber-300 font-bold">Live Digital Campus</span>
-                                <h3 class="text-xl font-extrabold text-white mt-0.5">Adarsha Sishu Niketan</h3>
+                                <h3 id="cardSchoolName" class="text-xl font-extrabold text-white mt-0.5">Adarsha Sishu Niketan</h3>
                             </div>
                             <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Live Sync
@@ -174,7 +177,7 @@
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-slate-400">Principal:</span>
-                                <span class="font-bold text-white">Tapas Mondal</span>
+                                <span id="cardPrincipalName" class="font-bold text-white">Tapas Mondal</span>
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-slate-400">Academic Cycle:</span>
@@ -199,21 +202,21 @@
                             🎓 From The Principal's Desk
                         </div>
                         <div class="flex items-center gap-4">
-                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-700 to-brand-500 text-white flex items-center justify-center text-2xl font-extrabold shadow-md">
+                            <div id="principalInitialsBadge" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-700 to-brand-500 text-white flex items-center justify-center text-2xl font-extrabold shadow-md">
                                 TM
                             </div>
                             <div>
-                                <h3 class="text-xl font-extrabold text-slate-900">Tapas Mondal</h3>
+                                <h3 id="principalNameDisplay" class="text-xl font-extrabold text-slate-900">Tapas Mondal</h3>
                                 <p class="text-xs sm:text-sm font-semibold text-brand-600">Principal, Adarsha Sishu Niketan</p>
-                                <p class="text-xs text-slate-500">M.A., B.Ed.</p>
+                                <p id="principalQualDisplay" class="text-xs text-slate-500">M.A., B.Ed.</p>
                             </div>
                         </div>
-                        <blockquote class="text-slate-600 text-sm sm:text-base italic leading-relaxed border-l-4 border-amber-500 pl-4">
+                        <blockquote id="principalMsgDisplay" class="text-slate-600 text-sm sm:text-base italic leading-relaxed border-l-4 border-amber-500 pl-4">
                             "At Adarsha Sishu Niketan, our mission is to nurture every child with strong academic fundamentals, moral discipline, and modern digital literacy. Through our real-time parent-school portal, we ensure complete transparency in attendance, daily lessons, and student progress."
                         </blockquote>
                         <div class="pt-2 flex items-center justify-between text-xs text-slate-500 border-t border-slate-100">
-                            <span>📍 Ranirhat, Mekhliganj, Cooch Behar</span>
-                            <a href="tel:9932655607" class="font-bold text-brand-600 hover:underline">📞 9932655607</a>
+                            <span id="principalLocDisplay">📍 Ranirhat, Mekhliganj, Cooch Behar</span>
+                            <a id="principalPhoneLink" href="tel:9932655607" class="font-bold text-brand-600 hover:underline">📞 9932655607</a>
                         </div>
                     </div>
                 </div>
@@ -283,15 +286,11 @@
             <!-- Master Subjects Pills -->
             <div>
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Core Subjects Taught Across Campus</h3>
-                <div id="subjectsContainer" class="flex flex-wrap gap-2">
-                    <!-- Populated dynamically -->
-                </div>
+                <div id="subjectsContainer" class="flex flex-wrap gap-2"></div>
             </div>
 
             <!-- Classes Grid -->
-            <div id="classesGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <!-- Populated dynamically from Firebase batches -->
-            </div>
+            <div id="classesGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
         </div>
     </section>
 
@@ -303,13 +302,14 @@
                 <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1" data-i18n="notices_heading">
                     Live School Notice Board 🔔
                 </h2>
-                <p class="text-xs sm:text-sm text-slate-500 mt-1">Automatically synced with the Adarsha Sishu Niketan Admin App.</p>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">Automatically synced with the Adarsha Sishu Niketan Admin App & Web Panel.</p>
             </div>
+            <button onclick="openAdminModal('notices')" id="quickPostNoticeBtn" class="hidden px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow">
+                + Post New Notice
+            </button>
         </div>
 
-        <div id="noticesContainer" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-            <!-- Populated from schools/ASN001/announcements -->
-        </div>
+        <div id="noticesContainer" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
     <!-- 7. OUR TEACHING FACULTY (LIVE FROM FIREBASE) -->
@@ -318,25 +318,35 @@
             <div class="text-center max-w-2xl mx-auto space-y-2">
                 <span class="text-xs font-extrabold uppercase tracking-widest text-amber-400">Dedicated Mentors</span>
                 <h2 class="text-2xl sm:text-3xl font-extrabold" data-i18n="faculty_heading">Our Respected Teaching Faculty</h2>
-                <p class="text-slate-400 text-sm">Guided by Principal Tapas Mondal and a committed team of educators.</p>
+                <p class="text-slate-400 text-sm">Guided by Principal <span id="facultySubPrincipal">Tapas Mondal</span> and a committed team of educators.</p>
             </div>
 
-            <div id="facultyGrid" class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-                <!-- Populated dynamically from schools/ASN001/staff -->
-            </div>
+            <div id="facultyGrid" class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
         </div>
     </section>
 
-    <!-- 8. SCHOOL EVENTS & CAMPUS GALLERY -->
+    <!-- 8. SCHOOL EVENTS & PUBLISHED PHOTO GALLERY -->
     <section id="gallery" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div class="text-center max-w-2xl mx-auto">
-            <span class="text-xs font-extrabold uppercase tracking-widest text-brand-600">Campus Life</span>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1" data-i18n="gallery_heading">
-                Activities & Celebrations at Adarsha Sishu Niketan
-            </h2>
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+                <span class="text-xs font-extrabold uppercase tracking-widest text-brand-600">Campus Life & Moments</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1" data-i18n="gallery_heading">
+                    Photo Gallery & Celebrations
+                </h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <div id="galleryCategoryFilters" class="flex flex-wrap gap-1.5"></div>
+                <button onclick="openAdminModal('gallery')" id="quickUploadPhotoBtn" class="hidden px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
+                    + Publish Photo
+                </button>
+            </div>
         </div>
 
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- Published Photos Grid (Renders live photos uploaded via Admin Login) -->
+        <div id="publishedPhotosGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+
+        <!-- Default Event Highlights Grid (Shown when gallery has fewer than 4 photos) -->
+        <div id="defaultGalleryCards" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <div class="bg-gradient-to-br from-amber-50 to-orange-100 border border-amber-200 rounded-2xl p-6 flex flex-col justify-between h-52">
                 <span class="text-4xl">🪔</span>
                 <div>
@@ -383,22 +393,22 @@
                             Apply for Admission at Adarsha Sishu Niketan
                         </h3>
                         <p class="text-brand-100 text-sm leading-relaxed">
-                            Submit your child's details below. Your enquiry is sent directly to Principal Tapas Mondal's school management app for immediate verification.
+                            Submit your child's details below. Your enquiry is sent directly to Principal <span id="formPrincipalName">Tapas Mondal</span>'s school management app for immediate verification.
                         </p>
                     </div>
 
                     <div class="space-y-3 pt-8 border-t border-white/15 text-xs sm:text-sm">
                         <div class="flex items-start gap-2.5">
                             <span>📍</span>
-                            <span><strong>Address:</strong> Ranirhat, Mekhliganj, Cooch Behar, West Bengal - 735301</span>
+                            <span><strong>Address:</strong> <span id="formAddressDisplay">Ranirhat, Mekhliganj, Cooch Behar, West Bengal - 735301</span></span>
                         </div>
                         <div class="flex items-center gap-2.5">
                             <span>📞</span>
-                            <span><strong>Helpline:</strong> +91 9932655607</span>
+                            <span><strong>Helpline:</strong> <span id="formPhoneDisplay">+91 9932655607</span></span>
                         </div>
                         <div class="flex items-center gap-2.5">
                             <span>👨‍💼</span>
-                            <span><strong>Principal:</strong> Tapas Mondal</span>
+                            <span><strong>Principal:</strong> <span id="formPrincipalName2">Tapas Mondal</span></span>
                         </div>
                     </div>
                 </div>
@@ -465,15 +475,15 @@
                     <div class="space-y-3 text-sm text-slate-600 pt-2">
                         <p class="flex items-start gap-3">
                             <span class="text-lg">📍</span>
-                            <span><strong>Campus Address:</strong><br/>Ranirhat, Mekhliganj, Cooch Behar, West Bengal – 735301</span>
+                            <span><strong>Campus Address:</strong><br/><span id="contactAddressDisplay">Ranirhat, Mekhliganj, Cooch Behar, West Bengal – 735301</span></span>
                         </p>
                         <p class="flex items-center gap-3">
                             <span class="text-lg">👨‍💼</span>
-                            <span><strong>Principal:</strong> Tapas Mondal</span>
+                            <span><strong>Principal:</strong> <span id="contactPrincipalDisplay">Tapas Mondal</span></span>
                         </p>
                         <p class="flex items-center gap-3">
                             <span class="text-lg">📞</span>
-                            <span><strong>Phone / WhatsApp:</strong> <a href="tel:9932655607" class="text-brand-600 font-bold hover:underline">+91 9932655607</a></span>
+                            <span><strong>Phone / WhatsApp:</strong> <a id="contactPhoneLink" href="tel:9932655607" class="text-brand-600 font-bold hover:underline">+91 9932655607</a></span>
                         </p>
                         <p class="flex items-center gap-3">
                             <span class="text-lg">🏛️</span>
@@ -517,20 +527,260 @@
                 <p class="font-bold text-white">Adarsha Sishu Niketan (Code: ASN001)</p>
                 <p>Ranirhat, Mekhliganj, Cooch Behar, West Bengal - 735301 • Principal: Tapas Mondal</p>
             </div>
-            <div class="flex items-center gap-4">
+            <div class="flex flex-wrap items-center gap-4">
                 <a href="tel:9932655607" class="hover:text-white">📞 +91 9932655607</a>
                 <span>•</span>
                 <button onclick="openPortalModal()" class="text-amber-400 font-bold hover:underline">Student Web Portal</button>
+                <span>•</span>
+                <button onclick="openAdminModal()" class="text-sky-400 font-bold hover:underline">🔐 Admin CMS Login</button>
             </div>
         </div>
     </footer>
 
     <!-- FLOATING WHATSAPP QUICK BUTTON -->
-    <a href="https://wa.me/919932655607?text=Hello%20Principal%20Tapas%20Mondal%2C%20I%20am%20visiting%20the%20Adarsha%20Sishu%20Niketan%20website."
+    <a id="floatingWhatsappBtn" href="https://wa.me/919932655607?text=Hello%20Principal%20Tapas%20Mondal%2C%20I%20am%20visiting%20the%20Adarsha%20Sishu%20Niketan%20website."
        target="_blank"
        class="fixed bottom-5 right-5 z-40 bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-3 rounded-full shadow-xl flex items-center gap-2 font-bold text-xs sm:text-sm transition transform hover:scale-105">
         <span class="text-lg">💬</span> <span>Chat on WhatsApp</span>
     </a>
+
+    <!-- =================================================================== -->
+    <!-- FULLSCREEN PHOTO LIGHTBOX MODAL                                     -->
+    <!-- =================================================================== -->
+    <div id="photoLightbox" onclick="closePhotoLightbox()" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="max-w-3xl w-full bg-slate-900 rounded-3xl overflow-hidden border border-slate-700 shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-3 border-b border-slate-800 text-white">
+                <div>
+                    <span id="lightboxCategory" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-600 text-white">Event</span>
+                    <h4 id="lightboxCaption" class="font-bold text-sm sm:text-base mt-1">Photo</h4>
+                </div>
+                <button onclick="closePhotoLightbox()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="bg-black flex items-center justify-center max-h-[75vh]">
+                <img id="lightboxImg" src="" alt="Full View" class="max-h-[75vh] w-auto object-contain" />
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ADMIN LOGIN & LIVE WEBSITE CMS MODAL                                -->
+    <!-- =================================================================== -->
+    <div id="adminModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-slate-900 via-brand-900 to-brand-700 text-white px-6 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">⚙️</span>
+                    <div>
+                        <h3 class="font-extrabold text-base sm:text-lg">Website Admin Control Panel</h3>
+                        <p class="text-[11px] text-amber-300">Manage Notices, Photo Gallery, School Info & Enquiries • ASN001</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="adminLogoutBtn" onclick="logoutWebsiteAdmin()" class="hidden px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-400/40 text-red-200 text-xs font-bold">
+                        🚪 Logout
+                    </button>
+                    <button onclick="closeAdminModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center font-bold">✕</button>
+                </div>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 sm:p-6 overflow-y-auto flex-1">
+                <!-- 1. ADMIN LOGIN FORM -->
+                <div id="adminLoginView" class="max-w-md mx-auto py-8 space-y-4">
+                    <div class="text-center space-y-1">
+                        <div class="w-14 h-14 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center text-3xl mx-auto mb-2">🔐</div>
+                        <h4 class="text-xl font-extrabold text-slate-900">Administrator Login</h4>
+                        <p class="text-xs text-slate-500">Sign in with your School Admin credentials to publish notices, upload gallery photos, and edit webpage details.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Institute Code</label>
+                        <input type="text" id="adminCodeInput" value="ASN001" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-bold uppercase" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Administrator Password</label>
+                        <input type="password" id="adminPassInput" placeholder="Enter Admin Password" onkeydown="if(event.key==='Enter') loginWebsiteAdmin()" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-semibold" />
+                    </div>
+                    <div id="adminLoginError" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 p-3 rounded-xl"></div>
+                    <button id="adminLoginBtn" onclick="loginWebsiteAdmin()" class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition">
+                        Sign In to Manage Website 🚀
+                    </button>
+                </div>
+
+                <!-- 2. ADMIN CMS DASHBOARD -->
+                <div id="adminDashboardView" class="hidden space-y-5">
+                    <!-- CMS Navigation Tabs -->
+                    <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+                        <button onclick="switchAdminTab('notices')" id="tabBtn_notices" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-extrabold bg-brand-600 text-white">
+                            📢 Notices & Ticker
+                        </button>
+                        <button onclick="switchAdminTab('gallery')" id="tabBtn_gallery" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200">
+                            🖼️ Photo Gallery
+                        </button>
+                        <button onclick="switchAdminTab('settings')" id="tabBtn_settings" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200">
+                            🏫 School & Principal Info
+                        </button>
+                        <button onclick="switchAdminTab('enquiries')" id="tabBtn_enquiries" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200">
+                            📝 Enquiries & Leaves
+                        </button>
+                    </div>
+
+                    <div id="adminToast" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold"></div>
+
+                    <!-- TAB A: NOTICES & ANNOUNCEMENTS -->
+                    <div id="adminTab_notices" class="admin-tab-panel space-y-6">
+                        <form onsubmit="publishWebNotice(event)" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                            <h5 class="font-extrabold text-sm text-slate-900">📢 Publish New Notice / Circular (Syncs to Website & App)</h5>
+                            <div class="grid sm:grid-cols-3 gap-3">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Notice Title *</label>
+                                    <input type="text" id="cmsNoticeTitle" required placeholder="e.g. Summer Vacation Notice / Unit Test Schedule" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Priority & Audience</label>
+                                    <select id="cmsNoticePriority" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+                                        <option value="NORMAL">NORMAL (All)</option>
+                                        <option value="HIGH">HIGH / URGENT</option>
+                                        <option value="ADMISSION">ADMISSION ALERT</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Notice Details *</label>
+                                <textarea id="cmsNoticeMsg" required rows="2" placeholder="Write the complete announcement message here..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"></textarea>
+                            </div>
+                            <button type="submit" id="cmsNoticeSubmitBtn" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shadow">
+                                🚀 Publish Notice Live
+                            </button>
+                        </form>
+
+                        <div class="space-y-2">
+                            <h5 class="font-extrabold text-sm text-slate-900">Published Notices (<span id="cmsNoticeCount">0</span>)</h5>
+                            <div id="cmsNoticesList" class="space-y-2 max-h-72 overflow-y-auto"></div>
+                        </div>
+                    </div>
+
+                    <!-- TAB B: PHOTO GALLERY UPLOAD & MANAGEMENT -->
+                    <div id="adminTab_gallery" class="admin-tab-panel hidden space-y-6">
+                        <form onsubmit="publishGalleryPhoto(event)" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                            <h5 class="font-extrabold text-sm text-slate-900">🖼️ Publish Photo to Website Gallery</h5>
+                            <div class="grid sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Select Photo *</label>
+                                    <input type="file" id="cmsPhotoFile" accept="image/*" required onchange="previewSelectedGalleryPhoto(event)" class="w-full text-xs bg-white border border-slate-300 rounded-xl p-2" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Category *</label>
+                                    <select id="cmsPhotoCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+                                        <option value="Cultural & Puja">Cultural & Puja</option>
+                                        <option value="Sports & Events">Sports & Events</option>
+                                        <option value="National Days">National Days</option>
+                                        <option value="Campus & Class">Campus & Class</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Photo Caption *</label>
+                                    <input type="text" id="cmsPhotoCaption" required placeholder="e.g. Saraswati Puja Celebration 2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm" />
+                                </div>
+                            </div>
+                            <div id="cmsPhotoPreviewWrap" class="hidden flex items-center gap-3 bg-white p-2.5 rounded-xl border border-slate-200">
+                                <img id="cmsPhotoPreviewImg" src="" class="w-20 h-16 object-cover rounded-lg" />
+                                <span class="text-xs text-slate-600 font-semibold">Image optimized & ready to publish!</span>
+                            </div>
+                            <button type="submit" id="cmsPhotoSubmitBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow">
+                                📤 Upload & Publish Photo
+                            </button>
+                        </form>
+
+                        <div class="space-y-2">
+                            <h5 class="font-extrabold text-sm text-slate-900">Published Gallery Photos (<span id="cmsGalleryCount">0</span>)</h5>
+                            <div id="cmsGalleryList" class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-h-80 overflow-y-auto"></div>
+                        </div>
+                    </div>
+
+                    <!-- TAB C: SCHOOL PROFILE, LOGO & PRINCIPAL SETTINGS -->
+                    <div id="adminTab_settings" class="admin-tab-panel hidden space-y-4">
+                        <form onsubmit="saveWebsiteSettings(event)" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
+                            <h5 class="font-extrabold text-sm text-slate-900">🏫 Edit School Website Content & Branding</h5>
+
+                            <div class="grid sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">School Name</label>
+                                    <input type="text" id="cfgSchoolName" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Admission Banner Badge</label>
+                                    <input type="text" id="cfgHeroBadge" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold" />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Hero Main Headline</label>
+                                <input type="text" id="cfgHeroTitle" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold" />
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Hero Welcome Paragraph</label>
+                                <textarea id="cfgHeroDesc" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"></textarea>
+                            </div>
+
+                            <div class="grid sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Principal Name</label>
+                                    <input type="text" id="cfgPrincipalName" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Principal Qualification</label>
+                                    <input type="text" id="cfgPrincipalQual" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Active Session Year</label>
+                                    <input type="text" id="cfgSessionYear" placeholder="2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold" />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Principal's Desk Message</label>
+                                <textarea id="cfgPrincipalMsg" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"></textarea>
+                            </div>
+
+                            <div class="grid sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Campus Address</label>
+                                    <input type="text" id="cfgAddress" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Phone & WhatsApp (10 digits)</label>
+                                    <input type="tel" id="cfgPhone" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold" />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Update School Logo (Syncs to Website & App)</label>
+                                <input type="file" id="cfgLogoFile" accept="image/*" class="w-full text-xs bg-white border border-slate-300 rounded-xl p-2" />
+                            </div>
+
+                            <button type="submit" id="cfgSaveBtn" class="px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shadow">
+                                💾 Save & Publish All Website Changes
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- TAB D: ENQUIRIES & LEAVE REQUESTS -->
+                    <div id="adminTab_enquiries" class="admin-tab-panel hidden space-y-6">
+                        <div class="space-y-2">
+                            <h5 class="font-extrabold text-sm text-slate-900">📝 Online Admission Enquiries (<span id="cmsEnquiryCount">0</span>)</h5>
+                            <div id="cmsEnquiriesList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+                        </div>
+                        <div class="space-y-2">
+                            <h5 class="font-extrabold text-sm text-slate-900">⏳ Student & Staff Leave Requests (<span id="cmsLeaveCount">0</span>)</h5>
+                            <div id="cmsLeavesList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- =================================================================== -->
     <!-- STUDENT / PARENT LIVE PORTAL MODAL (SYNCED WITH FIREBASE ASN001)    -->
@@ -647,13 +897,16 @@
         </div>
     </div>
 
-    <!-- FIREBASE REST & REALTIME SYNC SCRIPT -->
+    <!-- FIREBASE REST, REALTIME SYNC & ADMIN CMS SCRIPT -->
     <script>
         const RTDB_BASE = "https://asnapp-704d3-default-rtdb.asia-southeast1.firebasedatabase.app";
         const SCHOOL_CODE = "ASN001";
         let schoolDataCache = {};
         let currentLang = "en";
         let loggedInStudent = null;
+        let isWebsiteAdminLoggedIn = false;
+        let selectedGalleryCategory = "ALL";
+        let pendingGalleryBase64 = "";
 
         const i18nDict = {
             bn: {
@@ -680,7 +933,7 @@
                 academics_heading: "আমাদের শ্রেণীসমূহ ও পাঠ্যক্রম",
                 notices_heading: "ডিজিটাল নোটিশ বোর্ড 🔔",
                 faculty_heading: "আমাদের শ্রদ্ধেয় শিক্ষকমণ্ডলী",
-                gallery_heading: "স্কুলের অনুষ্ঠান ও কার্যক্রম",
+                gallery_heading: "ফটো গ্যালারি ও অনুষ্ঠানসমূহ",
                 form_side_title: "আদর্শ শিশু নিকেতনে ভর্তির জন্য আবেদন করুন"
             }
         };
@@ -705,24 +958,543 @@
             return `${day}/${month}/${d.getFullYear()}`;
         }
 
+        function showAdminToast(msg) {
+            const toast = document.getElementById("adminToast");
+            toast.textContent = msg;
+            toast.classList.remove("hidden");
+            setTimeout(() => toast.classList.add("hidden"), 4000);
+        }
+
+        // Compress Image in Browser before saving to Firebase
+        function compressImageFile(file, maxEdge, quality, squareCrop = false) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement("canvas");
+                        const ctx = canvas.getContext("2d");
+                        if (squareCrop) {
+                            const side = Math.min(img.width, img.height);
+                            const sx = (img.width - side) / 2;
+                            const sy = (img.height - side) / 2;
+                            canvas.width = maxEdge;
+                            canvas.height = maxEdge;
+                            ctx.drawImage(img, sx, sy, side, side, 0, 0, maxEdge, maxEdge);
+                        } else {
+                            const ratio = Math.min(1, maxEdge / Math.max(img.width, img.height));
+                            canvas.width = Math.max(1, Math.round(img.width * ratio));
+                            canvas.height = Math.max(1, Math.round(img.height * ratio));
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        }
+                        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+                        resolve(dataUrl.split(",")[1]);
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function updateAdminUiState() {
+            const btn = document.getElementById("navAdminBtn");
+            const btnText = document.getElementById("navAdminBtnText");
+            const logoutBtn = document.getElementById("adminLogoutBtn");
+            const quickNotice = document.getElementById("quickPostNoticeBtn");
+            const quickPhoto = document.getElementById("quickUploadPhotoBtn");
+
+            if (isWebsiteAdminLoggedIn) {
+                btn.className = "px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-sm transition flex items-center gap-1";
+                btnText.textContent = "Manage Web";
+                logoutBtn.classList.remove("hidden");
+                quickNotice.classList.remove("hidden");
+                quickPhoto.classList.remove("hidden");
+                document.getElementById("adminLoginView").classList.add("hidden");
+                document.getElementById("adminDashboardView").classList.remove("hidden");
+                renderAdminCmsLists();
+            } else {
+                btn.className = "px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1";
+                btnText.textContent = "Admin";
+                logoutBtn.classList.add("hidden");
+                quickNotice.classList.add("hidden");
+                quickPhoto.classList.add("hidden");
+                document.getElementById("adminDashboardView").classList.add("hidden");
+                document.getElementById("adminLoginView").classList.remove("hidden");
+            }
+        }
+
+        function openAdminModal(defaultTab = null) {
+            document.getElementById("adminModal").classList.remove("hidden");
+            updateAdminUiState();
+            if (isWebsiteAdminLoggedIn && defaultTab) {
+                switchAdminTab(defaultTab);
+            }
+        }
+
+        function closeAdminModal() {
+            document.getElementById("adminModal").classList.add("hidden");
+        }
+
+        function switchAdminTab(tabName) {
+            document.querySelectorAll(".admin-tab-panel").forEach(el => el.classList.add("hidden"));
+            document.getElementById(`adminTab_${tabName}`).classList.remove("hidden");
+
+            document.querySelectorAll(".admin-tab-btn").forEach(btn => {
+                btn.className = "admin-tab-btn px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200";
+            });
+            const activeBtn = document.getElementById(`tabBtn_${tabName}`);
+            if (activeBtn) {
+                activeBtn.className = "admin-tab-btn px-4 py-2 rounded-xl text-xs font-extrabold bg-brand-600 text-white";
+            }
+        }
+
+        async function loginWebsiteAdmin() {
+            const code = document.getElementById("adminCodeInput").value.trim().toUpperCase();
+            const pass = document.getElementById("adminPassInput").value.trim();
+            const errEl = document.getElementById("adminLoginError");
+            const loginBtn = document.getElementById("adminLoginBtn");
+            errEl.classList.add("hidden");
+
+            if (!code || !pass) {
+                errEl.textContent = "Please enter Institute Code and Administrator Password.";
+                errEl.classList.remove("hidden");
+                return;
+            }
+
+            loginBtn.disabled = true;
+            loginBtn.textContent = "Verifying Credentials...";
+
+            try {
+                const res = await fetch(`${RTDB_BASE}/schools/${code}/info.json`);
+                const info = await res.json();
+                const validPass = (info && info.password) ? String(info.password) : (code === "ASN001" ? "India360@" : null);
+
+                if (code === SCHOOL_CODE && validPass && pass === validPass) {
+                    isWebsiteAdminLoggedIn = true;
+                    localStorage.setItem("asn_web_admin_session", JSON.stringify({ code, ts: Date.now() }));
+                    document.getElementById("adminPassInput").value = "";
+                    updateAdminUiState();
+                    showAdminToast("✓ Signed in as Website Administrator!");
+                } else {
+                    errEl.textContent = "Invalid Institute Code or Administrator Password.";
+                    errEl.classList.remove("hidden");
+                }
+            } catch (e) {
+                errEl.textContent = "Network error verifying credentials. Please try again.";
+                errEl.classList.remove("hidden");
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = "Sign In to Manage Website 🚀";
+            }
+        }
+
+        function logoutWebsiteAdmin() {
+            isWebsiteAdminLoggedIn = false;
+            localStorage.removeItem("asn_web_admin_session");
+            updateAdminUiState();
+        }
+
+        // CMS Action 1: Publish Notice
+        async function publishWebNotice(event) {
+            event.preventDefault();
+            if (!isWebsiteAdminLoggedIn) return;
+            const btn = document.getElementById("cmsNoticeSubmitBtn");
+            const title = document.getElementById("cmsNoticeTitle").value.trim();
+            const priority = document.getElementById("cmsNoticePriority").value;
+            const message = document.getElementById("cmsNoticeMsg").value.trim();
+
+            btn.disabled = true;
+            btn.textContent = "Publishing...";
+
+            const id = Date.now();
+            const payload = {
+                id: String(id),
+                schoolCode: SCHOOL_CODE,
+                title,
+                message,
+                targetAudience: "ALL",
+                priority,
+                date: formatTodayDDMMYYYY()
+            };
+
+            try {
+                await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/announcements/${id}.json`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                document.getElementById("cmsNoticeTitle").value = "";
+                document.getElementById("cmsNoticeMsg").value = "";
+                await loadSchoolPortalData();
+                renderAdminCmsLists();
+                showAdminToast("✓ Notice published live to Website & App!");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "🚀 Publish Notice Live";
+            }
+        }
+
+        async function deleteWebNotice(id) {
+            if (!isWebsiteAdminLoggedIn || !confirm("Delete this announcement?")) return;
+            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/announcements/${id}.json`, { method: "DELETE" });
+            await loadSchoolPortalData();
+            renderAdminCmsLists();
+            showAdminToast("✓ Notice deleted.");
+        }
+
+        // CMS Action 2: Gallery Photo Preview & Publish
+        async function previewSelectedGalleryPhoto(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            pendingGalleryBase64 = await compressImageFile(file, 960, 0.78, false);
+            document.getElementById("cmsPhotoPreviewImg").src = `data:image/jpeg;base64,${pendingGalleryBase64}`;
+            document.getElementById("cmsPhotoPreviewWrap").classList.remove("hidden");
+        }
+
+        async function publishGalleryPhoto(event) {
+            event.preventDefault();
+            if (!isWebsiteAdminLoggedIn || !pendingGalleryBase64) return;
+            const btn = document.getElementById("cmsPhotoSubmitBtn");
+            const category = document.getElementById("cmsPhotoCategory").value;
+            const caption = document.getElementById("cmsPhotoCaption").value.trim();
+
+            btn.disabled = true;
+            btn.textContent = "Uploading Photo...";
+
+            const id = Date.now();
+            const payload = {
+                id: String(id),
+                category,
+                caption,
+                date: formatTodayDDMMYYYY(),
+                photoBase64: pendingGalleryBase64
+            };
+
+            try {
+                await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/website_gallery/${id}.json`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                pendingGalleryBase64 = "";
+                document.getElementById("cmsPhotoFile").value = "";
+                document.getElementById("cmsPhotoCaption").value = "";
+                document.getElementById("cmsPhotoPreviewWrap").classList.add("hidden");
+                await loadSchoolPortalData();
+                renderAdminCmsLists();
+                showAdminToast("✓ Photo published to Website Gallery!");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "📤 Upload & Publish Photo";
+            }
+        }
+
+        async function deleteGalleryPhoto(id) {
+            if (!isWebsiteAdminLoggedIn || !confirm("Remove this photo from gallery?")) return;
+            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/website_gallery/${id}.json`, { method: "DELETE" });
+            await loadSchoolPortalData();
+            renderAdminCmsLists();
+            showAdminToast("✓ Photo removed from gallery.");
+        }
+
+        // CMS Action 3: Save Website Branding & Principal Settings
+        async function saveWebsiteSettings(event) {
+            event.preventDefault();
+            if (!isWebsiteAdminLoggedIn) return;
+            const btn = document.getElementById("cfgSaveBtn");
+            btn.disabled = true;
+            btn.textContent = "Saving Changes...";
+
+            try {
+                const schoolName = document.getElementById("cfgSchoolName").value.trim() || "Adarsha Sishu Niketan";
+                const heroBadge = document.getElementById("cfgHeroBadge").value.trim();
+                const heroTitle = document.getElementById("cfgHeroTitle").value.trim();
+                const heroDesc = document.getElementById("cfgHeroDesc").value.trim();
+                const principalName = document.getElementById("cfgPrincipalName").value.trim() || "Tapas Mondal";
+                const principalQual = document.getElementById("cfgPrincipalQual").value.trim() || "M.A., B.Ed.";
+                const sessionYear = document.getElementById("cfgSessionYear").value.trim() || "2026";
+                const principalMsg = document.getElementById("cfgPrincipalMsg").value.trim();
+                const address = document.getElementById("cfgAddress").value.trim() || "Ranirhat, Mekhliganj, Cooch Behar - 735301";
+                const phone = document.getElementById("cfgPhone").value.trim() || "9932655607";
+
+                const webCfg = {
+                    schoolName,
+                    heroBadge,
+                    heroTitle,
+                    heroDesc,
+                    principalName,
+                    principalQual,
+                    principalMsg,
+                    address,
+                    phone
+                };
+
+                await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/website_config.json`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(webCfg)
+                });
+
+                const infoPatch = { schoolName, address, phone };
+                const logoInput = document.getElementById("cfgLogoFile");
+                if (logoInput.files && logoInput.files[0]) {
+                    infoPatch.photoBase64 = await compressImageFile(logoInput.files[0], 240, 0.78, true);
+                    logoInput.value = "";
+                }
+
+                await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/info.json`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(infoPatch)
+                });
+
+                await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/profile/activeSession.json`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(sessionYear)
+                });
+
+                await loadSchoolPortalData();
+                showAdminToast("✓ School Website & Principal Settings Updated!");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "💾 Save & Publish All Website Changes";
+            }
+        }
+
+        // CMS Action 4: Enquiries & Leaves Actions
+        async function updateEnquiryStatus(id, status) {
+            if (!isWebsiteAdminLoggedIn) return;
+            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/enquiries/${id}/status.json`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(status)
+            });
+            await loadSchoolPortalData();
+            renderAdminCmsLists();
+            showAdminToast(`✓ Enquiry marked as ${status}`);
+        }
+
+        async function deleteEnquiryRecord(id) {
+            if (!isWebsiteAdminLoggedIn || !confirm("Delete this enquiry?")) return;
+            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/enquiries/${id}.json`, { method: "DELETE" });
+            await loadSchoolPortalData();
+            renderAdminCmsLists();
+        }
+
+        async function updateLeaveStatus(id, status) {
+            if (!isWebsiteAdminLoggedIn) return;
+            await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}/leave_requests/${id}/status.json`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(status)
+            });
+            await loadSchoolPortalData();
+            renderAdminCmsLists();
+            showAdminToast(`✓ Leave request ${status}`);
+        }
+
+        function renderAdminCmsLists() {
+            // Notices list
+            const notices = Object.entries(schoolDataCache.announcements || {})
+                .map(([k, v]) => ({ key: k, ...v }))
+                .sort((a, b) => Number(b.id || b.key || 0) - Number(a.id || a.key || 0));
+            document.getElementById("cmsNoticeCount").textContent = notices.length;
+            document.getElementById("cmsNoticesList").innerHTML = notices.length === 0
+                ? `<p class="text-xs text-slate-400">No announcements published yet.</p>`
+                : notices.map(n => `
+                    <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-extrabold text-slate-900">${n.title} <span class="text-[10px] text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded ml-1">${n.priority || 'NORMAL'}</span></div>
+                            <p class="text-xs text-slate-600 mt-0.5">${n.message}</p>
+                            <span class="text-[10px] text-slate-400">📅 ${n.date || ''}</span>
+                        </div>
+                        <button onclick="deleteWebNotice('${n.key}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold shrink-0">🗑 Delete</button>
+                    </div>
+                `).join("");
+
+            // Gallery list
+            const photos = Object.entries(schoolDataCache.website_gallery || {})
+                .map(([k, v]) => ({ key: k, ...v }))
+                .sort((a, b) => Number(b.id || b.key || 0) - Number(a.id || a.key || 0));
+            document.getElementById("cmsGalleryCount").textContent = photos.length;
+            document.getElementById("cmsGalleryList").innerHTML = photos.length === 0
+                ? `<p class="text-xs text-slate-400 col-span-full">No photos uploaded yet.</p>`
+                : photos.map(p => `
+                    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+                        <img src="data:image/jpeg;base64,${p.photoBase64}" class="w-full h-24 object-cover" />
+                        <div class="p-2 flex-1 flex flex-col justify-between gap-1">
+                            <div class="text-[11px] font-bold text-slate-800 line-clamp-2">${p.caption || ''}</div>
+                            <button onclick="deleteGalleryPhoto('${p.key}')" class="w-full py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[10px] font-bold">🗑 Remove</button>
+                        </div>
+                    </div>
+                `).join("");
+
+            // Enquiries list
+            const enquiries = Object.entries(schoolDataCache.enquiries || {})
+                .map(([k, v]) => ({ key: k, ...v }))
+                .sort((a, b) => Number(b.id || b.key || 0) - Number(a.id || a.key || 0));
+            document.getElementById("cmsEnquiryCount").textContent = enquiries.length;
+            document.getElementById("cmsEnquiriesList").innerHTML = enquiries.length === 0
+                ? `<p class="text-xs text-slate-400">No admission enquiries yet.</p>`
+                : enquiries.map(e => `
+                    <div class="p-3 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                            <div class="font-extrabold text-slate-900">${e.studentName} (${e.gradeClass}) <span class="px-1.5 py-0.5 rounded text-[10px] bg-blue-100 text-blue-800 ml-1">${e.status || 'NEW'}</span></div>
+                            <div class="text-slate-600">Parent: ${e.parentName} • 📞 ${e.phone} • 📅 ${e.date || ''}</div>
+                            <div class="text-slate-400 text-[11px]">${e.notes || ''}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <a href="https://wa.me/91${String(e.phone || '').replace(/\D/g,'')}" target="_blank" class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 font-bold">WhatsApp</a>
+                            <button onclick="updateEnquiryStatus('${e.key}', 'CONTACTED')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 font-bold">Contacted</button>
+                            <button onclick="deleteEnquiryRecord('${e.key}')" class="px-2 py-1 rounded bg-red-50 text-red-600 font-bold">🗑</button>
+                        </div>
+                    </div>
+                `).join("");
+
+            // Leaves list
+            const leaves = Object.entries(schoolDataCache.leave_requests || {})
+                .map(([k, v]) => ({ key: k, ...v }))
+                .sort((a, b) => Number(b.id || b.key || 0) - Number(a.id || a.key || 0));
+            document.getElementById("cmsLeaveCount").textContent = leaves.length;
+            document.getElementById("cmsLeavesList").innerHTML = leaves.length === 0
+                ? `<p class="text-xs text-slate-400">No leave requests found.</p>`
+                : leaves.map(l => `
+                    <div class="p-3 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                            <div class="font-extrabold text-slate-900">${l.applicantName} <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100">${l.status}</span></div>
+                            <div class="text-slate-600">${l.startDate} to ${l.endDate} — ${l.reason}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="updateLeaveStatus('${l.key}', 'APPROVED')" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">Approve</button>
+                            <button onclick="updateLeaveStatus('${l.key}', 'REJECTED')" class="px-2.5 py-1 rounded bg-rose-600 text-white font-bold">Reject</button>
+                        </div>
+                    </div>
+                `).join("");
+        }
+
+        function openPhotoLightbox(photoBase64, caption, category) {
+            document.getElementById("lightboxImg").src = `data:image/jpeg;base64,${photoBase64}`;
+            document.getElementById("lightboxCaption").textContent = caption || "Adarsha Sishu Niketan";
+            document.getElementById("lightboxCategory").textContent = category || "Campus Life";
+            document.getElementById("photoLightbox").classList.remove("hidden");
+        }
+
+        function closePhotoLightbox() {
+            document.getElementById("photoLightbox").classList.add("hidden");
+        }
+
+        function renderPublicGallery() {
+            const allPhotos = Object.values(schoolDataCache.website_gallery || {})
+                .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+
+            const categories = ["ALL", "Cultural & Puja", "Sports & Events", "National Days", "Campus & Class"];
+            document.getElementById("galleryCategoryFilters").innerHTML = categories.map(cat => {
+                const active = selectedGalleryCategory === cat;
+                return `<button onclick="selectedGalleryCategory='${cat}'; renderPublicGallery();" class="px-3 py-1.5 rounded-full text-xs font-bold transition ${active ? 'bg-brand-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}">${cat === 'ALL' ? 'All Moments' : cat}</button>`;
+            }).join("");
+
+            const filtered = selectedGalleryCategory === "ALL"
+                ? allPhotos
+                : allPhotos.filter(p => p.category === selectedGalleryCategory);
+
+            const grid = document.getElementById("publishedPhotosGrid");
+            const fallback = document.getElementById("defaultGalleryCards");
+
+            if (filtered.length > 0) {
+                grid.innerHTML = filtered.map(p => `
+                    <div onclick="openPhotoLightbox('${p.photoBase64}', '${String(p.caption || '').replace(/'/g, "\\'")}', '${String(p.category || '').replace(/'/g, "\\'")}')"
+                         class="group bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition cursor-pointer flex flex-col">
+                        <div class="h-48 overflow-hidden bg-slate-100 relative">
+                            <img src="data:image/jpeg;base64,${p.photoBase64}" alt="${p.caption || 'School Photo'}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                            <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/75 text-white text-[10px] font-bold backdrop-blur-sm">${p.category || 'Campus'}</span>
+                        </div>
+                        <div class="p-3.5">
+                            <h4 class="font-bold text-slate-900 text-sm line-clamp-1">${p.caption || 'School Event'}</h4>
+                            <p class="text-[11px] text-slate-400 mt-0.5">📅 ${p.date || ''}</p>
+                        </div>
+                    </div>
+                `).join("");
+                fallback.classList.toggle("hidden", allPhotos.length >= 4);
+            } else {
+                grid.innerHTML = "";
+                fallback.classList.remove("hidden");
+            }
+        }
+
         async function loadSchoolPortalData() {
             try {
                 const res = await fetch(`${RTDB_BASE}/schools/${SCHOOL_CODE}.json`);
                 const data = (await res.json()) || {};
                 schoolDataCache = data;
 
-                // 1. Logo & Profile
                 const info = data.info || {};
                 const profile = data.profile || {};
+                const cfg = data.website_config || {};
+
+                // Apply Branding & Website Config
+                const sName = cfg.schoolName || info.schoolName || "Adarsha Sishu Niketan";
+                const pName = cfg.principalName || "Tapas Mondal";
+                const pQual = cfg.principalQual || "M.A., B.Ed.";
+                const pMsg = cfg.principalMsg || `"At Adarsha Sishu Niketan, our mission is to nurture every child with strong academic fundamentals, moral discipline, and modern digital literacy. Through our real-time parent-school portal, we ensure complete transparency in attendance, daily lessons, and student progress."`;
+                const addr = cfg.address || info.address || "Ranirhat, Mekhliganj, Cooch Behar - 735301";
+                const phone = (cfg.phone || info.phone || "9932655607").replace(/\D/g, "") || "9932655607";
+                const sessionYear = profile.activeSession || "2026";
+
+                document.getElementById("navSchoolName").textContent = sName.toUpperCase();
+                document.getElementById("cardSchoolName").textContent = sName;
+                if (cfg.heroBadge) document.getElementById("heroBadgeText").innerHTML = `<span>✨</span> <span>${cfg.heroBadge}</span>`;
+                if (cfg.heroTitle) document.getElementById("heroTitleDisplay").textContent = cfg.heroTitle;
+                if (cfg.heroDesc) document.getElementById("heroDescDisplay").textContent = cfg.heroDesc;
+
+                document.getElementById("heroAddressDisplay").textContent = addr;
+                document.getElementById("formAddressDisplay").textContent = addr;
+                document.getElementById("contactAddressDisplay").textContent = addr;
+                document.getElementById("principalLocDisplay").textContent = `📍 ${addr}`;
+
+                document.getElementById("heroPhoneLink").textContent = `+91 ${phone}`;
+                document.getElementById("heroPhoneLink").href = `tel:${phone}`;
+                document.getElementById("principalPhoneLink").textContent = `📞 ${phone}`;
+                document.getElementById("principalPhoneLink").href = `tel:${phone}`;
+                document.getElementById("formPhoneDisplay").textContent = `+91 ${phone}`;
+                document.getElementById("contactPhoneLink").textContent = `+91 ${phone}`;
+                document.getElementById("contactPhoneLink").href = `tel:${phone}`;
+                document.getElementById("heroWhatsappLink").href = `https://wa.me/91${phone}?text=${encodeURIComponent("Hello " + sName + ", I would like to enquire about admission.")}`;
+                document.getElementById("floatingWhatsappBtn").href = `https://wa.me/91${phone}?text=${encodeURIComponent("Hello Principal " + pName + ", I am visiting the " + sName + " website.")}`;
+
+                document.getElementById("cardPrincipalName").textContent = pName;
+                document.getElementById("principalNameDisplay").textContent = pName;
+                document.getElementById("principalQualDisplay").textContent = pQual;
+                document.getElementById("principalMsgDisplay").textContent = pMsg;
+                document.getElementById("facultySubPrincipal").textContent = pName;
+                document.getElementById("formPrincipalName").textContent = pName;
+                document.getElementById("formPrincipalName2").textContent = pName;
+                document.getElementById("contactPrincipalDisplay").textContent = pName;
+                const initials = pName.split(" ").filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "TM";
+                document.getElementById("principalInitialsBadge").textContent = initials;
+                document.getElementById("statSession").textContent = `Jan – Dec (${sessionYear})`;
+
+                // Pre-fill Admin Settings Form
+                document.getElementById("cfgSchoolName").value = sName;
+                document.getElementById("cfgHeroBadge").value = cfg.heroBadge || "Admissions Open • Session 2026 - 2027";
+                document.getElementById("cfgHeroTitle").value = cfg.heroTitle || "Shaping Young Minds with Excellence & Values";
+                document.getElementById("cfgHeroDesc").value = cfg.heroDesc || "Welcome to Adarsha Sishu Niketan, Ranirhat, Mekhliganj, Cooch Behar. We combine strong foundational academics, caring faculty, and a 100% smart digital campus for your child's bright future.";
+                document.getElementById("cfgPrincipalName").value = pName;
+                document.getElementById("cfgPrincipalQual").value = pQual;
+                document.getElementById("cfgSessionYear").value = sessionYear;
+                document.getElementById("cfgPrincipalMsg").value = pMsg.replace(/^"|"$/g, "");
+                document.getElementById("cfgAddress").value = addr;
+                document.getElementById("cfgPhone").value = phone;
+
+                // School Logo
                 if (info.photoBase64 && info.photoBase64.length > 20) {
                     const src = info.photoBase64.startsWith("data:") ? info.photoBase64 : `data:image/jpeg;base64,${info.photoBase64}`;
                     document.getElementById("navLogoContainer").innerHTML = `<img src="${src}" alt="School Logo" class="w-full h-full object-cover" />`;
                 }
-                if (profile.activeSession) {
-                    document.getElementById("statSession").textContent = `Jan – Dec (${profile.activeSession})`;
-                }
 
-                // 2. Counts
+                // Counts
                 const studentsList = Object.values(data.students || {});
                 const batchesList = Object.values(data.batches || {});
                 const staffList = Object.values(data.staff || {});
@@ -732,14 +1504,14 @@
                 document.getElementById("statClasses").textContent = batchesList.length || "8";
                 document.getElementById("statStaff").textContent = staffList.length || "10+";
 
-                // 3. Master Subjects
+                // Master Subjects
                 const rawSubjects = info.masterSubjects || profile.masterSubjects || "Bengali, English, Mathematics, Science, Geography, History, Computer, Drawing, General Knowledge, Physical Education";
                 const subjectsArr = rawSubjects.split(",").map(s => s.trim()).filter(Boolean);
                 document.getElementById("subjectsContainer").innerHTML = subjectsArr.map(sub =>
                     `<span class="px-3.5 py-1.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-800 text-xs font-bold">📘 ${sub}</span>`
                 ).join("");
 
-                // 4. Classes Offered Grid & Admission Form Dropdown
+                // Classes Grid
                 const defaultBatches = [
                     { batchName: "Nursery", sections: "A, B", subjects: "Bengali, English, Numbers, Drawing, Rhymes" },
                     { batchName: "LKG", sections: "A, B", subjects: "Bengali, English, Mathematics, Drawing, General Knowledge" },
@@ -771,7 +1543,7 @@
                     selectEl.innerHTML = `<option value="">Select Target Class</option>` + batchesList.map(b => `<option value="${b.batchName}">${b.batchName}</option>`).join("");
                 }
 
-                // 5. Announcements & Top Ticker
+                // Announcements & Ticker
                 if (announcementsList.length > 0) {
                     document.getElementById("topTickerText").textContent = announcementsList.map(a => `🔔 [${a.date || "Notice"}] ${a.title}: ${a.message}`).join("   •   ");
                     document.getElementById("noticesContainer").innerHTML = announcementsList.slice(0, 6).map(a => `
@@ -799,19 +1571,19 @@
                         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-800">HELPLINE</span>
                             <h4 class="font-extrabold text-slate-900 text-base">Office Hours & Direct Enquiry</h4>
-                            <p class="text-xs sm:text-sm text-slate-600">Visit our Ranirhat campus during school hours or call Principal Tapas Mondal at +91 9932655607.</p>
+                            <p class="text-xs sm:text-sm text-slate-600">Visit our Ranirhat campus during school hours or call Principal ${pName} at +91 ${phone}.</p>
                         </div>
                     `;
                 }
 
-                // 6. Faculty Showcase
+                // Faculty Showcase
                 const principalCard = `
                     <div class="bg-slate-800/90 border border-amber-500/40 rounded-2xl p-5 flex items-center gap-4">
-                        <div class="w-14 h-14 rounded-2xl bg-amber-500 text-slate-950 font-black text-xl flex items-center justify-center shrink-0">TM</div>
+                        <div class="w-14 h-14 rounded-2xl bg-amber-500 text-slate-950 font-black text-xl flex items-center justify-center shrink-0">${initials}</div>
                         <div>
                             <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Principal</span>
-                            <h4 class="font-extrabold text-white text-base mt-1">Tapas Mondal</h4>
-                            <p class="text-xs text-slate-300">M.A., B.Ed. • Head of Institution</p>
+                            <h4 class="font-extrabold text-white text-base mt-1">${pName}</h4>
+                            <p class="text-xs text-slate-300">${pQual} • Head of Institution</p>
                         </div>
                     </div>
                 `;
@@ -832,6 +1604,10 @@
                     `;
                 }).join("");
                 document.getElementById("facultyGrid").innerHTML = principalCard + staffCards;
+
+                // Render Photo Gallery
+                renderPublicGallery();
+                if (isWebsiteAdminLoggedIn) renderAdminCmsLists();
 
             } catch (e) {
                 console.error("Error syncing school data:", e);
@@ -935,12 +1711,10 @@
                 document.getElementById("stAvatar").innerHTML = `<img src="${src}" class="w-full h-full object-cover" />`;
             }
 
-            // Attendance
             const attList = Object.values(schoolDataCache.attendance || {}).filter(a => String(a.studentId) === String(st.id));
             document.getElementById("stPresentCount").textContent = attList.filter(a => a.status === "PRESENT").length;
             document.getElementById("stAbsentCount").textContent = attList.filter(a => a.status === "ABSENT").length;
 
-            // Fees
             const feeMap = Object.assign({}, schoolDataCache.fees || {}, schoolDataCache.fee_records || {});
             const stFees = Object.values(feeMap).filter(f => String(f.studentId) === String(st.id));
             const totalPaid = stFees.reduce((acc, f) => acc + (parseFloat(f.amountPaid) || 0), 0);
@@ -958,7 +1732,6 @@
                     </div>
                 `).join("");
 
-            // Homework
             const hwList = Object.values(schoolDataCache.homework || {}).filter(h =>
                 String(h.gradeClass || "").toLowerCase() === String(st.gradeClass || "").toLowerCase()
             );
@@ -974,7 +1747,6 @@
                     </div>
                 `).join("");
 
-            // Classwork & Study Material
             const cwList = Object.values(schoolDataCache.classwork || {}).filter(c =>
                 String(c.gradeClass || "").toLowerCase() === String(st.gradeClass || "").toLowerCase()
             );
@@ -990,7 +1762,6 @@
                     </div>
                 `).join("");
 
-            // Leave requests
             const leaves = Object.values(schoolDataCache.leave_requests || {}).filter(l =>
                 String(l.applicantName || "").toLowerCase().includes(String(st.name || "").toLowerCase())
             );
@@ -1035,7 +1806,15 @@
             renderStudentPortalDashboard(loggedInStudent);
         }
 
-        // Initialize on load
+        // Restore saved Admin session if active
+        try {
+            const savedAdmin = JSON.parse(localStorage.getItem("asn_web_admin_session") || "null");
+            if (savedAdmin && savedAdmin.code === SCHOOL_CODE) {
+                isWebsiteAdminLoggedIn = true;
+            }
+        } catch (_) {}
+
+        updateAdminUiState();
         loadSchoolPortalData();
     </script>
 </body>
