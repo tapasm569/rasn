@@ -199,6 +199,7 @@ fun AppNavHost(
     val saveableStateHolder = rememberSaveableStateHolder()
     val activeRoute = navController.currentRoute
 
+    CompositionLocalProvider(LocalIsDesktop provides isDesktopAdmin) {
     SchoolAppTheme(
         isDark = isDarkTheme,
         onToggleTheme = { isDarkTheme = !isDarkTheme }
@@ -1277,5 +1278,6 @@ private fun DesktopQuickActionChip(
             fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
         )
+    }
     }
 }

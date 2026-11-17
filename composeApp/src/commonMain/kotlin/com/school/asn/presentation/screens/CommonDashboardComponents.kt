@@ -801,142 +801,146 @@ fun SubjectDropdownSelector(
     }
 }
 
-
-
-
 // ============================================================================
-// UNIVERSAL INTERACTIVE WINDOWS SCROLLBARS FOR PAGES, POPUPS & MENUS
+// UNIVERSAL INTERACTIVE WINDOWS SCROLLBARS (WINDOWS DESKTOP ONLY)
 // ============================================================================
+
+val LocalIsDesktop = staticCompositionLocalOf { false }
 
 @Composable
 fun Modifier.verticalScroll(
     state: ScrollState,
     enabled: Boolean = true
-): Modifier = this.composed {
-    val scope = rememberCoroutineScope()
-    val railWidth = 18.dp
-    val btnHeight = 22.dp
+): Modifier {
+    if (!LocalIsDesktop.current) {
+        return this.foundationVerticalScroll(state = state, enabled = enabled)
+    }
+    return this.composed {
+        val scope = rememberCoroutineScope()
+        val railWidth = 18.dp
+        val btnHeight = 22.dp
 
-    Modifier
-        .pointerInput(state, enabled) {
-            if (!enabled) return@pointerInput
-            val railPx = railWidth.toPx()
-            val btnPx = btnHeight.toPx()
-            detectTapGestures { offset ->
-                if (state.maxValue > 0 && offset.x >= size.width - railPx - 4.dp.toPx()) {
-                    when {
-                        offset.y <= btnPx -> {
-                            scope.launch {
-                                state.animateScrollTo((state.value - 260).coerceAtLeast(0))
+        Modifier
+            .pointerInput(state, enabled) {
+                if (!enabled) return@pointerInput
+                val railPx = railWidth.toPx()
+                val btnPx = btnHeight.toPx()
+                detectTapGestures { offset ->
+                    if (state.maxValue > 0 && offset.x >= size.width - railPx - 4.dp.toPx()) {
+                        when {
+                            offset.y <= btnPx -> {
+                                scope.launch {
+                                    state.animateScrollTo((state.value - 260).coerceAtLeast(0))
+                                }
+                            }
+                            offset.y >= size.height - btnPx -> {
+                                scope.launch {
+                                    state.animateScrollTo((state.value + 260).coerceAtMost(state.maxValue))
+                                }
+                            }
+                            else -> {
+                                val trackHeight = (size.height - 2 * btnPx).coerceAtLeast(1f)
+                                val frac = ((offset.y - btnPx) / trackHeight).coerceIn(0f, 1f)
+                                scope.launch {
+                                    state.animateScrollTo((frac * state.maxValue).toInt())
+                                }
                             }
                         }
-                        offset.y >= size.height - btnPx -> {
-                            scope.launch {
-                                state.animateScrollTo((state.value + 260).coerceAtMost(state.maxValue))
-                            }
-                        }
-                        else -> {
+                    }
+                }
+            }
+            .pointerInput(state, enabled) {
+                if (!enabled) return@pointerInput
+                val railPx = railWidth.toPx()
+                val btnPx = btnHeight.toPx()
+                var isDraggingRail = false
+                detectVerticalDragGestures(
+                    onDragStart = { startOffset ->
+                        isDraggingRail = state.maxValue > 0 && startOffset.x >= size.width - railPx - 8.dp.toPx()
+                    },
+                    onDragEnd = { isDraggingRail = false },
+                    onDragCancel = { isDraggingRail = false },
+                    onVerticalDrag = { change, dragAmount ->
+                        if (isDraggingRail && state.maxValue > 0) {
+                            change.consume()
                             val trackHeight = (size.height - 2 * btnPx).coerceAtLeast(1f)
-                            val frac = ((offset.y - btnPx) / trackHeight).coerceIn(0f, 1f)
+                            val deltaScroll = (dragAmount / trackHeight) * state.maxValue
                             scope.launch {
-                                state.animateScrollTo((frac * state.maxValue).toInt())
+                                state.scrollBy(deltaScroll)
                             }
                         }
                     }
-                }
+                )
             }
-        }
-        .pointerInput(state, enabled) {
-            if (!enabled) return@pointerInput
-            val railPx = railWidth.toPx()
-            val btnPx = btnHeight.toPx()
-            var isDraggingRail = false
-            detectVerticalDragGestures(
-                onDragStart = { startOffset ->
-                    isDraggingRail = state.maxValue > 0 && startOffset.x >= size.width - railPx - 8.dp.toPx()
-                },
-                onDragEnd = { isDraggingRail = false },
-                onDragCancel = { isDraggingRail = false },
-                onVerticalDrag = { change, dragAmount ->
-                    if (isDraggingRail && state.maxValue > 0) {
-                        change.consume()
-                        val trackHeight = (size.height - 2 * btnPx).coerceAtLeast(1f)
-                        val deltaScroll = (dragAmount / trackHeight) * state.maxValue
-                        scope.launch {
-                            state.scrollBy(deltaScroll)
-                        }
+            .drawWithContent {
+                drawContent()
+                if (enabled && state.maxValue > 0 && size.height > 60.dp.toPx()) {
+                    val railW = 14.dp.toPx()
+                    val btnH = 20.dp.toPx()
+                    val leftX = size.width - railW - 2.dp.toPx()
+
+                    // Track background
+                    drawRoundRect(
+                        color = Color(0xFF94A3B8).copy(alpha = 0.22f),
+                        topLeft = Offset(leftX, 2.dp.toPx()),
+                        size = Size(railW, size.height - 4.dp.toPx()),
+                        cornerRadius = CornerRadius(7.dp.toPx(), 7.dp.toPx())
+                    )
+
+                    // Up Button Box (▲)
+                    drawRoundRect(
+                        color = Color(0xFF475569).copy(alpha = 0.75f),
+                        topLeft = Offset(leftX + 1.dp.toPx(), 2.dp.toPx()),
+                        size = Size(railW - 2.dp.toPx(), btnH),
+                        cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
+                    )
+                    val upPath = Path().apply {
+                        val cx = leftX + railW / 2f
+                        val cy = 2.dp.toPx() + btnH / 2f
+                        moveTo(cx, cy - 3.dp.toPx())
+                        lineTo(cx - 4.dp.toPx(), cy + 3.dp.toPx())
+                        lineTo(cx + 4.dp.toPx(), cy + 3.dp.toPx())
+                        close()
                     }
+                    drawPath(upPath, color = Color.White)
+
+                    // Down Button Box (▼)
+                    val downTop = size.height - btnH - 2.dp.toPx()
+                    drawRoundRect(
+                        color = Color(0xFF475569).copy(alpha = 0.75f),
+                        topLeft = Offset(leftX + 1.dp.toPx(), downTop),
+                        size = Size(railW - 2.dp.toPx(), btnH),
+                        cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
+                    )
+                    val downPath = Path().apply {
+                        val cx = leftX + railW / 2f
+                        val cy = downTop + btnH / 2f
+                        moveTo(cx, cy + 3.dp.toPx())
+                        lineTo(cx - 4.dp.toPx(), cy - 3.dp.toPx())
+                        lineTo(cx + 4.dp.toPx(), cy - 3.dp.toPx())
+                        close()
+                    }
+                    drawPath(downPath, color = Color.White)
+
+                    // Proportional Thumb
+                    val trackTop = btnH + 4.dp.toPx()
+                    val trackHeight = (size.height - 2 * btnH - 8.dp.toPx()).coerceAtLeast(16.dp.toPx())
+                    val totalContent = size.height + state.maxValue
+                    val thumbHeight = ((size.height / totalContent) * trackHeight).coerceIn(24.dp.toPx(), trackHeight)
+                    val scrollFraction = (state.value.toFloat() / state.maxValue.toFloat()).coerceIn(0f, 1f)
+                    val thumbTop = trackTop + scrollFraction * (trackHeight - thumbHeight)
+
+                    drawRoundRect(
+                        color = Color(0xFF2563EB).copy(alpha = 0.85f),
+                        topLeft = Offset(leftX + 2.dp.toPx(), thumbTop),
+                        size = Size(railW - 4.dp.toPx(), thumbHeight),
+                        cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
+                    )
                 }
-            )
-        }
-        .drawWithContent {
-            drawContent()
-            if (enabled && state.maxValue > 0 && size.height > 60.dp.toPx()) {
-                val railW = 14.dp.toPx()
-                val btnH = 20.dp.toPx()
-                val leftX = size.width - railW - 2.dp.toPx()
-
-                // Track background
-                drawRoundRect(
-                    color = Color(0xFF94A3B8).copy(alpha = 0.22f),
-                    topLeft = Offset(leftX, 2.dp.toPx()),
-                    size = Size(railW, size.height - 4.dp.toPx()),
-                    cornerRadius = CornerRadius(7.dp.toPx(), 7.dp.toPx())
-                )
-
-                // Up Button Box (▲)
-                drawRoundRect(
-                    color = Color(0xFF475569).copy(alpha = 0.75f),
-                    topLeft = Offset(leftX + 1.dp.toPx(), 2.dp.toPx()),
-                    size = Size(railW - 2.dp.toPx(), btnH),
-                    cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
-                )
-                val upPath = Path().apply {
-                    val cx = leftX + railW / 2f
-                    val cy = 2.dp.toPx() + btnH / 2f
-                    moveTo(cx, cy - 3.dp.toPx())
-                    lineTo(cx - 4.dp.toPx(), cy + 3.dp.toPx())
-                    lineTo(cx + 4.dp.toPx(), cy + 3.dp.toPx())
-                    close()
-                }
-                drawPath(upPath, color = Color.White)
-
-                // Down Button Box (▼)
-                val downTop = size.height - btnH - 2.dp.toPx()
-                drawRoundRect(
-                    color = Color(0xFF475569).copy(alpha = 0.75f),
-                    topLeft = Offset(leftX + 1.dp.toPx(), downTop),
-                    size = Size(railW - 2.dp.toPx(), btnH),
-                    cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
-                )
-                val downPath = Path().apply {
-                    val cx = leftX + railW / 2f
-                    val cy = downTop + btnH / 2f
-                    moveTo(cx, cy + 3.dp.toPx())
-                    lineTo(cx - 4.dp.toPx(), cy - 3.dp.toPx())
-                    lineTo(cx + 4.dp.toPx(), cy - 3.dp.toPx())
-                    close()
-                }
-                drawPath(downPath, color = Color.White)
-
-                // Proportional Thumb
-                val trackTop = btnH + 4.dp.toPx()
-                val trackHeight = (size.height - 2 * btnH - 8.dp.toPx()).coerceAtLeast(16.dp.toPx())
-                val totalContent = size.height + state.maxValue
-                val thumbHeight = ((size.height / totalContent) * trackHeight).coerceIn(24.dp.toPx(), trackHeight)
-                val scrollFraction = (state.value.toFloat() / state.maxValue.toFloat()).coerceIn(0f, 1f)
-                val thumbTop = trackTop + scrollFraction * (trackHeight - thumbHeight)
-
-                drawRoundRect(
-                    color = Color(0xFF2563EB).copy(alpha = 0.85f),
-                    topLeft = Offset(leftX + 2.dp.toPx(), thumbTop),
-                    size = Size(railW - 4.dp.toPx(), thumbHeight),
-                    cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
-                )
             }
-        }
-        .then(Modifier.foundationVerticalScroll(state = state, enabled = enabled))
-        .padding(end = if (state.maxValue > 0) 16.dp else 0.dp)
+            .then(Modifier.foundationVerticalScroll(state = state, enabled = enabled))
+            .padding(end = if (state.maxValue > 0) 16.dp else 0.dp)
+    }
 }
 
 @Composable
@@ -950,7 +954,20 @@ fun LazyColumn(
     userScrollEnabled: Boolean = true,
     content: LazyListScope.() -> Unit
 ) {
-    val scope = rememberCoroutineScope()
+    if (!LocalIsDesktop.current) {
+        androidx.compose.foundation.lazy.LazyColumn(
+            modifier = modifier,
+            state = state,
+            contentPadding = contentPadding,
+            reverseLayout = reverseLayout,
+            verticalArrangement = verticalArrangement,
+            horizontalAlignment = horizontalAlignment,
+            userScrollEnabled = userScrollEnabled,
+            content = content
+        )
+        return
+    }
+
     val canScroll = state.canScrollForward || state.canScrollBackward
 
     Box(modifier = modifier) {
@@ -1072,7 +1089,7 @@ fun InteractiveLazyColumnScrollbar(
     }
 }
 
-// Desktop & Mobile Compatible Scrollable Modal Sheet (Replaces broken Material3 ModalBottomSheet)
+// Native BottomSheet on Android; Desktop Scrollable Dialog Sheet on Windows
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ModalBottomSheet(
@@ -1087,6 +1104,22 @@ fun ModalBottomSheet(
     dragHandle: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    if (!LocalIsDesktop.current) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = onDismissRequest,
+            modifier = modifier,
+            sheetState = sheetState,
+            shape = shape,
+            containerColor = containerColor,
+            contentColor = contentColor,
+            tonalElevation = tonalElevation,
+            scrimColor = scrimColor,
+            dragHandle = dragHandle ?: { BottomSheetDefaults.DragHandle() },
+            content = content
+        )
+        return
+    }
+
     Dialog(onDismissRequest = onDismissRequest) {
         Surface(
             shape = RoundedCornerShape(24.dp),
