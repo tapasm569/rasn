@@ -1,11 +1,29 @@
 package com.school.asn
 
 import android.app.Application
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.window.WindowDraggableArea
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPainter
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
@@ -21,13 +39,14 @@ import kotlinx.coroutines.Dispatchers
 import java.awt.Dimension
 import java.awt.Font
 import java.awt.GradientPaint
+import java.awt.GraphicsEnvironment
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
-import javax.imageio.ImageIO
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.Properties
+import javax.imageio.ImageIO
 
 private fun createSchoolWindowIcon(): BufferedImage {
     try {
@@ -85,6 +104,38 @@ private fun initDesktopFirebase(appDataDir: File) {
     }
 }
 
+@Composable
+private fun WindowsCaptionButton(
+    symbol: String,
+    isCloseButton: Boolean = false,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val bgColor = when {
+        isHovered && isCloseButton -> Color(0xFFE81123)
+        isHovered -> Color.White.copy(alpha = 0.14f)
+        else -> Color.Transparent
+    }
+
+    Box(
+        modifier = Modifier
+            .width(46.dp)
+            .fillMaxHeight()
+            .background(bgColor)
+            .hoverable(interactionSource)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = symbol,
+            color = Color.White,
+            fontSize = if (isCloseButton) 14.sp else 13.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
 fun main() {
     val appDataDir = File(System.getProperty("user.home"), ".adarsha_sishu_niketan").apply {
         mkdirs()
@@ -102,23 +153,111 @@ fun main() {
         .build()
 
     val windowIcon = createSchoolWindowIcon()
+    val maxBounds = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+    val initialWidth = minOf(1280, (maxBounds.width * 0.92).toInt()).coerceAtLeast(960)
+    val initialHeight = minOf(800, (maxBounds.height * 0.90).toInt()).coerceAtLeast(620)
 
     application {
         val windowState = rememberWindowState(
-            size = DpSize(1360.dp, 860.dp),
+            size = DpSize(initialWidth.dp, initialHeight.dp),
             position = WindowPosition.Aligned(Alignment.Center)
         )
         Window(
             onCloseRequest = ::exitApplication,
             state = windowState,
             title = "Adarsha Sishu Niketan (ASN001) - Windows Administrator ERP",
-            icon = windowIcon.toPainter()
+            icon = windowIcon.toPainter(),
+            undecorated = true,
+            resizable = true
         ) {
-            window.minimumSize = Dimension(1024, 680)
-            AppNavHost(
-                database = database,
-                isDesktopAdmin = true
-            )
+            LaunchedEffect(Unit) {
+                window.minimumSize = Dimension(960, 620)
+                window.maximizedBounds = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+            }
+
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Standard Windows Title Bar with Draggable Area & Window Controls
+                Surface(
+                    color = Color(0xFF0B1120),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(38.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        WindowDraggableArea(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(Color(0xFF2563EB)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "ASN",
+                                        color = Color.White,
+                                        fontSize = 8.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                                Text(
+                                    text = "Adarsha Sishu Niketan (ASN001) - Windows Administrator ERP",
+                                    color = Color(0xFFE2E8F0),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        // Minimize, Maximize/Restore, and Close Buttons
+                        Row(modifier = Modifier.fillMaxHeight()) {
+                            WindowsCaptionButton(
+                                symbol = "—",
+                                onClick = { windowState.isMinimized = true }
+                            )
+                            WindowsCaptionButton(
+                                symbol = if (windowState.placement == WindowPlacement.Maximized) "❐" else "□",
+                                onClick = {
+                                    windowState.placement =
+                                        if (windowState.placement == WindowPlacement.Maximized) {
+                                            WindowPlacement.Floating
+                                        } else {
+                                            WindowPlacement.Maximized
+                                        }
+                                }
+                            )
+                            WindowsCaptionButton(
+                                symbol = "✕",
+                                isCloseButton = true,
+                                onClick = ::exitApplication
+                            )
+                        }
+                    }
+                }
+
+                // Main Desktop ERP Content
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    AppNavHost(
+                        database = database,
+                        isDesktopAdmin = true
+                    )
+                }
+            }
         }
     }
 }
