@@ -318,36 +318,92 @@ val primaryColor = MaterialTheme.colorScheme.primary
                 )
             }
 
-            // Row 1: Fees, Exams, Classwork, Homework
+            // Responsive 3x3 Action Grid (Auto-adjusts to all Android screen sizes)
             item {
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    
-                    StudentModernActionTile(
-                        title = "Result",
-                        icon = "📊",
-                        badgeColor = Color(0xFFEFF6FF),
-                        onClick = { showResultDialog = true }
-                    )
-StudentModernActionTile("Fees", "💰", Color(0xFFDCFCE7), onClick = { activeModal = "FEES" })
-                    StudentModernActionTile("Exams", "📝", Color(0xFFE0F2FE), onClick = { activeModal = "EXAMS" })
-                    StudentModernActionTile("Classwork", "🖥️", Color(0xFFFEF3C7), onClick = { activeModal = "CLASSWORK" })
-                    StudentModernActionTile("Homework", "📖", Color(0xFFFFE4E6), onClick = { activeModal = "HOMEWORK" })
-                }
-            }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        StudentModernActionTile(
+                            title = "Result",
+                            icon = "📊",
+                            badgeColor = Color(0xFFEFF6FF),
+                            modifier = Modifier.weight(1f),
+                            onClick = { showResultDialog = true }
+                        )
+                        StudentModernActionTile(
+                            title = "Fees",
+                            icon = "💰",
+                            badgeColor = Color(0xFFDCFCE7),
+                            modifier = Modifier.weight(1f),
+                            onClick = { activeModal = "FEES" }
+                        )
+                        StudentModernActionTile(
+                            title = "Exams",
+                            icon = "📝",
+                            badgeColor = Color(0xFFE0F2FE),
+                            modifier = Modifier.weight(1f),
+                            onClick = { activeModal = "EXAMS" }
+                        )
+                    }
 
-            // Row 2: Live Class, Question Bank & Leave
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    StudentModernActionTile("Study Material", "📑", Color(0xFFE0E7FF), onClick = { activeModal = "QUESTION_BANK" })
-                    StudentModernActionTile("Timetable", "🗓️", Color(0xFFDBEAFE), onClick = { activeModal = "TIMETABLE" })
-                    StudentModernActionTile("Live Class", "⏱️", Color(0xFFFFEDD5), onClick = { activeModal = "LIVE" })
-                    StudentModernActionTile("Leave", "➖", Color(0xFFFEF9C3), onClick = { activeModal = "LEAVE" })
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        StudentModernActionTile(
+                            title = "Classwork",
+                            icon = "🖥️",
+                            badgeColor = Color(0xFFFEF3C7),
+                            modifier = Modifier.weight(1f),
+                            onClick = { activeModal = "CLASSWORK" }
+                        )
+                        StudentModernActionTile(
+                            title = "Homework",
+                            icon = "📖",
+                            badgeColor = Color(0xFFFFE4E6),
+                            modifier = Modifier.weight(1f),
+                            onClick = { activeModal = "HOMEWORK" }
+                        )
+                        StudentModernActionTile(
+                            title = "Study Material",
+                            icon = "📑",
+                            badgeColor = Color(0xFFE0E7FF),
+                            modifier = Modifier.weight(1f),
+                            onClick = { activeModal = "QUESTION_BANK" }
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        StudentModernActionTile(
+                            title = "Timetable",
+                            icon = "🗓️",
+                            badgeColor = Color(0xFFDBEAFE),
+                            modifier = Modifier.weight(1f),
+                            onClick = { activeModal = "TIMETABLE" }
+                        )
+                        StudentModernActionTile(
+                            title = "Live Class",
+                            icon = "⏱️",
+                            badgeColor = Color(0xFFFFEDD5),
+                            modifier = Modifier.weight(1f),
+                            onClick = { activeModal = "LIVE" }
+                        )
+                        StudentModernActionTile(
+                            title = "Leave",
+                            icon = "➖",
+                            badgeColor = Color(0xFFFEF9C3),
+                            modifier = Modifier.weight(1f),
+                            onClick = { activeModal = "LEAVE" }
+                        )
+                    }
                 }
             }
 
@@ -973,40 +1029,7 @@ StudentModernActionTile("Fees", "💰", Color(0xFFDCFCE7), onClick = { activeMod
             }
         }
 
-        if (activeModal == "ANNOUNCEMENTS") {
-            ModalBottomSheet(
-                onDismissRequest = { activeModal = null },
-                containerColor = Color.White,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text("Announcements & Notices", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF1E293B))
-                    LazyColumn(modifier = Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(studentAnnouncements) { ann ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Column(modifier = Modifier.padding(14.dp)) {
-                                    Text(ann.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF1E293B))
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(ann.message, fontSize = 13.sp, color = Color(0xFF334155))
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text("📅 ${ann.date}", fontSize = 11.sp, color = Color.Gray)
-                                }
-                            }
-                        }
-                    }
-                    Button(onClick = { activeModal = null }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
-                        Text("Close")
-                    }
-                }
-            }
-        }
+
 
         // 5B. CLASS TIMETABLE MODAL
         if (activeModal == "TIMETABLE") {
@@ -1262,31 +1285,44 @@ fun StudentModernActionTile(
     title: String,
     icon: String,
     badgeColor: Color,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clickable { onClick() }
-            .padding(4.dp)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        shadowElevation = 1.dp,
+        modifier = modifier
     ) {
-        Box(
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .size(62.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(badgeColor),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .padding(vertical = 10.dp, horizontal = 4.dp)
         ) {
-            Text(icon, fontSize = 28.sp)
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(badgeColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(icon, fontSize = 24.sp)
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = title,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.5.sp,
+                color = Color(0xFF334155),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            title,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
-            color = Color(0xFF334155),
-            textAlign = TextAlign.Center
-        )
     }
 }
 
@@ -1302,14 +1338,17 @@ fun AttendancePill(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(color)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 8.dp, horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            "$label $count",
+            text = "$label $count",
             color = textColor,
             fontWeight = FontWeight.Bold,
-            fontSize = 12.sp
+            fontSize = 11.5.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
     }
 }
@@ -1328,7 +1367,4 @@ fun StatBox(label: String, value: String, bgColor: Color, textColor: Color) {
             Text(value, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = textColor)
         }
     }
-
-    
-
 }
