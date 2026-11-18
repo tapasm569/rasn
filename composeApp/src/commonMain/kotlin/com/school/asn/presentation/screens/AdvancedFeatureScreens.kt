@@ -209,7 +209,6 @@ fun LeaveManagementScreen(
             item { Spacer(modifier = Modifier.height(20.dp)) }
         }
 
-        }
     }
 }
 
@@ -815,7 +814,7 @@ fun OnlineClassesScreen(
     var subject by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var meetingUrl by remember { mutableStateOf("") }
-    var classDate by remember { mutableStateOf(getSystemCurrentDate()) }
+    var classDate by remember { mutableStateOf("") }
     var classTime by remember { mutableStateOf("10:00 AM") }
 
     val filtered = if (selectedClassFilter == "ALL") {
@@ -1004,7 +1003,7 @@ fun OnlineClassesScreen(
                         CustomRoundedInput(value = title, onValueChange = { title = it }, placeholder = "Class Topic / Title")
                         DropdownTriggerInput(
                             label = "Class Date",
-                            value = classDate,
+                            value = classDate.ifBlank { "Select Date" },
                             onClick = { showDatePicker = true }
                         )
                         CustomRoundedInput(value = classTime, onValueChange = { classTime = it }, placeholder = "Class Time (e.g. 10:00 AM)")
