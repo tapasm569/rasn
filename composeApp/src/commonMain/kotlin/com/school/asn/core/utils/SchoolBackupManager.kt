@@ -50,6 +50,15 @@ class SchoolBackupManager(private val database: AppDatabase) {
         }
     }
 
+    private fun asMapList(value: Any?): List<Map<*, *>> {
+        val list = value as? List<*> ?: return emptyList()
+        val out = mutableListOf<Map<*, *>>()
+        for (item in list) {
+            if (item is Map<*, *>) out.add(item)
+        }
+        return out
+    }
+
     private fun getBoolean(map: Map<*, *>, key: String, default: Boolean = true): Boolean {
         val v = map[key]
         return when (v) {
@@ -284,7 +293,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 1. Batches
-            val batches = (root["batches"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val batches = asMapList(root["batches"])
             batches.forEach { b ->
                 database.batchDao().insertBatch(
                     BatchEntity(
@@ -301,7 +310,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 2. Students
-            val students = (root["students"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val students = asMapList(root["students"])
             students.forEach { s ->
                 database.studentDao().insertStudent(
                     StudentEntity(
@@ -330,7 +339,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 3. Staff
-            val staff = (root["staff"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val staff = asMapList(root["staff"])
             staff.forEach { st ->
                 database.staffDao().insertStaff(
                     StaffEntity(
@@ -353,7 +362,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 4. Fees (with full breakdown)
-            val fees = (root["fees"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val fees = asMapList(root["fees"])
             fees.forEach { f ->
                 database.feeDao().insertFeeRecord(
                     FeeRecordEntity(
@@ -376,7 +385,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 5. Late Fee Rules
-            val lateFeeRules = (root["lateFeeRules"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val lateFeeRules = asMapList(root["lateFeeRules"])
             if (lateFeeRules.isNotEmpty()) {
                 val parsedRules = lateFeeRules.map { r ->
                     LateFeeRuleEntity(
@@ -390,7 +399,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 6. Expenses
-            val expenses = (root["expenses"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val expenses = asMapList(root["expenses"])
             expenses.forEach { e ->
                 database.expenseDao().insertExpense(
                     ExpenseEntity(
@@ -406,7 +415,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 7. Attendance
-            val attendance = (root["attendance"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val attendance = asMapList(root["attendance"])
             if (attendance.isNotEmpty()) {
                 val attEntities = attendance.map { a ->
                     AttendanceEntity(
@@ -425,7 +434,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 8. Exam Definitions
-            val examDefs = (root["examDefinitions"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val examDefs = asMapList(root["examDefinitions"])
             examDefs.forEach { ex ->
                 val rawId = getLong(ex, "id", 0L)
                 val insertedId = database.examDao().insertExamDefinition(
@@ -439,7 +448,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
                     )
                 )
                 val examId = if (rawId > 0L) rawId else insertedId
-                val subMaps = (ex["subjects"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+                val subMaps = asMapList(ex["subjects"])
                 if (subMaps.isNotEmpty()) {
                     database.examDao().deleteComponentsForExam(examId)
                     database.examDao().deleteExamSubjects(examId)
@@ -460,7 +469,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
                     val compEntities = mutableListOf<ExamSubjectComponentEntity>()
                     subMaps.forEachIndexed { sIdx, sm ->
                         val sid = subIds.getOrNull(sIdx) ?: return@forEachIndexed
-                        val compMaps = (sm["components"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+                        val compMaps = asMapList(sm["components"])
                         compMaps.forEachIndexed { cPos, cm ->
                             val cName = getString(cm, "componentName")
                             if (cName.isNotBlank()) {
@@ -482,7 +491,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 9. Exam Results
-            val examResults = (root["examResults"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val examResults = asMapList(root["examResults"])
             examResults.forEach { r ->
                 val rawId = getLong(r, "id", 0L)
                 val insertedId = database.examDao().insertExamResult(
@@ -503,7 +512,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
                     )
                 )
                 val resId = if (rawId > 0L) rawId else insertedId
-                val compMaps = (r["components"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+                val compMaps = asMapList(r["components"])
                 database.examDao().deleteExamResultComponents(resId)
                 val compEntities = compMaps.mapIndexedNotNull { cPos, cm ->
                     val cName = getString(cm, "componentName")
@@ -522,7 +531,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 10. Timetables
-            val timetables = (root["timetables"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val timetables = asMapList(root["timetables"])
             timetables.forEach { t ->
                 database.timetableDao().insertTimetable(
                     TimetableEntity(
@@ -539,7 +548,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 11. Enquiries
-            val enquiries = (root["enquiries"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val enquiries = asMapList(root["enquiries"])
             enquiries.forEach { e ->
                 database.enquiryDao().insertEnquiry(
                     EnquiryEntity(
@@ -557,7 +566,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 12. Announcements
-            val announcements = (root["announcements"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val announcements = asMapList(root["announcements"])
             announcements.forEach { a ->
                 database.announcementDao().insertAnnouncement(
                     AnnouncementEntity(
@@ -573,7 +582,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 13. Leave Requests
-            val leaves = (root["leaveRequests"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val leaves = asMapList(root["leaveRequests"])
             leaves.forEach { l ->
                 database.leaveDao().insertLeave(
                     LeaveRequestEntity(
@@ -590,7 +599,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 14. Staff Logs
-            val staffLogs = (root["staffLogs"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val staffLogs = asMapList(root["staffLogs"])
             staffLogs.forEach { sl ->
                 database.staffLogDao().insertStaffLog(
                     StaffLogEntity(
@@ -608,7 +617,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 15. Online Classes
-            val onlineClasses = (root["onlineClasses"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val onlineClasses = asMapList(root["onlineClasses"])
             onlineClasses.forEach { oc ->
                 database.onlineClassDao().insertOnlineClass(
                     OnlineClassEntity(
@@ -625,7 +634,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             // 16. Question Bank / Study Materials
-            val questionBank = (root["questionBank"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            val questionBank = asMapList(root["questionBank"])
             questionBank.forEach { qb ->
                 database.questionBankDao().insertQuestion(
                     QuestionBankEntity(

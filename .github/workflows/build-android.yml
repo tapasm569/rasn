@@ -27,6 +27,10 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Debug APK
+        env:
+          ASN_STORE_PASSWORD: ${{ secrets.ASN_STORE_PASSWORD }}
+          ASN_KEY_ALIAS: ${{ secrets.ASN_KEY_ALIAS }}
+          ASN_KEY_PASSWORD: ${{ secrets.ASN_KEY_PASSWORD }}
         run: ./gradlew :composeApp:assembleDebug --stacktrace
 
       - name: Publish APK to GitHub Release
@@ -35,7 +39,7 @@ jobs:
         run: |
           APK_FILE=$(find composeApp/build/outputs/apk/debug -name "*.apk" | head -n 1)
           cp "$APK_FILE" Adarsha-Sishu-Niketan.apk
-          gh release view latest-build >/dev/null 2>&1 || gh release create latest-build --title "Latest Build (Adarsha Sishu Niketan)" --notes "Automated Android & Windows build"
+          (gh release view latest-build >/dev/null 2>&1 || gh release create latest-build --title "Latest Build (Adarsha Sishu Niketan)" --notes "Automated Android & Windows build" || true)
           gh release upload latest-build Adarsha-Sishu-Niketan.apk --clobber
 
       - name: Upload Android APK Artifact
@@ -44,7 +48,7 @@ jobs:
         with:
           name: Adarsha-Sishu-Niketan-Android-APK
           path: composeApp/build/outputs/apk/debug/*.apk
-          retention-days: 1
+          retention-days: 14
 
   build-windows:
     name: Build Windows Desktop App (.exe & .msi)
@@ -71,7 +75,7 @@ jobs:
           MSI_FILE=$(find composeApp/build/compose/binaries/main/msi -name "*.msi" | head -n 1)
           if [ -n "$MSI_FILE" ]; then
             cp "$MSI_FILE" Adarsha-Sishu-Niketan-Setup.msi
-            gh release view latest-build >/dev/null 2>&1 || gh release create latest-build --title "Latest Build (Adarsha Sishu Niketan)" --notes "Automated Android & Windows build"
+            (gh release view latest-build >/dev/null 2>&1 || gh release create latest-build --title "Latest Build (Adarsha Sishu Niketan)" --notes "Automated Android & Windows build" || true)
             gh release upload latest-build Adarsha-Sishu-Niketan-Setup.msi --clobber
           fi
 
@@ -81,4 +85,4 @@ jobs:
         with:
           name: Adarsha-Sishu-Niketan-Windows-Installer-MSI
           path: composeApp/build/compose/binaries/main/msi/*.msi
-          retention-days: 1
+          retention-days: 14

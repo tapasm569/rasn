@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
             AppDatabase::class.java,
             "school_management.db"
         )
-            .fallbackToDestructiveMigration().build()
+            .fallbackToDestructiveMigration(true).build()
 
         setContent {
             AppNavHost(database = database)

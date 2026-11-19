@@ -118,7 +118,7 @@ fun DashboardScreen(
             try {
                 val cloudSession: String? = syncService.getActiveSession(schoolCode)
                 if (!cloudSession.isNullOrBlank()) {
-                    if (cloudSession is String) currentBatchSession = cloudSession
+                    currentBatchSession = cloudSession
                 }
             } catch (_: Exception) {}
         }

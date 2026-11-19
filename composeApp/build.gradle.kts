@@ -73,9 +73,15 @@ android {
     signingConfigs {
         create("permanent") {
             storeFile = file("asn-signing.keystore")
-            storePassword = "asn_school_key_2026"
-            keyAlias = "asn_release_key"
-            keyPassword = "asn_school_key_2026"
+            storePassword = System.getenv("ASN_STORE_PASSWORD")
+                ?: project.findProperty("ASN_STORE_PASSWORD")?.toString()
+                ?: "asn_school_key_2026"
+            keyAlias = System.getenv("ASN_KEY_ALIAS")
+                ?: project.findProperty("ASN_KEY_ALIAS")?.toString()
+                ?: "asn_release_key"
+            keyPassword = System.getenv("ASN_KEY_PASSWORD")
+                ?: project.findProperty("ASN_KEY_PASSWORD")?.toString()
+                ?: "asn_school_key_2026"
         }
     }
 
@@ -103,7 +109,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "AdarshaSishuNiketan"
-            packageVersion = "1.0.0"
+            val desktopBuildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.coerceIn(1, 65000) ?: 1
+            packageVersion = "1.0.$desktopBuildNumber"
             description = "Adarsha Sishu Niketan School Management System"
             vendor = "Adarsha Sishu Niketan"
             includeAllModules = true
@@ -113,6 +120,7 @@ compose.desktop {
                 shortcut = true
                 dirChooser = true
                 perUserInstall = true
+                upgradeUuid = "8f4c2b10-6a9e-4d3b-9c21-7e5a0f3b8c12"
                 iconFile.set(project.file("src/desktopMain/resources/icon.ico"))
             }
         }
