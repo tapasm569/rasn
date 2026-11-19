@@ -14,6 +14,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class FirestoreSyncService(private val database: AppDatabase) {
 
@@ -21,6 +23,8 @@ class FirestoreSyncService(private val database: AppDatabase) {
         private const val RTDB_URL = "https://asnapp-704d3-default-rtdb.asia-southeast1.firebasedatabase.app"
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         private val syncJobs = mutableMapOf<String, Job>()
+        private val tombstoneMutex = Mutex()
+        private val tombstoneCache = mutableMapOf<String, MutableMap<String, MutableSet<Long>>>()
     }
     private val rtdb get() = Firebase.database(RTDB_URL)
 
@@ -59,16 +63,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                     deleteModuleRecord(sCode, "classwork", cw.id)
                 }
             }
-
-            // 3. Prune expired Question Bank
-            val qbList = database.questionBankDao().getQuestionsBySchool(sCode).first()
-            for (qb in qbList) {
-                val created = if (qb.createdAt > 0L) qb.createdAt else qb.id
-                if (created > 0L && created < cutoff) {
-                    database.questionBankDao().deleteQuestion(qb)
-                    deleteModuleRecord(sCode, "question_bank", qb.id)
-                }
-            }
+            // 3. Study materials (question_bank) are kept permanent and not auto-pruned.
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -149,6 +144,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
             database.examDao().getExamDefinitionsList(sCode).filter { it.id !in delExamDefs }.forEach { pushExamDefinition(sCode, it.id) }
 
             val delExamResults = fetchTombstonedIds(sCode, "exam_results")
+            purgeLocalTombstonedRecords(sCode, "exam_results", delExamResults)
             database.examDao().getAllExamResultsList(sCode).filter { it.id !in delExamResults }.forEach { pushExamResult(sCode, it.id) }
             val localRules = database.feeDao().getLateFeeRulesList(sCode)
             if (localRules.isNotEmpty()) pushLateFeeRules(sCode, localRules)
@@ -163,6 +159,21 @@ class FirestoreSyncService(private val database: AppDatabase) {
         try {
             val snapshot = rtdb.reference("schools").child(sCode).valueEvents.first()
             if (!snapshot.exists) return
+
+            val delRootSnap = snapshot.child("deleted_records")
+            if (delRootSnap.exists) {
+                for (colSnap in delRootSnap.children) {
+                    val colName = colSnap.key ?: continue
+                    val ids = colSnap.children.mapNotNull { item ->
+                        val flag = (item.value as? Boolean) ?: (item.value?.toString()?.toBooleanStrictOrNull() ?: false)
+                        if (flag) item.key?.toLongOrNull() else null
+                    }.toSet()
+                    setCachedTombstones(sCode, colName, ids)
+                    if (ids.isNotEmpty()) {
+                        purgeLocalTombstonedRecords(sCode, colName, ids)
+                    }
+                }
+            }
 
             val infoMap = snapshot.child("info").value as? Map<*, *>
             val profileMap = snapshot.child("profile").value as? Map<*, *>
@@ -351,9 +362,44 @@ class FirestoreSyncService(private val database: AppDatabase) {
     }
 
 
+    private suspend fun addCachedTombstone(schoolCode: String, collection: String, id: Long) {
+        tombstoneMutex.withLock {
+            tombstoneCache.getOrPut(schoolCode) { mutableMapOf() }
+                .getOrPut(collection) { mutableSetOf() }
+                .add(id)
+        }
+    }
+
+    private suspend fun removeCachedTombstone(schoolCode: String, collection: String, id: Long) {
+        tombstoneMutex.withLock {
+            tombstoneCache[schoolCode]?.get(collection)?.remove(id)
+        }
+    }
+
+    private suspend fun setCachedTombstones(schoolCode: String, collection: String, ids: Set<Long>) {
+        tombstoneMutex.withLock {
+            tombstoneCache.getOrPut(schoolCode) { mutableMapOf() }[collection] = ids.toMutableSet()
+        }
+    }
+
+    private suspend fun getCachedTombstones(schoolCode: String, collection: String): Set<Long> {
+        return tombstoneMutex.withLock {
+            val schoolMap = tombstoneCache[schoolCode] ?: return@withLock emptySet()
+            if (collection == "fees" || collection == "fee_records") {
+                val merged = mutableSetOf<Long>()
+                schoolMap["fees"]?.let { merged.addAll(it) }
+                schoolMap["fee_records"]?.let { merged.addAll(it) }
+                merged
+            } else {
+                schoolMap[collection]?.toSet() ?: emptySet()
+            }
+        }
+    }
+
     private suspend fun recordDeletionTombstone(schoolCode: String, collection: String, id: Long) {
         val targetSchool = resolveSchoolCode(schoolCode)
         if (targetSchool.isBlank() || id <= 0L) return
+        addCachedTombstone(targetSchool, collection, id)
         try {
             rtdb.reference("schools").child(targetSchool).child("deleted_records")
                 .child(collection).child(id.toString()).setValue(true)
@@ -363,6 +409,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
     private suspend fun clearDeletionTombstone(schoolCode: String, collection: String, id: Long) {
         val targetSchool = resolveSchoolCode(schoolCode)
         if (targetSchool.isBlank() || id <= 0L) return
+        removeCachedTombstone(targetSchool, collection, id)
         try {
             rtdb.reference("schools").child(targetSchool).child("deleted_records")
                 .child(collection).child(id.toString()).removeValue()
@@ -375,13 +422,18 @@ class FirestoreSyncService(private val database: AppDatabase) {
         return try {
             val snap = rtdb.reference("schools").child(targetSchool).child("deleted_records")
                 .child(collection).valueEvents.first()
-            if (!snap.exists) return emptySet()
-            snap.children.mapNotNull { child ->
-                val isDeleted = (child.value as? Boolean) ?: (child.value?.toString()?.toBooleanStrictOrNull() ?: false)
-                if (isDeleted) child.key?.toLongOrNull() else null
-            }.toSet()
+            val ids = if (!snap.exists) {
+                emptySet()
+            } else {
+                snap.children.mapNotNull { child ->
+                    val isDeleted = (child.value as? Boolean) ?: (child.value?.toString()?.toBooleanStrictOrNull() ?: false)
+                    if (isDeleted) child.key?.toLongOrNull() else null
+                }.toSet()
+            }
+            setCachedTombstones(targetSchool, collection, ids)
+            ids
         } catch (_: Exception) {
-            emptySet()
+            getCachedTombstones(targetSchool, collection)
         }
     }
 
@@ -418,6 +470,14 @@ class FirestoreSyncService(private val database: AppDatabase) {
                     database.examDao().getExamsList(schoolCode)
                         .filter { it.id in tombstonedIds }
                         .forEach { database.examDao().deleteExam(it) }
+                }
+                "exam_results" -> {
+                    database.examDao().getAllExamResultsList(schoolCode)
+                        .filter { it.id in tombstonedIds }
+                        .forEach { res ->
+                            database.examDao().deleteExamResultComponents(res.id)
+                            database.examDao().deleteExamResultById(res.id)
+                        }
                 }
                 "exam_definitions" -> {
                     database.examDao().getExamDefinitionsList(schoolCode)
@@ -909,7 +969,13 @@ class FirestoreSyncService(private val database: AppDatabase) {
         collection: String,
         snapshot: DataSnapshot
     ) {
-        val children = if (snapshot.exists) snapshot.children.toList() else emptyList()
+        val tombstoned = getCachedTombstones(schoolCode, collection)
+        val rawChildren = if (snapshot.exists) snapshot.children.toList() else emptyList()
+        val children = if (tombstoned.isEmpty()) rawChildren else rawChildren.filter { child ->
+            val map = child.value as? Map<*, *>
+            val cid = map?.get("id")?.toString()?.toLongOrNull() ?: child.key?.toLongOrNull()
+            cid == null || cid !in tombstoned
+        }
 
         when (collection) {
             "batches" -> {
@@ -1490,12 +1556,15 @@ class FirestoreSyncService(private val database: AppDatabase) {
 
                 launch {
                     try {
-                        schoolRef.child("deleted_records").valueEvents.collect { delSnap ->                            if (delSnap.exists) {
+                        schoolRef.child("deleted_records").valueEvents.collect { delSnap ->
+                            if (delSnap.exists) {
                                 for (colSnap in delSnap.children) {
                                     val colName = colSnap.key ?: continue
-                                    val ids = colSnap.children.mapNotNull { item ->                                        val flag = (item.value as? Boolean) ?: (item.value?.toString()?.toBooleanStrictOrNull() ?: false)
+                                    val ids = colSnap.children.mapNotNull { item ->
+                                        val flag = (item.value as? Boolean) ?: (item.value?.toString()?.toBooleanStrictOrNull() ?: false)
                                         if (flag) item.key?.toLongOrNull() else null
                                     }.toSet()
+                                    setCachedTombstones(sCode, colName, ids)
                                     if (ids.isNotEmpty()) {
                                         purgeLocalTombstonedRecords(sCode, colName, ids)
                                     }

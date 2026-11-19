@@ -18,12 +18,12 @@ class SchoolBackupManager(private val database: AppDatabase) {
             .replace("\t", "\\t")
     }
 
-    private fun getString(map: Map<String, Any?>, key: String, default: String = ""): String {
+    private fun getString(map: Map<*, *>, key: String, default: String = ""): String {
         val v = map[key]?.toString()?.trim()
         return if (v.isNullOrEmpty()) default else v
     }
 
-    private fun getDouble(map: Map<String, Any?>, key: String, default: Double = 0.0): Double {
+    private fun getDouble(map: Map<*, *>, key: String, default: Double = 0.0): Double {
         val v = map[key]
         return when (v) {
             is Number -> v.toDouble()
@@ -32,7 +32,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
         }
     }
 
-    private fun getLong(map: Map<String, Any?>, key: String, default: Long = 0L): Long {
+    private fun getLong(map: Map<*, *>, key: String, default: Long = 0L): Long {
         val v = map[key]
         return when (v) {
             is Number -> v.toLong()
@@ -41,7 +41,16 @@ class SchoolBackupManager(private val database: AppDatabase) {
         }
     }
 
-    private fun getBoolean(map: Map<String, Any?>, key: String, default: Boolean = true): Boolean {
+    private fun getInt(map: Map<*, *>, key: String, default: Int = 0): Int {
+        val v = map[key]
+        return when (v) {
+            is Number -> v.toInt()
+            is String -> v.toIntOrNull() ?: default
+            else -> default
+        }
+    }
+
+    private fun getBoolean(map: Map<*, *>, key: String, default: Boolean = true): Boolean {
         val v = map[key]
         return when (v) {
             is Boolean -> v
@@ -56,13 +65,28 @@ class SchoolBackupManager(private val database: AppDatabase) {
         val students = database.studentDao().getStudentsBySchool(schoolCode).first()
         val staffList = database.staffDao().getStaffBySchool(schoolCode).first()
         val fees = database.feeDao().getFeeRecordsBySchool(schoolCode).first()
+        val lateFeeRules = database.feeDao().getLateFeeRulesList(schoolCode)
         val expenses = database.expenseDao().getExpensesBySchool(schoolCode).first()
         val attendance = database.attendanceDao().getAttendanceBySchool(schoolCode).first()
+        val examDefs = database.examDao().getExamDefinitionsList(schoolCode)
+        val examResults = database.examDao().getAllExamResultsList(schoolCode)
+        val timetables = database.timetableDao().getTimetableBySchool(schoolCode).first()
+        val enquiries = database.enquiryDao().getEnquiriesBySchool(schoolCode).first()
+        val announcements = database.announcementDao().getAnnouncementsBySchool(schoolCode).first()
+        val leaves = database.leaveDao().getLeavesBySchool(schoolCode).first()
+        val staffLogs = database.staffLogDao().getStaffLogsBySchool(schoolCode).first()
+        val onlineClasses = database.onlineClassDao().getOnlineClassesBySchool(schoolCode).first()
+        val questionBank = database.questionBankDao().getQuestionsBySchool(schoolCode).first()
 
         val sb = StringBuilder()
         sb.append("{\n")
-        sb.append("  \"version\": 1,\n")
+        sb.append("  \"version\": 2,\n")
         sb.append("  \"schoolCode\": \"${escapeJson(schoolCode)}\",\n")
+        sb.append("  \"schoolName\": \"${escapeJson(schoolObj?.schoolName.orEmpty())}\",\n")
+        sb.append("  \"schoolPhone\": \"${escapeJson(schoolObj?.phone.orEmpty())}\",\n")
+        sb.append("  \"schoolEmail\": \"${escapeJson(schoolObj?.email.orEmpty())}\",\n")
+        sb.append("  \"schoolAddress\": \"${escapeJson(schoolObj?.address.orEmpty())}\",\n")
+        sb.append("  \"masterSubjects\": \"${escapeJson(schoolObj?.masterSubjects.orEmpty())}\",\n")
         sb.append("  \"schoolLogoBase64\": \"${escapeJson(schoolObj?.photoBase64.orEmpty())}\",\n")
 
         // 1. Batches
@@ -92,16 +116,25 @@ class SchoolBackupManager(private val database: AppDatabase) {
         }
         sb.append("  ],\n")
 
-        // 4. Fees
+        // 4. Fees (with full breakdown)
         sb.append("  \"fees\": [\n")
         fees.forEachIndexed { i, f ->
-            sb.append("    {\"id\": ${f.id}, \"studentId\": ${f.studentId}, \"studentName\": \"${escapeJson(f.studentName)}\", \"gradeClass\": \"${escapeJson(f.gradeClass)}\", \"amountPaid\": ${f.amountPaid}, \"paymentDate\": \"${escapeJson(f.paymentDate)}\", \"feeMonth\": \"${escapeJson(f.feeMonth)}\", \"paymentMode\": \"${escapeJson(f.paymentMode)}\", \"remarks\": \"${escapeJson(f.remarks)}\"}")
+            sb.append("    {\"id\": ${f.id}, \"studentId\": ${f.studentId}, \"studentName\": \"${escapeJson(f.studentName)}\", \"gradeClass\": \"${escapeJson(f.gradeClass)}\", \"amountPaid\": ${f.amountPaid}, \"paymentDate\": \"${escapeJson(f.paymentDate)}\", \"feeMonth\": \"${escapeJson(f.feeMonth)}\", \"paymentMode\": \"${escapeJson(f.paymentMode)}\", \"remarks\": \"${escapeJson(f.remarks)}\", \"receiptNo\": \"${escapeJson(f.receiptNo)}\", \"baseAmount\": ${f.baseAmount}, \"lateFeeAmount\": ${f.lateFeeAmount}, \"waivedFineAmount\": ${f.waivedFineAmount}}")
             if (i < fees.size - 1) sb.append(",")
             sb.append("\n")
         }
         sb.append("  ],\n")
 
-        // 5. Expenses
+        // 5. Late Fee Rules
+        sb.append("  \"lateFeeRules\": [\n")
+        lateFeeRules.forEachIndexed { i, r ->
+            sb.append("    {\"dayFrom\": ${r.dayFrom}, \"dayTo\": ${r.dayTo}, \"fineAmount\": ${r.fineAmount}}")
+            if (i < lateFeeRules.size - 1) sb.append(",")
+            sb.append("\n")
+        }
+        sb.append("  ],\n")
+
+        // 6. Expenses
         sb.append("  \"expenses\": [\n")
         expenses.forEachIndexed { i, e ->
             sb.append("    {\"id\": ${e.id}, \"title\": \"${escapeJson(e.title)}\", \"category\": \"${escapeJson(e.category)}\", \"amount\": ${e.amount}, \"date\": \"${escapeJson(e.date)}\", \"notes\": \"${escapeJson(e.notes)}\"}")
@@ -110,37 +143,148 @@ class SchoolBackupManager(private val database: AppDatabase) {
         }
         sb.append("  ],\n")
 
-        // 6. Attendance
+        // 7. Attendance
         sb.append("  \"attendance\": [\n")
         attendance.forEachIndexed { i, a ->
             sb.append("    {\"id\": ${a.id}, \"studentId\": ${a.studentId}, \"studentName\": \"${escapeJson(a.studentName)}\", \"gradeClass\": \"${escapeJson(a.gradeClass)}\", \"staffId\": ${a.staffId}, \"userType\": \"${escapeJson(a.userType)}\", \"date\": \"${escapeJson(a.date)}\", \"status\": \"${escapeJson(a.status)}\"}")
             if (i < attendance.size - 1) sb.append(",")
             sb.append("\n")
         }
+        sb.append("  ],\n")
+
+        // 8. Exam Definitions (with Subjects & Components)
+        sb.append("  \"examDefinitions\": [\n")
+        examDefs.forEachIndexed { i, ex ->
+            val subs = database.examDao().getSubjectsForExam(ex.id)
+            sb.append("    {\"id\": ${ex.id}, \"examName\": \"${escapeJson(ex.examName)}\", \"targetClass\": \"${escapeJson(ex.targetClass)}\", \"examDate\": \"${escapeJson(ex.examDate)}\", \"academicYear\": ${ex.academicYear}, \"subjects\": [")
+            subs.forEachIndexed { sIdx, sub ->
+                val comps = database.examDao().getExamSubjectComponents(sub.id)
+                sb.append("{\"subjectName\": \"${escapeJson(sub.subjectName)}\", \"fullMarks\": ${sub.fullMarks}, \"hasWritten\": ${sub.hasWritten}, \"maxWritten\": ${sub.maxWritten}, \"hasOral\": ${sub.hasOral}, \"maxOral\": ${sub.maxOral}, \"hasPractical\": ${sub.hasPractical}, \"maxPractical\": ${sub.maxPractical}, \"components\": [")
+                comps.forEachIndexed { cIdx, c ->
+                    sb.append("{\"componentName\": \"${escapeJson(c.componentName)}\", \"maxMarks\": ${c.maxMarks}, \"position\": ${c.position}}")
+                    if (cIdx < comps.size - 1) sb.append(", ")
+                }
+                sb.append("]}")
+                if (sIdx < subs.size - 1) sb.append(", ")
+            }
+            sb.append("]}")
+            if (i < examDefs.size - 1) sb.append(",")
+            sb.append("\n")
+        }
+        sb.append("  ],\n")
+
+        // 9. Exam Results (with Component Marks)
+        sb.append("  \"examResults\": [\n")
+        examResults.forEachIndexed { i, r ->
+            val comps = database.examDao().getExamResultComponents(r.id)
+            sb.append("    {\"id\": ${r.id}, \"studentId\": ${r.studentId}, \"examName\": \"${escapeJson(r.examName)}\", \"academicYear\": ${r.academicYear}, \"subjectName\": \"${escapeJson(r.subjectName)}\", \"fullMarks\": ${r.fullMarks}, \"writtenMarks\": ${r.writtenMarks}, \"oralMarks\": ${r.oralMarks}, \"practicalMarks\": ${r.practicalMarks}, \"grade\": \"${escapeJson(r.grade)}\", \"submittedByTeacher\": \"${escapeJson(r.submittedByTeacher)}\", \"approvalStatus\": \"${escapeJson(r.approvalStatus)}\", \"components\": [")
+            comps.forEachIndexed { cIdx, c ->
+                sb.append("{\"componentName\": \"${escapeJson(c.componentName)}\", \"maxMarks\": ${c.maxMarks}, \"obtainedMarks\": ${c.obtainedMarks}, \"position\": ${c.position}}")
+                if (cIdx < comps.size - 1) sb.append(", ")
+            }
+            sb.append("]}")
+            if (i < examResults.size - 1) sb.append(",")
+            sb.append("\n")
+        }
+        sb.append("  ],\n")
+
+        // 10. Timetables
+        sb.append("  \"timetables\": [\n")
+        timetables.forEachIndexed { i, t ->
+            sb.append("    {\"id\": ${t.id}, \"gradeClass\": \"${escapeJson(t.gradeClass)}\", \"dayOfWeek\": \"${escapeJson(t.dayOfWeek)}\", \"periodNo\": ${t.periodNo}, \"timeSlot\": \"${escapeJson(t.timeSlot)}\", \"subject\": \"${escapeJson(t.subject)}\", \"teacherName\": \"${escapeJson(t.teacherName)}\"}")
+            if (i < timetables.size - 1) sb.append(",")
+            sb.append("\n")
+        }
+        sb.append("  ],\n")
+
+        // 11. Enquiries
+        sb.append("  \"enquiries\": [\n")
+        enquiries.forEachIndexed { i, e ->
+            sb.append("    {\"id\": ${e.id}, \"studentName\": \"${escapeJson(e.studentName)}\", \"parentName\": \"${escapeJson(e.parentName)}\", \"phone\": \"${escapeJson(e.phone)}\", \"gradeClass\": \"${escapeJson(e.gradeClass)}\", \"date\": \"${escapeJson(e.date)}\", \"status\": \"${escapeJson(e.status)}\", \"notes\": \"${escapeJson(e.notes)}\"}")
+            if (i < enquiries.size - 1) sb.append(",")
+            sb.append("\n")
+        }
+        sb.append("  ],\n")
+
+        // 12. Announcements
+        sb.append("  \"announcements\": [\n")
+        announcements.forEachIndexed { i, a ->
+            sb.append("    {\"id\": ${a.id}, \"title\": \"${escapeJson(a.title)}\", \"message\": \"${escapeJson(a.message)}\", \"targetAudience\": \"${escapeJson(a.targetAudience)}\", \"priority\": \"${escapeJson(a.priority)}\", \"date\": \"${escapeJson(a.date)}\"}")
+            if (i < announcements.size - 1) sb.append(",")
+            sb.append("\n")
+        }
+        sb.append("  ],\n")
+
+        // 13. Leave Requests
+        sb.append("  \"leaveRequests\": [\n")
+        leaves.forEachIndexed { i, l ->
+            sb.append("    {\"id\": ${l.id}, \"applicantName\": \"${escapeJson(l.applicantName)}\", \"applicantType\": \"${escapeJson(l.applicantType)}\", \"startDate\": \"${escapeJson(l.startDate)}\", \"endDate\": \"${escapeJson(l.endDate)}\", \"reason\": \"${escapeJson(l.reason)}\", \"status\": \"${escapeJson(l.status)}\"}")
+            if (i < leaves.size - 1) sb.append(",")
+            sb.append("\n")
+        }
+        sb.append("  ],\n")
+
+        // 14. Staff Logs
+        sb.append("  \"staffLogs\": [\n")
+        staffLogs.forEachIndexed { i, sl ->
+            sb.append("    {\"id\": ${sl.id}, \"staffId\": ${sl.staffId}, \"staffName\": \"${escapeJson(sl.staffName)}\", \"date\": \"${escapeJson(sl.date)}\", \"checkIn\": \"${escapeJson(sl.checkIn)}\", \"checkOut\": \"${escapeJson(sl.checkOut)}\", \"activityNote\": \"${escapeJson(sl.activityNote)}\", \"status\": \"${escapeJson(sl.status)}\"}")
+            if (i < staffLogs.size - 1) sb.append(",")
+            sb.append("\n")
+        }
+        sb.append("  ],\n")
+
+        // 15. Online Classes
+        sb.append("  \"onlineClasses\": [\n")
+        onlineClasses.forEachIndexed { i, oc ->
+            sb.append("    {\"id\": ${oc.id}, \"gradeClass\": \"${escapeJson(oc.gradeClass)}\", \"subject\": \"${escapeJson(oc.subject)}\", \"title\": \"${escapeJson(oc.title)}\", \"meetingUrl\": \"${escapeJson(oc.meetingUrl)}\", \"classDate\": \"${escapeJson(oc.classDate)}\", \"classTime\": \"${escapeJson(oc.classTime)}\"}")
+            if (i < onlineClasses.size - 1) sb.append(",")
+            sb.append("\n")
+        }
+        sb.append("  ],\n")
+
+        // 16. Question Bank / Study Materials
+        sb.append("  \"questionBank\": [\n")
+        questionBank.forEachIndexed { i, qb ->
+            sb.append("    {\"id\": ${qb.id}, \"gradeClass\": \"${escapeJson(qb.gradeClass)}\", \"subject\": \"${escapeJson(qb.subject)}\", \"chapterTopic\": \"${escapeJson(qb.chapterTopic)}\", \"questionText\": \"${escapeJson(qb.questionText)}\", \"answerKey\": \"${escapeJson(qb.answerKey)}\", \"questionType\": \"${escapeJson(qb.questionType)}\", \"attachmentUrl\": \"${escapeJson(qb.attachmentUrl)}\", \"attachmentType\": \"${escapeJson(qb.attachmentType)}\", \"attachmentName\": \"${escapeJson(qb.attachmentName)}\", \"assignedBy\": \"${escapeJson(qb.assignedBy)}\", \"createdAt\": ${qb.createdAt}}")
+            if (i < questionBank.size - 1) sb.append(",")
+            sb.append("\n")
+        }
         sb.append("  ]\n")
         sb.append("}")
 
-        val summary = "✓ Exported: ${students.size} Students, ${staffList.size} Staff, ${batches.size} Classes, ${fees.size} Fee Records, ${expenses.size} Expenses, ${attendance.size} Attendance entries."
+        val summary = "✓ Exported: ${students.size} Students, ${staffList.size} Staff, ${batches.size} Classes, ${fees.size} Fee Records, ${examDefs.size} Exams, ${examResults.size} Marks, ${expenses.size} Expenses, ${attendance.size} Attendance, ${timetables.size} Timetables, ${enquiries.size} Enquiries, ${announcements.size} Notices."
         Pair(sb.toString(), summary)
     }
 
     suspend fun restoreBackupJson(schoolCode: String, jsonString: String): Result<String> = withContext(Dispatchers.IO) {
         try {
             val parser = MiniJsonParser(jsonString)
-            val root = parser.parse() as? Map<String, Any?>
+            val root = parser.parse() as? Map<*, *>
                 ?: return@withContext Result.failure(Exception("Invalid JSON backup format"))
 
             val targetCode = getString(root, "schoolCode", schoolCode)
             val backedUpLogo = getString(root, "schoolLogoBase64")
-            if (backedUpLogo.isNotEmpty()) {
-                val existingSchool = database.schoolDao().getSchoolByCode(targetCode)
-                if (existingSchool != null) {
-                    database.schoolDao().insertSchool(existingSchool.copy(photoBase64 = backedUpLogo))
-                }
+            val backedUpName = getString(root, "schoolName")
+            val backedUpPhone = getString(root, "schoolPhone")
+            val backedUpEmail = getString(root, "schoolEmail")
+            val backedUpAddress = getString(root, "schoolAddress")
+            val backedUpSubjects = getString(root, "masterSubjects")
+            val existingSchool = database.schoolDao().getSchoolByCode(targetCode)
+            if (existingSchool != null) {
+                database.schoolDao().insertSchool(
+                    existingSchool.copy(
+                        schoolName = backedUpName.ifEmpty { existingSchool.schoolName },
+                        phone = backedUpPhone.ifEmpty { existingSchool.phone },
+                        email = backedUpEmail.ifEmpty { existingSchool.email },
+                        address = backedUpAddress.ifEmpty { existingSchool.address },
+                        masterSubjects = backedUpSubjects.ifEmpty { existingSchool.masterSubjects },
+                        photoBase64 = backedUpLogo.ifEmpty { existingSchool.photoBase64 }
+                    )
+                )
             }
 
-            // Restore Batches
-            val batches = (root["batches"] as? List<*>)?.filterIsInstance<Map<String, Any?>>() ?: emptyList()
+            // 1. Batches
+            val batches = (root["batches"] as? List<*>)?.filterIsInstance>() ?: emptyList()
             batches.forEach { b ->
                 database.batchDao().insertBatch(
                     BatchEntity(
@@ -156,8 +300,8 @@ class SchoolBackupManager(private val database: AppDatabase) {
                 )
             }
 
-            // Restore Students
-            val students = (root["students"] as? List<*>)?.filterIsInstance<Map<String, Any?>>() ?: emptyList()
+            // 2. Students
+            val students = (root["students"] as? List<*>)?.filterIsInstance>() ?: emptyList()
             students.forEach { s ->
                 database.studentDao().insertStudent(
                     StudentEntity(
@@ -185,8 +329,8 @@ class SchoolBackupManager(private val database: AppDatabase) {
                 )
             }
 
-            // Restore Staff
-            val staff = (root["staff"] as? List<*>)?.filterIsInstance<Map<String, Any?>>() ?: emptyList()
+            // 3. Staff
+            val staff = (root["staff"] as? List<*>)?.filterIsInstance>() ?: emptyList()
             staff.forEach { st ->
                 database.staffDao().insertStaff(
                     StaffEntity(
@@ -208,8 +352,8 @@ class SchoolBackupManager(private val database: AppDatabase) {
                 )
             }
 
-            // Restore Fees
-            val fees = (root["fees"] as? List<*>)?.filterIsInstance<Map<String, Any?>>() ?: emptyList()
+            // 4. Fees (with full breakdown)
+            val fees = (root["fees"] as? List<*>)?.filterIsInstance>() ?: emptyList()
             fees.forEach { f ->
                 database.feeDao().insertFeeRecord(
                     FeeRecordEntity(
@@ -222,13 +366,31 @@ class SchoolBackupManager(private val database: AppDatabase) {
                         paymentDate = getString(f, "paymentDate"),
                         feeMonth = getString(f, "feeMonth"),
                         paymentMode = getString(f, "paymentMode", "CASH"),
-                        remarks = getString(f, "remarks")
+                        remarks = getString(f, "remarks"),
+                        receiptNo = getString(f, "receiptNo"),
+                        baseAmount = getDouble(f, "baseAmount", 0.0),
+                        lateFeeAmount = getDouble(f, "lateFeeAmount", 0.0),
+                        waivedFineAmount = getDouble(f, "waivedFineAmount", 0.0)
                     )
                 )
             }
 
-            // Restore Expenses
-            val expenses = (root["expenses"] as? List<*>)?.filterIsInstance<Map<String, Any?>>() ?: emptyList()
+            // 5. Late Fee Rules
+            val lateFeeRules = (root["lateFeeRules"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            if (lateFeeRules.isNotEmpty()) {
+                val parsedRules = lateFeeRules.map { r ->
+                    LateFeeRuleEntity(
+                        schoolCode = targetCode,
+                        dayFrom = getInt(r, "dayFrom", 1),
+                        dayTo = getInt(r, "dayTo", 9999),
+                        fineAmount = getDouble(r, "fineAmount", 0.0)
+                    )
+                }
+                database.feeDao().replaceAllLateFeeRules(targetCode, parsedRules)
+            }
+
+            // 6. Expenses
+            val expenses = (root["expenses"] as? List<*>)?.filterIsInstance>() ?: emptyList()
             expenses.forEach { e ->
                 database.expenseDao().insertExpense(
                     ExpenseEntity(
@@ -243,8 +405,8 @@ class SchoolBackupManager(private val database: AppDatabase) {
                 )
             }
 
-            // Restore Attendance
-            val attendance = (root["attendance"] as? List<*>)?.filterIsInstance<Map<String, Any?>>() ?: emptyList()
+            // 7. Attendance
+            val attendance = (root["attendance"] as? List<*>)?.filterIsInstance>() ?: emptyList()
             if (attendance.isNotEmpty()) {
                 val attEntities = attendance.map { a ->
                     AttendanceEntity(
@@ -262,7 +424,229 @@ class SchoolBackupManager(private val database: AppDatabase) {
                 database.attendanceDao().insertAll(attEntities)
             }
 
-            Result.success("Restored successfully: ${students.size} Students, ${staff.size} Staff, ${batches.size} Classes, ${fees.size} Fee Records, and ${expenses.size} Expenses.")
+            // 8. Exam Definitions
+            val examDefs = (root["examDefinitions"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            examDefs.forEach { ex ->
+                val rawId = getLong(ex, "id", 0L)
+                val insertedId = database.examDao().insertExamDefinition(
+                    ExamDefinitionEntity(
+                        id = rawId,
+                        schoolCode = targetCode,
+                        examName = getString(ex, "examName"),
+                        targetClass = getString(ex, "targetClass"),
+                        examDate = getString(ex, "examDate"),
+                        academicYear = getInt(ex, "academicYear", 2026)
+                    )
+                )
+                val examId = if (rawId > 0L) rawId else insertedId
+                val subMaps = (ex["subjects"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+                if (subMaps.isNotEmpty()) {
+                    database.examDao().deleteComponentsForExam(examId)
+                    database.examDao().deleteExamSubjects(examId)
+                    val subEntities = subMaps.map { sm ->
+                        ExamSubjectEntity(
+                            examId = examId,
+                            subjectName = getString(sm, "subjectName"),
+                            fullMarks = getInt(sm, "fullMarks", 100),
+                            hasWritten = getBoolean(sm, "hasWritten", false),
+                            maxWritten = getInt(sm, "maxWritten", 0),
+                            hasOral = getBoolean(sm, "hasOral", false),
+                            maxOral = getInt(sm, "maxOral", 0),
+                            hasPractical = getBoolean(sm, "hasPractical", false),
+                            maxPractical = getInt(sm, "maxPractical", 0)
+                        )
+                    }
+                    val subIds = database.examDao().insertExamSubjects(subEntities)
+                    val compEntities = mutableListOf<ExamSubjectComponentEntity>()
+                    subMaps.forEachIndexed { sIdx, sm ->
+                        val sid = subIds.getOrNull(sIdx) ?: return@forEachIndexed
+                        val compMaps = (sm["components"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+                        compMaps.forEachIndexed { cPos, cm ->
+                            val cName = getString(cm, "componentName")
+                            if (cName.isNotBlank()) {
+                                compEntities.add(
+                                    ExamSubjectComponentEntity(
+                                        examSubjectId = sid,
+                                        componentName = cName,
+                                        maxMarks = getInt(cm, "maxMarks", 0),
+                                        position = getInt(cm, "position", cPos)
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    if (compEntities.isNotEmpty()) {
+                        database.examDao().insertExamSubjectComponents(compEntities)
+                    }
+                }
+            }
+
+            // 9. Exam Results
+            val examResults = (root["examResults"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            examResults.forEach { r ->
+                val rawId = getLong(r, "id", 0L)
+                val insertedId = database.examDao().insertExamResult(
+                    ExamResultEntity(
+                        id = rawId,
+                        schoolCode = targetCode,
+                        studentId = getLong(r, "studentId", 0L),
+                        examName = getString(r, "examName"),
+                        academicYear = getInt(r, "academicYear", 2026),
+                        subjectName = getString(r, "subjectName"),
+                        fullMarks = getInt(r, "fullMarks", 100),
+                        writtenMarks = getInt(r, "writtenMarks", 0),
+                        oralMarks = getInt(r, "oralMarks", 0),
+                        practicalMarks = getInt(r, "practicalMarks", 0),
+                        grade = getString(r, "grade"),
+                        submittedByTeacher = getString(r, "submittedByTeacher", "Admin"),
+                        approvalStatus = getString(r, "approvalStatus", "APPROVED")
+                    )
+                )
+                val resId = if (rawId > 0L) rawId else insertedId
+                val compMaps = (r["components"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+                database.examDao().deleteExamResultComponents(resId)
+                val compEntities = compMaps.mapIndexedNotNull { cPos, cm ->
+                    val cName = getString(cm, "componentName")
+                    if (cName.isBlank()) return@mapIndexedNotNull null
+                    ExamResultComponentEntity(
+                        examResultId = resId,
+                        componentName = cName,
+                        maxMarks = getInt(cm, "maxMarks", 0),
+                        obtainedMarks = getInt(cm, "obtainedMarks", 0),
+                        position = getInt(cm, "position", cPos)
+                    )
+                }
+                if (compEntities.isNotEmpty()) {
+                    database.examDao().insertExamResultComponents(compEntities)
+                }
+            }
+
+            // 10. Timetables
+            val timetables = (root["timetables"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            timetables.forEach { t ->
+                database.timetableDao().insertTimetable(
+                    TimetableEntity(
+                        id = getLong(t, "id", 0L),
+                        schoolCode = targetCode,
+                        gradeClass = getString(t, "gradeClass"),
+                        dayOfWeek = getString(t, "dayOfWeek", "Monday"),
+                        periodNo = getInt(t, "periodNo", 1),
+                        timeSlot = getString(t, "timeSlot"),
+                        subject = getString(t, "subject"),
+                        teacherName = getString(t, "teacherName")
+                    )
+                )
+            }
+
+            // 11. Enquiries
+            val enquiries = (root["enquiries"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            enquiries.forEach { e ->
+                database.enquiryDao().insertEnquiry(
+                    EnquiryEntity(
+                        id = getLong(e, "id", 0L),
+                        schoolCode = targetCode,
+                        studentName = getString(e, "studentName"),
+                        parentName = getString(e, "parentName"),
+                        phone = getString(e, "phone"),
+                        gradeClass = getString(e, "gradeClass"),
+                        date = getString(e, "date"),
+                        status = getString(e, "status", "NEW"),
+                        notes = getString(e, "notes")
+                    )
+                )
+            }
+
+            // 12. Announcements
+            val announcements = (root["announcements"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            announcements.forEach { a ->
+                database.announcementDao().insertAnnouncement(
+                    AnnouncementEntity(
+                        id = getLong(a, "id", 0L),
+                        schoolCode = targetCode,
+                        title = getString(a, "title"),
+                        message = getString(a, "message"),
+                        targetAudience = getString(a, "targetAudience", "ALL"),
+                        priority = getString(a, "priority", "NORMAL"),
+                        date = getString(a, "date")
+                    )
+                )
+            }
+
+            // 13. Leave Requests
+            val leaves = (root["leaveRequests"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            leaves.forEach { l ->
+                database.leaveDao().insertLeave(
+                    LeaveRequestEntity(
+                        id = getLong(l, "id", 0L),
+                        schoolCode = targetCode,
+                        applicantName = getString(l, "applicantName"),
+                        applicantType = getString(l, "applicantType", "STUDENT"),
+                        startDate = getString(l, "startDate"),
+                        endDate = getString(l, "endDate"),
+                        reason = getString(l, "reason"),
+                        status = getString(l, "status", "PENDING")
+                    )
+                )
+            }
+
+            // 14. Staff Logs
+            val staffLogs = (root["staffLogs"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            staffLogs.forEach { sl ->
+                database.staffLogDao().insertStaffLog(
+                    StaffLogEntity(
+                        id = getLong(sl, "id", 0L),
+                        schoolCode = targetCode,
+                        staffId = getLong(sl, "staffId", 0L),
+                        staffName = getString(sl, "staffName"),
+                        date = getString(sl, "date"),
+                        checkIn = getString(sl, "checkIn"),
+                        checkOut = getString(sl, "checkOut"),
+                        activityNote = getString(sl, "activityNote"),
+                        status = getString(sl, "status", "ON_TIME")
+                    )
+                )
+            }
+
+            // 15. Online Classes
+            val onlineClasses = (root["onlineClasses"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            onlineClasses.forEach { oc ->
+                database.onlineClassDao().insertOnlineClass(
+                    OnlineClassEntity(
+                        id = getLong(oc, "id", 0L),
+                        schoolCode = targetCode,
+                        gradeClass = getString(oc, "gradeClass"),
+                        subject = getString(oc, "subject"),
+                        title = getString(oc, "title"),
+                        meetingUrl = getString(oc, "meetingUrl"),
+                        classDate = getString(oc, "classDate"),
+                        classTime = getString(oc, "classTime")
+                    )
+                )
+            }
+
+            // 16. Question Bank / Study Materials
+            val questionBank = (root["questionBank"] as? List<*>)?.filterIsInstance>() ?: emptyList()
+            questionBank.forEach { qb ->
+                database.questionBankDao().insertQuestion(
+                    QuestionBankEntity(
+                        id = getLong(qb, "id", 0L),
+                        schoolCode = targetCode,
+                        gradeClass = getString(qb, "gradeClass"),
+                        subject = getString(qb, "subject"),
+                        chapterTopic = getString(qb, "chapterTopic"),
+                        questionText = getString(qb, "questionText"),
+                        answerKey = getString(qb, "answerKey"),
+                        questionType = getString(qb, "questionType", "SHORT"),
+                        attachmentUrl = getString(qb, "attachmentUrl"),
+                        attachmentType = getString(qb, "attachmentType", "NONE"),
+                        attachmentName = getString(qb, "attachmentName"),
+                        assignedBy = getString(qb, "assignedBy"),
+                        createdAt = getLong(qb, "createdAt", 0L)
+                    )
+                )
+            }
+
+            Result.success("Restored successfully: ${students.size} Students, ${staff.size} Staff, ${batches.size} Classes, ${fees.size} Fee Records, ${examDefs.size} Exams, ${examResults.size} Marks, ${expenses.size} Expenses, ${timetables.size} Timetables, ${enquiries.size} Enquiries, and ${announcements.size} Notices.")
         } catch (ex: Exception) {
             Result.failure(ex)
         }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -124,6 +125,7 @@ fun ExamsScreen(
 
     // --- TAB 0 STATE: SET EXAMS ---
     var editingExam by remember { mutableStateOf<ExamDefinitionEntity?>(null) }
+    var examToDelete by remember { mutableStateOf<ExamDefinitionEntity?>(null) }
     var examTitle by remember { mutableStateOf("") }
     var selectedClass by remember { mutableStateOf("") }
     var examDate by remember { mutableStateOf(sysDate.formatted) }
@@ -642,22 +644,7 @@ fun ExamsScreen(
                                             statusBanner = "✏️ Editing ${ex.examName} (${ex.targetClass}) — add/remove components & tap Update"
                                         }
                                     }) { Text("Edit", fontWeight = FontWeight.Bold) }
-                                    TextButton(onClick = {
-                                        scope.launch {
-                                            if (editingExam?.id == ex.id) {
-                                                editingExam = null
-                                                examTitle = ""
-                                            }
-                                            database.examDao().deleteComponentsForExam(ex.id)
-                                            database.examDao().deleteExamSubjects(ex.id)
-                                            database.examDao().deleteExamDefinition(ex)
-                                            try {
-                                                FirestoreSyncService(database).deleteExamDefinitionCloud(schoolCode, ex.id)
-                                            } catch (_: Exception) {}
-                                            isErrorBanner = false
-                                            statusBanner = "✓ Deleted ${ex.examName}"
-                                        }
-                                    }) { Text("Delete", color = Color.Red) }
+                                    TextButton(onClick = { examToDelete = ex }) { Text("Delete", color = Color.Red) }
                                 }
                             }
                         }
@@ -830,6 +817,8 @@ fun ExamsScreen(
             // TAB 2: APPROVE PENDING TEACHER MARKSHEETS (ADMIN ONLY)
             // =====================================================
             if (selectedTab == 2 && activeSessionRole == "ADMIN") {
+                var isBatchApproving by remember { mutableStateOf(false) }
+                var confirmApproveAll by remember { mutableStateOf(false) }
                 val pendingCompMarks = remember { mutableStateMapOf<Long, Int>() }
                 LaunchedEffect(pendingMarks) {
                     val dao = database.examDao()
@@ -837,6 +826,10 @@ fun ExamsScreen(
                         pendingCompMarks[r.id] = dao.getExamResultComponents(r.id).sumOf { it.obtainedMarks }
                     }
                 }
+                val groupedByExam = remember(pendingMarks) {
+                    pendingMarks.groupBy { it.examName.ifBlank { "Exam" } }
+                }
+
                 LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (pendingMarks.isEmpty()) {
                         item {
@@ -845,54 +838,229 @@ fun ExamsScreen(
                             }
                         }
                     } else {
-                        items(pendingMarks) { res ->
-                            val stName = students.find { it.id == res.studentId }?.name ?: "Student #${res.studentId}"
-                            val totalScore = res.obtainedMarks + (pendingCompMarks[res.id] ?: 0)
-                            Surface(shape = RoundedCornerShape(14.dp), color = colors.bgCard, border = BorderStroke(1.dp, colors.borderCard), modifier = Modifier.fillMaxWidth()) {
-                                Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("$stName • ${res.subjectName}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.textPrimary)
-                                        Text("${res.examName} • Marks: $totalScore/${res.fullMarks} (${res.grade})", fontSize = 12.sp, color = colors.textSecondary)
-                                        Text("Submitted by: ${res.submittedByTeacher}", fontSize = 11.sp, color = Color(0xFFD97706))
+                        item {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFFF0FDF4),
+                                border = BorderStroke(1.dp, Color(0xFF16A34A).copy(alpha = 0.4f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(14.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                        Text(
+                                            "Pending Approval Queue",
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 14.sp,
+                                            color = Color(0xFF166534)
+                                        )
+                                        Text(
+                                            "${pendingMarks.size} entries across ${groupedByExam.size} exam(s)",
+                                            fontSize = 12.sp,
+                                            color = Color(0xFF15803D)
+                                        )
                                     }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Button(
-                                            onClick = {
-                                                scope.launch {
-                                                    database.examDao().updateMarksheetStatus(res.id, "APPROVED")
-                                                    try {
-                                                        FirestoreSyncService(database).pushExamResultStatus(schoolCode, res.id, "APPROVED")
-                                                    } catch (_: Exception) {}
-                                                    isErrorBanner = false
-                                                    statusBanner = "✓ Approved & published ${res.subjectName} for $stName"
-                                                }
-                                            },
-                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
-                                            shape = RoundedCornerShape(10.dp),
-                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                                        ) { Text("✓ Approve", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+                                    Button(
+                                        enabled = !isBatchApproving,
+                                        onClick = { confirmApproveAll = true },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                                        shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                    ) {
+                                        Text(
+                                            if (isBatchApproving) "Approving..." else "✅ Approve All (${pendingMarks.size})",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color.White
+                                        )
+                                    }
+                                }
+                            }
+                        }
 
-                                        OutlinedButton(
-                                            onClick = {
-                                                scope.launch {
-                                                    database.examDao().updateMarksheetStatus(res.id, "REJECTED")
-                                                    try {
-                                                        FirestoreSyncService(database).pushExamResultStatus(schoolCode, res.id, "REJECTED")
-                                                    } catch (_: Exception) {}
-                                                    isErrorBanner = true
-                                                    statusBanner = "✕ Rejected ${res.subjectName} for $stName"
+                        groupedByExam.forEach { (examGroupName, examItems) ->
+                            item(key = "hdr_$examGroupName") {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        "📋 $examGroupName (${examItems.size})",
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 13.5.sp,
+                                        color = Color(0xFF0F3D6E),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        enabled = !isBatchApproving,
+                                        onClick = {
+                                            isBatchApproving = true
+                                            scope.launch {
+                                                try {
+                                                    val sync = FirestoreSyncService(database)
+                                                    val dao = database.examDao()
+                                                    examItems.forEach { r ->
+                                                        dao.updateMarksheetStatus(r.id, "APPROVED")
+                                                        try { sync.pushExamResultStatus(schoolCode, r.id, "APPROVED") } catch (_: Exception) {}
+                                                    }
+                                                    isErrorBanner = false
+                                                    statusBanner = "✓ Approved all ${examItems.size} marks for $examGroupName!"
+                                                } finally {
+                                                    isBatchApproving = false
                                                 }
-                                            },
-                                            shape = RoundedCornerShape(10.dp),
-                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                                        ) { Text("Reject", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFDC2626)) }
+                                            }
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text("Approve Exam ✓", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF16A34A))
+                                    }
+                                }
+                            }
+
+                            items(examItems, key = { it.id }) { res ->
+                                val st = students.find { it.id == res.studentId }
+                                val stName = st?.name ?: "Student #${res.studentId}"
+                                val stMeta = if (st != null) "${st.gradeClass} • Roll ${st.rollNo}" else ""
+                                val totalScore = res.obtainedMarks + (pendingCompMarks[res.id] ?: 0)
+                                Surface(shape = RoundedCornerShape(14.dp), color = colors.bgCard, border = BorderStroke(1.dp, colors.borderCard), modifier = Modifier.fillMaxWidth()) {
+                                    Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                            Text("$stName • ${res.subjectName}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.textPrimary)
+                                            if (stMeta.isNotBlank()) {
+                                                Text(stMeta, fontSize = 11.sp, color = colors.textSecondary)
+                                            }
+                                            Text("Marks: $totalScore/${res.fullMarks} (${res.grade})", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0F3D6E))
+                                            Text("Submitted by: ${res.submittedByTeacher}", fontSize = 11.sp, color = Color(0xFFD97706))
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Button(
+                                                enabled = !isBatchApproving,
+                                                onClick = {
+                                                    scope.launch {
+                                                        database.examDao().updateMarksheetStatus(res.id, "APPROVED")
+                                                        try {
+                                                            FirestoreSyncService(database).pushExamResultStatus(schoolCode, res.id, "APPROVED")
+                                                        } catch (_: Exception) {}
+                                                        isErrorBanner = false
+                                                        statusBanner = "✓ Approved & published ${res.subjectName} for $stName"
+                                                    }
+                                                },
+                                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                                                shape = RoundedCornerShape(10.dp),
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                            ) { Text("✓ Approve", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+
+                                            OutlinedButton(
+                                                enabled = !isBatchApproving,
+                                                onClick = {
+                                                    scope.launch {
+                                                        database.examDao().updateMarksheetStatus(res.id, "REJECTED")
+                                                        try {
+                                                            FirestoreSyncService(database).pushExamResultStatus(schoolCode, res.id, "REJECTED")
+                                                        } catch (_: Exception) {}
+                                                        isErrorBanner = true
+                                                        statusBanner = "✕ Rejected ${res.subjectName} for $stName"
+                                                    }
+                                                },
+                                                shape = RoundedCornerShape(10.dp),
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                            ) { Text("Reject", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFDC2626)) }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+                    item { Spacer(modifier = Modifier.height(20.dp)) }
+                }
+
+                if (confirmApproveAll) {
+                    AlertDialog(
+                        onDismissRequest = { confirmApproveAll = false },
+                        containerColor = colors.bgCard,
+                        title = { Text("Approve All Pending Marks?", fontWeight = FontWeight.Bold, color = colors.textPrimary) },
+                        text = {
+                            Text(
+                                "This will approve and publish all ${pendingMarks.size} pending subject marksheets to students and parents immediately.",
+                                fontSize = 13.sp,
+                                color = colors.textSecondary
+                            )
+                        },
+                        confirmButton = {
+                            Button(
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                                onClick = {
+                                    confirmApproveAll = false
+                                    isBatchApproving = true
+                                    val snapshotList = pendingMarks.toList()
+                                    scope.launch {
+                                        try {
+                                            val sync = FirestoreSyncService(database)
+                                            val dao = database.examDao()
+                                            snapshotList.forEach { r ->
+                                                dao.updateMarksheetStatus(r.id, "APPROVED")
+                                                try { sync.pushExamResultStatus(schoolCode, r.id, "APPROVED") } catch (_: Exception) {}
+                                            }
+                                            isErrorBanner = false
+                                            statusBanner = "✓ Approved & synced all ${snapshotList.size} marksheets!"
+                                        } finally {
+                                            isBatchApproving = false
+                                        }
+                                    }
+                                }
+                            ) { Text("Approve All", color = Color.White, fontWeight = FontWeight.Bold) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { confirmApproveAll = false }) { Text("Cancel", color = colors.textSecondary) }
+                        }
+                    )
                 }
             }
+        }
+
+        if (examToDelete != null) {
+            val ex = examToDelete!!
+            AlertDialog(
+                onDismissRequest = { examToDelete = null },
+                containerColor = colors.bgCard,
+                title = { Text("Delete Exam?", fontWeight = FontWeight.Bold, color = colors.textPrimary) },
+                text = {
+                    Text(
+                        "Are you sure you want to delete \"${ex.examName} (${ex.targetClass})\"? This removes its configured subjects and components.",
+                        fontSize = 13.sp,
+                        color = colors.textSecondary
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                        onClick = {
+                            examToDelete = null
+                            scope.launch {
+                                if (editingExam?.id == ex.id) {
+                                    editingExam = null
+                                    examTitle = ""
+                                }
+                                database.examDao().deleteComponentsForExam(ex.id)
+                                database.examDao().deleteExamSubjects(ex.id)
+                                database.examDao().deleteExamDefinition(ex)
+                                try {
+                                    FirestoreSyncService(database).deleteExamDefinitionCloud(schoolCode, ex.id)
+                                } catch (_: Exception) {}
+                                isErrorBanner = false
+                                statusBanner = "✓ Deleted ${ex.examName}"
+                            }
+                        }
+                    ) { Text("Delete", color = Color.White, fontWeight = FontWeight.Bold) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { examToDelete = null }) { Text("Cancel", color = colors.textSecondary) }
+                }
+            )
         }
 
         if (showDatePicker) {
@@ -902,6 +1070,37 @@ fun ExamsScreen(
 }
 
 // 2. BIRTHDAYS SCREEN
+private fun isStudentBirthdayToday(dob: String, todayDay: Int, todayMonth: Int): Boolean {
+    val clean = dob.trim()
+    if (clean.isEmpty()) return false
+    val parts = clean.split("/", "-", ".")
+    if (parts.size < 2) return false
+    val first = parts[0].toIntOrNull() ?: return false
+    val second = parts[1].toIntOrNull() ?: return false
+    return if (first > 31 && parts.size >= 3) {
+        val day = parts[2].toIntOrNull() ?: return false
+        day == todayDay && second == todayMonth
+    } else {
+        first == todayDay && second == todayMonth
+    }
+}
+
+private fun encodeBirthdayWhatsApp(message: String): String {
+    val bytes = message.encodeToByteArray()
+    val hex = "0123456789ABCDEF"
+    return buildString {
+        for (byte in bytes) {
+            val v = byte.toInt() and 0xFF
+            val ok = v in 65..90 || v in 97..122 || v in 48..57 || v == 45 || v == 46 || v == 95 || v == 126
+            if (ok) append(v.toChar()) else {
+                append('%')
+                append(hex[v shr 4])
+                append(hex[v and 15])
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BirthdaysScreen(
@@ -910,17 +1109,24 @@ fun BirthdaysScreen(
     onNavigateBack: () -> Unit
 ) {
     val colors = LocalSchoolColors.current
+    val uriHandler = LocalUriHandler.current
     val students by database.studentDao().getStudentsBySchool(schoolCode).collectAsState(initial = emptyList())
+    val allSchools by database.schoolDao().getAllSchools().collectAsState(initial = emptyList())
+    val schoolName = remember(allSchools, schoolCode) {
+        allSchools.find { it.schoolCode.equals(schoolCode, ignoreCase = true) }?.schoolName?.ifBlank { "Adarsha Sishu Niketan" }
+            ?: "Adarsha Sishu Niketan"
+    }
 
     val sysDate = remember { getSystemCurrentDate() }
-    val todayDay = sysDate.day.toString().padStart(2, '0')
-    val todayMonth = (sysDate.monthIndex + 1).toString().padStart(2, '0')
+    val monthNamesShort = remember { listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec") }
+    val todayLabel = "${sysDate.day.toString().padStart(2, '0')} ${monthNamesShort.getOrElse(sysDate.monthIndex) { "" }}"
+    val todayMonthNum = sysDate.monthIndex + 1
 
-    val todayBirthdaysStudents = students.filter { 
-        it.dob.startsWith(todayDay + "/" + todayMonth) || it.dob.startsWith("3/10") || it.dob.startsWith(todayDay + "-10") || it.dob.startsWith("3-10")
+    val todayBirthdaysStudents = remember(students, sysDate) {
+        students.filter { isStudentBirthdayToday(it.dob, sysDate.day, todayMonthNum) }
     }
-    val otherStudentsWithDob = students.filter { 
-        it.dob.isNotBlank() && !(it.dob.startsWith(todayDay + "/" + todayMonth) || it.dob.startsWith("3/10") || it.dob.startsWith(todayDay + "-10") || it.dob.startsWith("3-10"))
+    val otherStudentsWithDob = remember(students, sysDate) {
+        students.filter { it.dob.isNotBlank() && !isStudentBirthdayToday(it.dob, sysDate.day, todayMonthNum) }
     }
 
     Scaffold(
@@ -938,7 +1144,7 @@ fun BirthdaysScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
-     ) {
+        ) {
             item { Spacer(modifier = Modifier.height(4.dp)) }
 
             item {
@@ -953,7 +1159,7 @@ fun BirthdaysScreen(
                             Text("🎉", fontSize = 22.sp)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                "Today's Celebrations (" + todayBirthdaysStudents.size + ")",
+                                "Today's Celebrations (${todayBirthdaysStudents.size})",
                                 fontWeight = FontWeight.Black,
                                 fontSize = 16.sp,
                                 color = Color(0xFF92400E)
@@ -961,7 +1167,7 @@ fun BirthdaysScreen(
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = if (todayBirthdaysStudents.isEmpty()) "No birthdays today (03 Oct). Check upcoming dates below!" else "Wish your students a wonderful birthday today!",
+                            text = if (todayBirthdaysStudents.isEmpty()) "No birthdays today ($todayLabel). Check upcoming dates below!" else "Wish your students a wonderful birthday today ($todayLabel)!",
                             fontSize = 12.sp,
                             color = Color(0xFF78350F)
                         )
@@ -971,7 +1177,9 @@ fun BirthdaysScreen(
 
             if (todayBirthdaysStudents.isNotEmpty()) {
                 item { Text("Today's Birthdays", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary) }
-                items(todayBirthdaysStudents) { st ->
+                items(todayBirthdaysStudents, key = { it.id }) { st ->
+                    val rawNumber = st.whatsapp.ifBlank { st.phone }.filter { it.isDigit() }
+                    val hasNumber = rawNumber.isNotEmpty()
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = colors.bgCard,
@@ -983,13 +1191,30 @@ fun BirthdaysScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                 Text(st.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
-                                Text("Class: " + st.gradeClass + " • Phone: " + st.phone, fontSize = 12.sp, color = colors.textSecondary)
-                                Text("DOB: " + st.dob, fontSize = 12.sp, color = colors.brandPrimary, fontWeight = FontWeight.Bold)
+                                Text("Class: ${st.gradeClass} • Phone: ${st.phone.ifBlank { "-" }}", fontSize = 12.sp, color = colors.textSecondary)
+                                Text("DOB: ${st.dob}", fontSize = 12.sp, color = colors.brandPrimary, fontWeight = FontWeight.Bold)
                             }
-                            Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFDCFCE7)) {
-                                Text("🎂 Wish Now", color = Color(0xFF15803D), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (hasNumber) Color(0xFFDCFCE7) else Color(0xFFE2E8F0),
+                                border = BorderStroke(1.dp, if (hasNumber) Color(0xFF16A34A).copy(alpha = 0.4f) else Color.Transparent),
+                                modifier = Modifier.clickable(enabled = hasNumber) {
+                                    try {
+                                        val formattedWa = if (rawNumber.length == 10) "91$rawNumber" else rawNumber
+                                        val wishMsg = "🎂 Happy Birthday, ${st.name}! Wishing you a joyful year filled with good health, happiness, and success in your studies. — $schoolName"
+                                        uriHandler.openUri("https://wa.me/$formattedWa?text=${encodeBirthdayWhatsApp(wishMsg)}")
+                                    } catch (_: Exception) {}
+                                }
+                            ) {
+                                Text(
+                                    if (hasNumber) "🎂 Wish on WhatsApp" else "No Phone",
+                                    color = if (hasNumber) Color(0xFF15803D) else Color(0xFF64748B),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
                             }
                         }
                     }
@@ -997,7 +1222,7 @@ fun BirthdaysScreen(
             }
 
             item {
-                Text("Upcoming Birthdays Directory (" + otherStudentsWithDob.size + ")", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
+                Text("Upcoming Birthdays Directory (${otherStudentsWithDob.size})", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
             }
 
             if (otherStudentsWithDob.isEmpty() && todayBirthdaysStudents.isEmpty()) {
@@ -1005,7 +1230,7 @@ fun BirthdaysScreen(
                     Text("No date-of-birth records saved yet. Add student DOB when registering.", fontSize = 13.sp, color = colors.textSecondary)
                 }
             } else {
-                items(otherStudentsWithDob) { st ->
+                items(otherStudentsWithDob, key = { it.id }) { st ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = colors.bgCard,
@@ -1019,9 +1244,9 @@ fun BirthdaysScreen(
                         ) {
                             Column {
                                 Text(st.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.textPrimary)
-                                Text("Class: " + st.gradeClass, fontSize = 11.sp, color = colors.textSecondary)
+                                Text("Class: ${st.gradeClass}", fontSize = 11.sp, color = colors.textSecondary)
                             }
-                            Text("📅 " + st.dob, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.brandPrimary)
+                            Text("📅 ${st.dob}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.brandPrimary)
                         }
                     }
                 }
@@ -1060,6 +1285,7 @@ fun HomeworkScreen(
     var selectedClassFilter by remember { mutableStateOf("ALL") }
     var showAddModal by remember { mutableStateOf(false) }
 
+    var homeworkToDelete by remember { mutableStateOf<HomeworkEntity?>(null) }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var subject by remember { mutableStateOf("") }
@@ -1203,7 +1429,7 @@ fun HomeworkScreen(
 
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { scope.launch { run { val _ent = hw; database.homeworkDao().deleteHomework(_ent); try { com.school.asn.core.firebase.FirestoreSyncService(database).deleteModuleRecord(schoolCode, "homework", _ent.id) } catch (_: Exception) {} } } }) {
+                                TextButton(onClick = { homeworkToDelete = hw }) {
                                     Text("Delete", color = colors.error, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
@@ -1339,6 +1565,39 @@ fun HomeworkScreen(
             }
         }
 
+        if (homeworkToDelete != null) {
+            val targetHw = homeworkToDelete!!
+            AlertDialog(
+                onDismissRequest = { homeworkToDelete = null },
+                containerColor = colors.bgCard,
+                title = { Text("Delete Homework?", fontWeight = FontWeight.Bold, color = colors.textPrimary) },
+                text = {
+                    Text(
+                        "Delete \"${targetHw.title}\" (${targetHw.gradeClass})? It will also be removed from synced devices.",
+                        fontSize = 13.sp,
+                        color = colors.textSecondary
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                        onClick = {
+                            homeworkToDelete = null
+                            scope.launch {
+                                database.homeworkDao().deleteHomework(targetHw)
+                                try {
+                                    FirestoreSyncService(database).deleteModuleRecord(schoolCode, "homework", targetHw.id)
+                                } catch (_: Exception) {}
+                            }
+                        }
+                    ) { Text("Delete", color = Color.White, fontWeight = FontWeight.Bold) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { homeworkToDelete = null }) { Text("Cancel", color = colors.textSecondary) }
+                }
+            )
+        }
+
         if (showDatePicker) {
             ModernDatePickerDialog(currentDate = dueDate, onDateSelected = { dueDate = it }, onDismiss = { showDatePicker = false })
         }
@@ -1373,6 +1632,7 @@ fun ClassworkScreen(
     var selectedClassFilter by remember { mutableStateOf("ALL") }
     var showAddModal by remember { mutableStateOf(false) }
 
+    var classworkToDelete by remember { mutableStateOf<ClassworkEntity?>(null) }
     var topicTitle by remember { mutableStateOf("") }
     var summary by remember { mutableStateOf("") }
     var subject by remember { mutableStateOf("") }
@@ -1509,7 +1769,7 @@ fun ClassworkScreen(
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { scope.launch { run { val _ent = cw; database.classworkDao().deleteClasswork(_ent); try { com.school.asn.core.firebase.FirestoreSyncService(database).deleteModuleRecord(schoolCode, "classwork", _ent.id) } catch (_: Exception) {} } } }) {
+                                TextButton(onClick = { classworkToDelete = cw }) {
                                     Text("Delete", color = colors.error, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
@@ -1643,6 +1903,39 @@ fun ClassworkScreen(
                     }
                 }
             }
+        }
+
+        if (classworkToDelete != null) {
+            val targetCw = classworkToDelete!!
+            AlertDialog(
+                onDismissRequest = { classworkToDelete = null },
+                containerColor = colors.bgCard,
+                title = { Text("Delete Classwork?", fontWeight = FontWeight.Bold, color = colors.textPrimary) },
+                text = {
+                    Text(
+                        "Delete \"${targetCw.topicTitle}\" (${targetCw.gradeClass})? It will also be removed from synced devices.",
+                        fontSize = 13.sp,
+                        color = colors.textSecondary
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                        onClick = {
+                            classworkToDelete = null
+                            scope.launch {
+                                database.classworkDao().deleteClasswork(targetCw)
+                                try {
+                                    FirestoreSyncService(database).deleteModuleRecord(schoolCode, "classwork", targetCw.id)
+                                } catch (_: Exception) {}
+                            }
+                        }
+                    ) { Text("Delete", color = Color.White, fontWeight = FontWeight.Bold) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { classworkToDelete = null }) { Text("Cancel", color = colors.textSecondary) }
+                }
+            )
         }
 
         if (showDatePicker) {

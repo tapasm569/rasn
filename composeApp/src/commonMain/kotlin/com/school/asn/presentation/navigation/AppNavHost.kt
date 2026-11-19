@@ -32,6 +32,7 @@ import com.school.asn.core.database.entity.SchoolEntity
 import com.school.asn.core.database.entity.SessionEntity
 import com.school.asn.core.firebase.FirestoreSyncService
 import com.school.asn.core.utils.getSystemCurrentDate
+import com.school.asn.core.utils.PlatformBackHandler
 import com.school.asn.presentation.screens.*
 import com.school.asn.presentation.theme.LocalSchoolColors
 import com.school.asn.presentation.theme.LocalThemeToggle
@@ -213,6 +214,10 @@ fun AppNavHost(
     val navController = remember(initialRoute) { SimpleNavController(initialRoute!!) }
     val saveableStateHolder = rememberSaveableStateHolder()
     val activeRoute = navController.currentRoute
+
+    PlatformBackHandler(enabled = !isDesktopAdmin && navController.backStack.size > 1) {
+        navController.popBackStack()
+    }
 
     CompositionLocalProvider(LocalIsDesktop provides isDesktopAdmin) {
     SchoolAppTheme(

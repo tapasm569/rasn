@@ -109,24 +109,54 @@ actual fun generateAndOpenFeeReceiptPdf(
         text("PAYMENT DETAILS", 42f, 452f, 12f, navy, true)
         text("Fee Allocation", 42f, 488f, 10f, muted)
         val formattedMonths = FeeCalculator.formatPaidMonthsReadable(fee.feeMonth)
-        text(formattedMonths.take(58), 160f, 488f, 10.5f, ink, true)
-        line(515f)
+        val wrappedMonthLines = mutableListOf<String>()
+        var currentLine = StringBuilder()
+        for (part in formattedMonths.split(", ")) {
+            val candidate = if (currentLine.isEmpty()) part else "$currentLine, $part"
+            if (candidate.length <= 52) {
+                if (currentLine.isNotEmpty()) currentLine.append(", ")
+                currentLine.append(part)
+            } else {
+                if (currentLine.isNotEmpty()) {
+                    wrappedMonthLines.add(currentLine.toString())
+                    currentLine = StringBuilder()
+                }
+                if (part.length <= 52) {
+                    currentLine.append(part)
+                } else {
+                    part.chunked(52).forEach { chunk -> wrappedMonthLines.add(chunk) }
+                }
+            }
+        }
+        if (currentLine.isNotEmpty()) wrappedMonthLines.add(currentLine.toString())
+        val linesToDraw = wrappedMonthLines.ifEmpty { listOf("-") }.take(5)
+        var monthY = 488f
+        linesToDraw.forEach { lineText ->
+            text(lineText, 160f, monthY, 10.5f, ink, true)
+            monthY += 16f
+        }
+
+        val dividerY = maxOf(515f, monthY + 11f)
+        line(dividerY)
 
         val baseVal = if (fee.baseAmount > 0.0) fee.baseAmount else maxOf(0.0, fee.amountPaid - fee.lateFeeAmount)
-        text("Base Fee Received", 42f, 550f, 12f, ink)
-        text("Rs. ${FeeCalculator.formatMoney(baseVal)}", 440f, 550f, 12f, ink, true)
+        val baseY = dividerY + 35f
+        text("Base Fee Received", 42f, baseY, 12f, ink)
+        text("Rs. ${FeeCalculator.formatMoney(baseVal)}", 440f, baseY, 12f, ink, true)
 
-        text("Late Fine Charged", 42f, 580f, 12f, ink)
-        text("Rs. ${FeeCalculator.formatMoney(fee.lateFeeAmount)}", 440f, 580f, 12f, ink, true)
+        val fineY = baseY + 30f
+        text("Late Fine Charged", 42f, fineY, 12f, ink)
+        text("Rs. ${FeeCalculator.formatMoney(fee.lateFeeAmount)}", 440f, fineY, 12f, ink, true)
 
         val cardTop = if (fee.waivedFineAmount > 0.0) {
-            text("Late Fine Concession (Waived)", 42f, 610f, 11f, Color.rgb(220, 38, 38))
-            text("- Rs. ${FeeCalculator.formatMoney(fee.waivedFineAmount)}", 440f, 610f, 11f, Color.rgb(220, 38, 38), true)
-            line(630f)
-            648f
+            val waivedY = fineY + 30f
+            text("Late Fine Concession (Waived)", 42f, waivedY, 11f, Color.rgb(220, 38, 38))
+            text("- Rs. ${FeeCalculator.formatMoney(fee.waivedFineAmount)}", 440f, waivedY, 11f, Color.rgb(220, 38, 38), true)
+            line(waivedY + 20f)
+            waivedY + 38f
         } else {
-            line(605f)
-            625f
+            line(fineY + 25f)
+            fineY + 45f
         }
 
         paint.color = 0xFFEFF6FF.toInt()
