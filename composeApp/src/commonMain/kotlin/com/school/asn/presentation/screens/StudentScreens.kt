@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.school.asn.core.database.AppDatabase
 import com.school.asn.core.database.entity.FeeRecordEntity
 import com.school.asn.core.database.entity.StudentEntity
+import com.school.asn.core.utils.FeeCalculator
 import com.school.asn.presentation.theme.LocalSchoolColors
 import kotlinx.coroutines.launch
 
@@ -48,6 +49,13 @@ fun StudentListScreen(
     val colors = LocalSchoolColors.current
     val students by database.studentDao().getStudentsBySchool(schoolCode).collectAsState(initial = emptyList())
     val batches by database.batchDao().getBatchesBySchool(schoolCode).collectAsState(initial = emptyList())
+    val feeRecords by database.feeDao().getFeeRecordsBySchool(schoolCode).collectAsState(initial = emptyList())
+    val rawPenaltyRules by database.feeDao().getLateFeeRulesBySchool(schoolCode).collectAsState(initial = emptyList())
+    val effectiveRules = remember(rawPenaltyRules, schoolCode) { FeeCalculator.effectiveRules(rawPenaltyRules, schoolCode) }
+    val listSysDate = remember { getSystemCurrentDate() }
+    val currentPeriodKey = remember(listSysDate) {
+        "${(listSysDate.monthIndex + 1).toString().padStart(2, '0')}/${listSysDate.year}"
+    }
     val scope = rememberCoroutineScope()
 
     var searchQuery by remember { mutableStateOf("") }
@@ -299,26 +307,65 @@ fun StudentListScreen(
                                             }
                                         }
 
+                                        val stPayments = remember(feeRecords, student.id) {
+                                            feeRecords.filter { it.studentId == student.id }
+                                        }
+                                        val stBatch = remember(batches, student.gradeClass) {
+                                            batches.find { it.batchName.equals(student.gradeClass, ignoreCase = true) }
+                                        }
+                                        val monthlyRate = if (student.monthlyFee > 0.0) student.monthlyFee else (stBatch?.defaultMonthlyTuition ?: 0.0)
+                                        val monthStatuses = remember(student, stPayments, effectiveRules, monthlyRate, listSysDate) {
+                                            FeeCalculator.calculateDueMonthsWithAmounts(
+                                                student = student,
+                                                payments = stPayments,
+                                                rules = effectiveRules,
+                                                effectiveMonthlyFee = monthlyRate,
+                                                sysDate = listSysDate
+                                            )
+                                        }
+                                        val actualDueAmount = remember(monthStatuses) {
+                                            val dueItems = monthStatuses.filter { it.isDue && !it.isPaid }
+                                            dueItems.sumOf { it.baseFee } + dueItems.sumOf { it.lateFee }
+                                        }
+                                        val currentMonthPaid = remember(monthStatuses, currentPeriodKey, monthlyRate) {
+                                            if (monthlyRate <= 0.0) false
+                                            else monthStatuses.find { it.periodKey == currentPeriodKey }?.isPaid == true
+                                        }
+
                                         Column(horizontalAlignment = Alignment.End) {
                                             Surface(
                                                 shape = RoundedCornerShape(8.dp),
                                                 color = colors.success.copy(alpha = 0.14f)
                                             ) {
                                                 Text(
-                                                    text = "₹${student.monthlyFee.toInt()}/mo",
+                                                    text = "₹${monthlyRate.toInt()}/mo",
                                                     fontSize = 12.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     color = colors.success,
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                                 )
                                             }
-                                            if (student.admissionFee > 0) {
-                                                Spacer(modifier = Modifier.height(4.dp))
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            if (actualDueAmount > 0.0) {
                                                 Text(
-                                                    text = "Due: ₹${student.admissionFee.toInt()}",
+                                                    text = "Due: ₹${actualDueAmount.toInt()}",
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = colors.error
+                                                )
+                                            } else if (monthlyRate > 0.0 && currentMonthPaid) {
+                                                Text(
+                                                    text = "Cur. Mo: Paid",
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = colors.success
+                                                )
+                                            } else {
+                                                Text(
+                                                    text = "No Due",
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = colors.textSecondary
                                                 )
                                             }
                                         }
@@ -1053,7 +1100,7 @@ fun AssignBatchScreen(
                             if (existing != null) {
                                 val updatedStudent = existing.copy(
                                     gradeClass = targetClass,
-                                    admissionFee = admissionFeeTotal,
+                                    admissionFee = 0.0,
                                     monthlyFee = monthlyTuition
                                 )
                                 database.studentDao().insertStudent(updatedStudent)
@@ -1070,6 +1117,15 @@ fun AssignBatchScreen(
                                         " [Monthly Tuition ₹${monthlyTuition.toInt()} After Month End]"
                                     }
                                     val monthYearStr = "${(sysToday.monthIndex + 1).toString().padStart(2, '0')}/${sysToday.year}"
+                                    val allocatedFeeMonth = if (collectTuitionAtAdmission && firstMonthTuitionDueNow > 0.0) {
+                                        "$monthYearStr:${FeeCalculator.formatMoney(firstMonthTuitionDueNow)}"
+                                    } else {
+                                        "Admission Fee"
+                                    }
+                                    val combinedRemarks = listOfNotNull(
+                                        selectedItemsDesc.takeIf { it.isNotBlank() }?.let { "Admission: $it" },
+                                        tuitionRemark.trim().takeIf { it.isNotBlank() }
+                                    ).joinToString(" ").ifBlank { "Admission Fee Collection" }.take(220)
 
                                     val feeRecord = FeeRecordEntity(
                                         schoolCode = schoolCode,
@@ -1078,9 +1134,13 @@ fun AssignBatchScreen(
                                         gradeClass = targetClass,
                                         amountPaid = totalInitialPayable,
                                         paymentDate = sysToday.formatted,
-                                        feeMonth = monthYearStr,
+                                        feeMonth = allocatedFeeMonth,
                                         paymentMode = "CASH",
-                                        remarks = (selectedItemsDesc + tuitionRemark).take(220)
+                                        remarks = combinedRemarks,
+                                        receiptNo = "ADM-$studentId-${sysToday.year}",
+                                        baseAmount = firstMonthTuitionDueNow,
+                                        lateFeeAmount = 0.0,
+                                        waivedFineAmount = 0.0
                                     )
                                     val feeId = database.feeDao().insertFeeRecord(feeRecord)
                                     try {
