@@ -73,14 +73,14 @@ android {
     signingConfigs {
         create("permanent") {
             storeFile = file("asn-signing.keystore")
-            storePassword = System.getenv("ASN_STORE_PASSWORD")
-                ?: project.findProperty("ASN_STORE_PASSWORD")?.toString()
+            storePassword = System.getenv("ASN_STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+                ?: project.findProperty("ASN_STORE_PASSWORD")?.toString()?.takeIf { it.isNotBlank() }
                 ?: "asn_school_key_2026"
-            keyAlias = System.getenv("ASN_KEY_ALIAS")
-                ?: project.findProperty("ASN_KEY_ALIAS")?.toString()
+            keyAlias = System.getenv("ASN_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+                ?: project.findProperty("ASN_KEY_ALIAS")?.toString()?.takeIf { it.isNotBlank() }
                 ?: "asn_release_key"
-            keyPassword = System.getenv("ASN_KEY_PASSWORD")
-                ?: project.findProperty("ASN_KEY_PASSWORD")?.toString()
+            keyPassword = System.getenv("ASN_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+                ?: project.findProperty("ASN_KEY_PASSWORD")?.toString()?.takeIf { it.isNotBlank() }
                 ?: "asn_school_key_2026"
         }
     }
