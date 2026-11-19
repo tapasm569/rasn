@@ -82,25 +82,74 @@ class FirestoreSyncService(private val database: AppDatabase) {
             restoreAllFromCloud(sCode)
             pruneExpiredAssignments(sCode)
 
-            database.batchDao().getBatchesBySchool(sCode).first().forEach { pushBatch(sCode, it) }
-            database.studentDao().getStudentsBySchool(sCode).first().forEach { pushStudentRecord(sCode, it) }
-            database.staffDao().getStaffBySchool(sCode).first().forEach { pushStaff(sCode, it) }
-            database.feeDao().getFeeRecordsBySchool(sCode).first().forEach { pushFeeRecord(sCode, it) }
-            database.expenseDao().getExpensesBySchool(sCode).first().forEach { pushExpense(sCode, it) }
+            val delBatches = fetchTombstonedIds(sCode, "batches")
+            purgeLocalTombstonedRecords(sCode, "batches", delBatches)
+            database.batchDao().getBatchesBySchool(sCode).first().filter { it.id !in delBatches }.forEach { pushBatch(sCode, it) }
+
+            val delStudents = fetchTombstonedIds(sCode, "students")
+            purgeLocalTombstonedRecords(sCode, "students", delStudents)
+            database.studentDao().getStudentsBySchool(sCode).first().filter { it.id !in delStudents }.forEach { pushStudentRecord(sCode, it) }
+
+            val delStaff = fetchTombstonedIds(sCode, "staff")
+            purgeLocalTombstonedRecords(sCode, "staff", delStaff)
+            database.staffDao().getStaffBySchool(sCode).first().filter { it.id !in delStaff }.forEach { pushStaff(sCode, it) }
+
+            val delFees = fetchTombstonedIds(sCode, "fees") + fetchTombstonedIds(sCode, "fee_records")
+            purgeLocalTombstonedRecords(sCode, "fees", delFees)
+            database.feeDao().getFeeRecordsBySchool(sCode).first().filter { it.id !in delFees }.forEach { pushFeeRecord(sCode, it) }
+
+            val delExpenses = fetchTombstonedIds(sCode, "expenses")
+            purgeLocalTombstonedRecords(sCode, "expenses", delExpenses)
+            database.expenseDao().getExpensesBySchool(sCode).first().filter { it.id !in delExpenses }.forEach { pushExpense(sCode, it) }
+
             database.attendanceDao().getAttendanceBySchool(sCode).first().forEach { pushAttendance(sCode, it) }
 
-            database.examDao().getExamsBySchool(sCode).first().forEach { pushExam(sCode, it) }
-            database.homeworkDao().getHomeworkBySchool(sCode).first().forEach { pushHomework(sCode, it) }
-            database.classworkDao().getClassworkBySchool(sCode).first().forEach { pushClasswork(sCode, it) }
-            database.enquiryDao().getEnquiriesBySchool(sCode).first().forEach { pushEnquiry(sCode, it) }
-            database.staffLogDao().getStaffLogsBySchool(sCode).first().forEach { pushStaffLog(sCode, it) }
-            database.announcementDao().getAnnouncementsBySchool(sCode).first().forEach { pushAnnouncement(sCode, it) }
-            database.leaveDao().getLeavesBySchool(sCode).first().forEach { pushLeaveRequest(sCode, it) }
-            database.timetableDao().getTimetableBySchool(sCode).first().forEach { pushTimetable(sCode, it) }
-            database.onlineClassDao().getOnlineClassesBySchool(sCode).first().forEach { pushOnlineClass(sCode, it) }
-            database.questionBankDao().getQuestionsBySchool(sCode).first().forEach { pushQuestion(sCode, it) }
-            database.examDao().getExamDefinitionsList(sCode).forEach { pushExamDefinition(sCode, it.id) }
-            database.examDao().getAllExamResultsList(sCode).forEach { pushExamResult(sCode, it.id) }
+            val delExams = fetchTombstonedIds(sCode, "exams")
+            purgeLocalTombstonedRecords(sCode, "exams", delExams)
+            database.examDao().getExamsList(sCode).filter { it.id !in delExams }.forEach { pushExam(sCode, it) }
+
+            val delHomework = fetchTombstonedIds(sCode, "homework")
+            purgeLocalTombstonedRecords(sCode, "homework", delHomework)
+            database.homeworkDao().getHomeworkBySchool(sCode).first().filter { it.id !in delHomework }.forEach { pushHomework(sCode, it) }
+
+            val delClasswork = fetchTombstonedIds(sCode, "classwork")
+            purgeLocalTombstonedRecords(sCode, "classwork", delClasswork)
+            database.classworkDao().getClassworkBySchool(sCode).first().filter { it.id !in delClasswork }.forEach { pushClasswork(sCode, it) }
+
+            val delEnquiries = fetchTombstonedIds(sCode, "enquiries")
+            purgeLocalTombstonedRecords(sCode, "enquiries", delEnquiries)
+            database.enquiryDao().getEnquiriesBySchool(sCode).first().filter { it.id !in delEnquiries }.forEach { pushEnquiry(sCode, it) }
+
+            val delStaffLogs = fetchTombstonedIds(sCode, "staff_logs")
+            purgeLocalTombstonedRecords(sCode, "staff_logs", delStaffLogs)
+            database.staffLogDao().getStaffLogsBySchool(sCode).first().filter { it.id !in delStaffLogs }.forEach { pushStaffLog(sCode, it) }
+
+            val delAnnouncements = fetchTombstonedIds(sCode, "announcements")
+            purgeLocalTombstonedRecords(sCode, "announcements", delAnnouncements)
+            database.announcementDao().getAnnouncementsBySchool(sCode).first().filter { it.id !in delAnnouncements }.forEach { pushAnnouncement(sCode, it) }
+
+            val delLeaves = fetchTombstonedIds(sCode, "leave_requests")
+            purgeLocalTombstonedRecords(sCode, "leave_requests", delLeaves)
+            database.leaveDao().getLeavesBySchool(sCode).first().filter { it.id !in delLeaves }.forEach { pushLeaveRequest(sCode, it) }
+
+            val delTimetables = fetchTombstonedIds(sCode, "timetables")
+            purgeLocalTombstonedRecords(sCode, "timetables", delTimetables)
+            database.timetableDao().getTimetableBySchool(sCode).first().filter { it.id !in delTimetables }.forEach { pushTimetable(sCode, it) }
+
+            val delOnline = fetchTombstonedIds(sCode, "online_classes")
+            purgeLocalTombstonedRecords(sCode, "online_classes", delOnline)
+            database.onlineClassDao().getOnlineClassesBySchool(sCode).first().filter { it.id !in delOnline }.forEach { pushOnlineClass(sCode, it) }
+
+            val delQuestions = fetchTombstonedIds(sCode, "question_bank")
+            purgeLocalTombstonedRecords(sCode, "question_bank", delQuestions)
+            database.questionBankDao().getQuestionsBySchool(sCode).first().filter { it.id !in delQuestions }.forEach { pushQuestion(sCode, it) }
+
+            val delExamDefs = fetchTombstonedIds(sCode, "exam_definitions")
+            purgeLocalTombstonedRecords(sCode, "exam_definitions", delExamDefs)
+            database.examDao().getExamDefinitionsList(sCode).filter { it.id !in delExamDefs }.forEach { pushExamDefinition(sCode, it.id) }
+
+            val delExamResults = fetchTombstonedIds(sCode, "exam_results")
+            database.examDao().getAllExamResultsList(sCode).filter { it.id !in delExamResults }.forEach { pushExamResult(sCode, it.id) }
             val localRules = database.feeDao().getLateFeeRulesList(sCode)
             if (localRules.isNotEmpty()) pushLateFeeRules(sCode, localRules)
         } catch (e: Exception) {
@@ -254,33 +303,36 @@ class FirestoreSyncService(private val database: AppDatabase) {
 
     suspend fun deleteBatchRecord(schoolCode: String, batch: BatchEntity) {
         val targetSchool = resolveSchoolCode(schoolCode.ifBlank { batch.schoolCode })
+        database.batchDao().deleteBatch(batch)
         if (targetSchool.isNotBlank() && batch.id > 0L) {
+            recordDeletionTombstone(targetSchool, "batches", batch.id)
             try {
                 rtdb.reference("schools").child(targetSchool).child("batches").child(batch.id.toString()).removeValue()
             } catch (_: Exception) {}
         }
-        database.batchDao().deleteBatch(batch)
     }
 
     suspend fun deleteStudentRecord(schoolCode: String, student: StudentEntity): Boolean {
         val targetSchool = resolveSchoolCode(schoolCode.ifBlank { student.schoolCode })
+        database.studentDao().deleteStudent(student)
         if (targetSchool.isNotBlank() && student.id > 0L) {
+            recordDeletionTombstone(targetSchool, "students", student.id)
             try {
                 rtdb.reference("schools").child(targetSchool).child("students").child(student.id.toString()).removeValue()
             } catch (_: Exception) {}
         }
-        database.studentDao().deleteStudent(student)
         return true
     }
 
     suspend fun deleteStaffRecord(schoolCode: String, staff: StaffEntity): Boolean {
         val targetSchool = resolveSchoolCode(schoolCode.ifBlank { staff.schoolCode })
+        database.staffDao().deleteStaff(staff)
         if (targetSchool.isNotBlank() && staff.id > 0L) {
+            recordDeletionTombstone(targetSchool, "staff", staff.id)
             try {
                 rtdb.reference("schools").child(targetSchool).child("staff").child(staff.id.toString()).removeValue()
             } catch (_: Exception) {}
         }
-        database.staffDao().deleteStaff(staff)
         return true
     }
 
@@ -289,6 +341,8 @@ class FirestoreSyncService(private val database: AppDatabase) {
         val sCode = resolveSchoolCode(schoolCode.ifBlank { fee.schoolCode })
         database.feeDao().deleteFeeRecord(fee)
         if (sCode.isNotBlank() && fee.id > 0L) {
+            recordDeletionTombstone(sCode, "fees", fee.id)
+            recordDeletionTombstone(sCode, "fee_records", fee.id)
             try {
                 rtdb.reference("schools").child(sCode).child("fees").child(fee.id.toString()).removeValue()
                 rtdb.reference("schools").child(sCode).child("fee_records").child(fee.id.toString()).removeValue()
@@ -296,9 +350,148 @@ class FirestoreSyncService(private val database: AppDatabase) {
         }
     }
 
+
+    private suspend fun recordDeletionTombstone(schoolCode: String, collection: String, id: Long) {
+        val targetSchool = resolveSchoolCode(schoolCode)
+        if (targetSchool.isBlank() || id <= 0L) return
+        try {
+            rtdb.reference("schools").child(targetSchool).child("deleted_records")
+                .child(collection).child(id.toString()).setValue(true)
+        } catch (_: Exception) {}
+    }
+
+    private suspend fun clearDeletionTombstone(schoolCode: String, collection: String, id: Long) {
+        val targetSchool = resolveSchoolCode(schoolCode)
+        if (targetSchool.isBlank() || id <= 0L) return
+        try {
+            rtdb.reference("schools").child(targetSchool).child("deleted_records")
+                .child(collection).child(id.toString()).removeValue()
+        } catch (_: Exception) {}
+    }
+
+    private suspend fun fetchTombstonedIds(schoolCode: String, collection: String): Set<Long> {
+        val targetSchool = resolveSchoolCode(schoolCode)
+        if (targetSchool.isBlank()) return emptySet()
+        return try {
+            val snap = rtdb.reference("schools").child(targetSchool).child("deleted_records")
+                .child(collection).valueEvents.first()
+            if (!snap.exists) return emptySet()
+            snap.children.mapNotNull { child ->
+                val isDeleted = (child.value as? Boolean) ?: (child.value?.toString()?.toBooleanStrictOrNull() ?: false)
+                if (isDeleted) child.key?.toLongOrNull() else null
+            }}.toSet()
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
+    private suspend fun purgeLocalTombstonedRecords(schoolCode: String, collection: String, tombstonedIds: Set<Long>) {
+        if (tombstonedIds.isEmpty()) return
+        try {
+            when (collection) {
+                "batches" -> {
+                    database.batchDao().getBatchesBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.batchDao().deleteBatch(it) }
+                }
+                "students" -> {
+                    database.studentDao().getStudentsBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.studentDao().deleteStudent(it) }
+                }
+                "staff" -> {
+                    database.staffDao().getStaffBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.staffDao().deleteStaff(it) }
+                }
+                "fees", "fee_records" -> {
+                    database.feeDao().getFeeRecordsBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.feeDao().deleteFeeRecord(it) }
+                }
+                "expenses" -> {
+                    database.expenseDao().getExpensesBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.expenseDao().deleteExpense(it) }
+                }
+                "exams" -> {
+                    database.examDao().getExamsList(schoolCode)
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.examDao().deleteExam(it) }
+                }
+                "exam_definitions" -> {
+                    database.examDao().getExamDefinitionsList(schoolCode)
+                        .filter { it.id in tombstonedIds }
+                        .forEach { ex ->
+                            database.examDao().deleteComponentsForExam(ex.id)
+                            database.examDao().deleteExamSubjects(ex.id)
+                            database.examDao().deleteExamDefinition(ex)
+                        }
+                }
+                "homework" -> {
+                    database.homeworkDao().getHomeworkBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.homeworkDao().deleteHomework(it) }
+                }
+                "classwork" -> {
+                    database.classworkDao().getClassworkBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.classworkDao().deleteClasswork(it) }
+                }
+                "enquiries" -> {
+                    database.enquiryDao().getEnquiriesBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.enquiryDao().deleteEnquiry(it) }
+                }
+                "staff_logs" -> {
+                    database.staffLogDao().getStaffLogsBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.staffLogDao().deleteStaffLog(it) }
+                }
+                "announcements" -> {
+                    database.announcementDao().getAnnouncementsBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.announcementDao().deleteAnnouncement(it) }
+                }
+                "leave_requests" -> {
+                    database.leaveDao().getLeavesBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.leaveDao().deleteLeave(it) }
+                }
+                "timetables" -> {
+                    database.timetableDao().getTimetableBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.timetableDao().deleteTimetable(it) }
+                }
+                "online_classes" -> {
+                    database.onlineClassDao().getOnlineClassesBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.onlineClassDao().deleteOnlineClass(it) }
+                }
+                "question_bank" -> {
+                    database.questionBankDao().getQuestionsBySchool(schoolCode).first()
+                        .filter { it.id in tombstonedIds }
+                        .forEach { database.questionBankDao().deleteQuestion(it) }
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    suspend fun deleteExpenseRecord(schoolCode: String, expense: ExpenseEntity) {
+        val sCode = resolveSchoolCode(schoolCode.ifBlank { expense.schoolCode })
+        database.expenseDao().deleteExpense(expense)
+        if (sCode.isNotBlank() && expense.id > 0L) {
+            recordDeletionTombstone(sCode, "expenses", expense.id)
+            try {
+                rtdb.reference("schools").child(sCode).child("expenses").child(expense.id.toString()).removeValue()
+            } catch (_: Exception) {}
+        }
+    }
+
     suspend fun deleteModuleRecord(schoolCode: String, collection: String, id: Long) {
         val targetSchool = resolveSchoolCode(schoolCode)
         if (targetSchool.isBlank() || id <= 0L) return
+        recordDeletionTombstone(targetSchool, collection, id)
         try {
             rtdb.reference("schools").child(targetSchool).child(collection).child(id.toString()).removeValue()
         } catch (_: Exception) {}
@@ -435,6 +628,8 @@ class FirestoreSyncService(private val database: AppDatabase) {
             "lateFeeAmount" to fee.lateFeeAmount.toString(),
             "waivedFineAmount" to fee.waivedFineAmount.toString()
         )
+                clearDeletionTombstone(targetSchool, "fees", fee.id)
+                clearDeletionTombstone(targetSchool, "fee_records", fee.id)
                 rtdb.reference("schools").child(targetSchool).child("fees").child(fee.id.toString()).setValue(payload)
                 rtdb.reference("schools").child(targetSchool).child("fee_records").child(fee.id.toString()).setValue(payload)
             } catch (e: Exception) { e.printStackTrace() }
@@ -1292,6 +1487,25 @@ class FirestoreSyncService(private val database: AppDatabase) {
                     "homework", "classwork", "enquiries", "staff_logs",
                     "announcements", "leave_requests", "timetables", "online_classes", "question_bank"
                 )
+
+                launch {
+                    try {
+                        schoolRef.child("deleted_records").valueEvents.collect { delSnap -
+>                            if (delSnap.exists) {
+                                for (colSnap in delSnap.children) {
+                                    val colName = colSnap.key ?: continue
+                                    val ids = colSnap.children.mapNotNull { item -
+>                                        val flag = (item.value as? Boolean) ?: (item.value?.toString()?.toBooleanStrictOrNull() ?: false)
+                                        if (flag) item.key?.toLongOrNull() else null
+                                    }.toSet()
+                                    if (ids.isNotEmpty()) {
+                                        purgeLocalTombstonedRecords(sCode, colName, ids)
+                                    }
+                                }
+                            }
+                        }
+                    } catch (_: Exception) {}
+                }
 
                 for (collection in collections) {
                     launch {

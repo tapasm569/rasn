@@ -9,6 +9,9 @@ interface ExamDao {
     @Query("SELECT * FROM exams WHERE schoolCode = :schoolCode ORDER BY id DESC")
     fun getExamsBySchool(schoolCode: String): Flow<List<ExamEntity>>
 
+    @Query("SELECT * FROM exams WHERE schoolCode = :schoolCode ORDER BY id DESC")
+    suspend fun getExamsList(schoolCode: String): List<ExamEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertExam(exam: ExamEntity): Long
 
