@@ -379,7 +379,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
             snap.children.mapNotNull { child ->
                 val isDeleted = (child.value as? Boolean) ?: (child.value?.toString()?.toBooleanStrictOrNull() ?: false)
                 if (isDeleted) child.key?.toLongOrNull() else null
-            }}.toSet()
+            }.toSet()
         } catch (_: Exception) {
             emptySet()
         }
@@ -1490,12 +1490,10 @@ class FirestoreSyncService(private val database: AppDatabase) {
 
                 launch {
                     try {
-                        schoolRef.child("deleted_records").valueEvents.collect { delSnap -
->                            if (delSnap.exists) {
+                        schoolRef.child("deleted_records").valueEvents.collect { delSnap ->                            if (delSnap.exists) {
                                 for (colSnap in delSnap.children) {
                                     val colName = colSnap.key ?: continue
-                                    val ids = colSnap.children.mapNotNull { item -
->                                        val flag = (item.value as? Boolean) ?: (item.value?.toString()?.toBooleanStrictOrNull() ?: false)
+                                    val ids = colSnap.children.mapNotNull { item ->                                        val flag = (item.value as? Boolean) ?: (item.value?.toString()?.toBooleanStrictOrNull() ?: false)
                                         if (flag) item.key?.toLongOrNull() else null
                                     }.toSet()
                                     if (ids.isNotEmpty()) {
