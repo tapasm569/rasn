@@ -237,15 +237,6 @@ fun LoginScreen(
                     fontSize = 20.sp,
                     color = Color(0xFF0F172A)
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = strings.selectRoleDesc,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    color = Color(0xFF64748B),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 10.dp)
-                )
             }
 
             item { Spacer(modifier = Modifier.height(24.dp)) }
@@ -253,7 +244,7 @@ fun LoginScreen(
             item {
                 RoleSelectionCard(
                     title = strings.loginAdminTitle,
-                    subtitle = strings.loginAdminSubtitle,
+                    subtitle = "",
                     iconBadgeColor = Color(0xFFE0E7FF),
                     emoji = "👨‍‍💼",
                     onClick = {
@@ -270,7 +261,7 @@ fun LoginScreen(
             item {
                 RoleSelectionCard(
                     title = strings.loginStaffTitle,
-                    subtitle = strings.loginStaffSubtitle,
+                    subtitle = "",
                     iconBadgeColor = Color(0xFFDCFCE7),
                     emoji = "👩‍🏫",
                     onClick = {
@@ -287,7 +278,7 @@ fun LoginScreen(
             item {
                 RoleSelectionCard(
                     title = strings.loginStudentTitle,
-                    subtitle = strings.loginStudentSubtitle,
+                    subtitle = "",
                     iconBadgeColor = Color(0xFFFEF3C7),
                     emoji = "🎒",
                     onClick = {

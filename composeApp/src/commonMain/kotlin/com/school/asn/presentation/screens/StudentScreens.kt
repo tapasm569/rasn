@@ -99,7 +99,6 @@ fun StudentListScreen(
                 title = {
                     Column {
                         Text("Students Directory (${students.size})", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = colors.textPrimary)
-                        Text("Tap any student card to view & update profile", fontSize = 11.sp, color = colors.textSecondary)
                     }
                 },
                 navigationIcon = {
@@ -538,7 +537,7 @@ fun StudentListScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Tap photo to upload / change picture",
+                                text = "Change photo",
                                 fontSize = 11.sp,
                                 color = colors.brandPrimary,
                                 fontWeight = FontWeight.SemiBold,
@@ -859,7 +858,6 @@ fun AddStudentScreen(
             item {
                 Column {
                     Text("Student Information", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
-                    Text("Enter student personal details here.", fontSize = 12.sp, color = colors.textSecondary)
                 }
             }
 
@@ -891,7 +889,7 @@ fun AddStudentScreen(
                 }
             }
 
-            item { CustomRoundedInput(value = rollNo, onValueChange = { rollNo = it }, placeholder = "Roll Number (Optional — Auto-assigned by class if blank)") }
+            item { CustomRoundedInput(value = rollNo, onValueChange = { rollNo = it }, placeholder = "Roll Number") }
             item { CustomRoundedInput(value = name, onValueChange = { name = it }, placeholder = "Student Name (Required)") }
             item { CustomRoundedInput(value = fatherName, onValueChange = { fatherName = it }, placeholder = "Father name") }
             item { CustomRoundedInput(value = motherName, onValueChange = { motherName = it }, placeholder = "Mother name") }
@@ -909,7 +907,7 @@ fun AddStudentScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (dob.isEmpty()) "Date of Birth (Tap to select)" else dob,
+                            text = if (dob.isEmpty()) "Date of Birth" else dob,
                             fontSize = 14.sp,
                             color = if (dob.isEmpty()) colors.textSecondary else colors.textPrimary
                         )
@@ -946,11 +944,6 @@ fun AddStudentScreen(
                 Spacer(modifier = Modifier.height(6.dp))
                 Column {
                     Text("Contact Information", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
-                    Text(
-                        "Enter student personal details here. (Country Code Required like 91XXXXXXXXXX)",
-                        fontSize = 12.sp,
-                        color = colors.textSecondary
-                    )
                 }
             }
 
@@ -1195,7 +1188,6 @@ fun AssignBatchScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Batch / Class Selection", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
-                        Text("Selecting a class auto-fills its fee template", fontSize = 12.sp, color = colors.textSecondary)
                     }
 
                 }
@@ -1275,7 +1267,7 @@ fun AssignBatchScreen(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                             ) {
                                 Text(
-                                    text = "No fee items configured yet. Tap '＋ Fee Template' above to set class fee heads & amounts, or add an item below.",
+                                    text = "No fee items configured.",
                                     fontSize = 12.sp,
                                     color = colors.textSecondary,
                                     modifier = Modifier.padding(12.dp)
@@ -1381,11 +1373,6 @@ fun AssignBatchScreen(
                                 TextButton(onClick = { showInlineAddItem = true }) {
                                     Text("＋ Add Extra Fee Item", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.brandPrimary)
                                 }
-                                Text(
-                                    text = "💡 Fee items pre-configured from Admin panel",
-                                    fontSize = 11.sp,
-                                    color = colors.textSecondary
-                                )
                             }
                         }
                     }
@@ -1406,11 +1393,6 @@ fun AssignBatchScreen(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.sp,
                             color = colors.textPrimary
-                        )
-                        Text(
-                            text = "Choose whether 1st month tuition is collected now or after month end",
-                            fontSize = 11.sp,
-                            color = colors.textSecondary
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))
@@ -1550,17 +1532,6 @@ fun AssignBatchScreen(
                             Text("Total Initial Due at Admission:", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = colors.brandPrimary)
                             Text("₹${totalInitialPayable.toInt()}", fontSize = 17.sp, fontWeight = FontWeight.Black, color = colors.success)
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = if (collectTuitionAtAdmission) {
-                                "ℹ Includes 1st month tuition. Next monthly fee (₹${monthlyTuition.toInt()}) will be due from next month."
-                            } else {
-                                "ℹ Only admission fee items are collected now. Monthly tuition (₹${monthlyTuition.toInt()}) will be collected after month end."
-                            },
-                            fontSize = 11.sp,
-                            color = colors.brandPrimary,
-                            lineHeight = 15.sp
-                        )
                     }
                 }
             }

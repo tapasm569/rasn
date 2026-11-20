@@ -267,7 +267,7 @@ fun StaffLogsScreen(
             if (logs.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                        Text("No staff check-in logs recorded yet. Tap + to record.", color = colors.textSecondary)
+                        Text("No staff logs recorded.", color = colors.textSecondary)
                     }
                 }
             } else {
@@ -411,7 +411,7 @@ fun AnnouncementsScreen(
             if (announcements.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                        Text("No announcements published yet. Tap + to broadcast a notice.", color = colors.textSecondary)
+                        Text("No announcements published.", color = colors.textSecondary)
                     }
                 }
             } else {
@@ -619,7 +619,7 @@ fun MessagesScreen(
                         Box {
                             DropdownTriggerInput(
                                 label = "Select Enrolled Student",
-                                value = if (selectedStudent == null) "Tap to choose student" else (selectedStudent!!.name + " (" + selectedStudent!!.gradeClass + ")"),
+                                value = if (selectedStudent == null) "Select Student" else (selectedStudent!!.name + " (" + selectedStudent!!.gradeClass + ")"),
                                 onClick = { showStudentDropdown = true }
                             )
                             DropdownMenu(expanded = showStudentDropdown, onDismissRequest = { showStudentDropdown = false }) {

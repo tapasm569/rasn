@@ -49,10 +49,8 @@ fun BatchListScreen(
                     Column {
                         if (batches.isEmpty()) {
                             Text("Step 1: Setup Class", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = colors.brandPrimary)
-                            Text("Add at least one class to begin", fontSize = 11.sp, color = colors.textSecondary)
                         } else {
                             Text("School Classes (${batches.size})", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = colors.textPrimary)
-                            Text("Tap any class card to view details", fontSize = 11.sp, color = colors.textSecondary)
                         }
                     }
                 },
@@ -92,7 +90,7 @@ fun BatchListScreen(
     ) { padding ->
         if (batches.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("No classes added yet. Tap + to add.", color = colors.textSecondary)
+                Text("No classes added.", color = colors.textSecondary)
             }
         } else {
             LazyColumn(
@@ -200,7 +198,7 @@ fun BatchListScreen(
                             Spacer(modifier = Modifier.height(6.dp))
 
                             if (subjectList.isEmpty()) {
-                                Text("No subjects assigned yet — tap card to configure", fontSize = 12.sp, color = colors.textSecondary)
+                                Text("No subjects assigned", fontSize = 12.sp, color = colors.textSecondary)
                             } else {
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -580,7 +578,6 @@ fun AddBatchScreen(
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text("Batch Information", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
-                        Text("Enter class/batch name here (e.g. Class 1)", fontSize = 12.sp, color = colors.textSecondary)
                         Spacer(modifier = Modifier.height(12.dp))
                         CustomRoundedInput(
                             value = batchName,
@@ -604,11 +601,6 @@ fun AddBatchScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             color = colors.textPrimary
-                        )
-                        Text(
-                            "Select subjects taught in this class",
-                            fontSize = 12.sp,
-                            color = colors.textSecondary
                         )
                         Spacer(modifier = Modifier.height(10.dp))
 

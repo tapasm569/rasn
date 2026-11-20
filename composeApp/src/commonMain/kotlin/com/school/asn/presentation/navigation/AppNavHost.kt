@@ -782,12 +782,6 @@ private fun DesktopAdminLoginScreen(
                         lineHeight = 44.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
-                    Text(
-                        "Exclusively configured for Administrator & Principal desk operations. Manage admissions, fee collection, student dues, payroll, attendance, and real-time cloud synchronization from your Windows PC.",
-                        color = Color(0xFFCBD5E1),
-                        fontSize = 14.sp,
-                        lineHeight = 22.sp
-                    )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -869,11 +863,6 @@ private fun DesktopAdminLoginScreen(
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color(0xFF0F172A)
-                            )
-                            Text(
-                                "Restricted to authorized school administration",
-                                fontSize = 12.sp,
-                                color = Color(0xFF64748B)
                             )
                         }
                     }
@@ -960,25 +949,6 @@ private fun DesktopAdminLoginScreen(
                         }
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFF8FAFC),
-                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(10.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "🔒 Windows PC Terminal • Real-Time Sync with Android App",
-                                fontSize = 11.sp,
-                                color = Color(0xFF64748B),
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
                 }
             }
         }

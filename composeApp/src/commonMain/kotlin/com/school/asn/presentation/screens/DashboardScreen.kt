@@ -373,7 +373,7 @@ var newAdminPassword by remember { mutableStateOf("") }
                                 Text("ⓘ", fontSize = 12.sp, color = colors.brandPrimary, fontWeight = FontWeight.Bold)
                             }
                             Text(
-                                text = "Code: $schoolCode • Tap for profile",
+                                text = "Code: $schoolCode",
                                 fontSize = 11.sp,
                                 color = colors.textSecondary
                             )
@@ -499,13 +499,6 @@ var newAdminPassword by remember { mutableStateOf("") }
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "⇄ Swipe left/right for All Classes & Class-Wise Attendance",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textSecondary
-                        )
                         Spacer(modifier = Modifier.height(10.dp))
 
                         val classNamesList = remember(batches, students) {
@@ -1262,17 +1255,6 @@ AddNewOptionItem(
                         }
                     )
 
-                    // Option 4: Help & Support
-                    HamburgerOptionItem(
-                        icon = "💬",
-                        title = "Help & Support",
-                        subtitle = "Guides, FAQs, and assistance",
-                        onClick = {
-                            showHamburgerMenu = false
-                            showHelpDialog = true
-                        }
-                    )
-
                     HorizontalDivider(color = colors.borderCard, modifier = Modifier.padding(vertical = 4.dp))
 
                     // Option 5: Log Out
@@ -1457,13 +1439,6 @@ AddNewOptionItem(
                 },
                 text = {
                     Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(
-                            "The academic session runs from January to December (12 Months). Select or enter the active session year for admissions, tuition dues, and attendance.",
-                            fontSize = 12.sp,
-                            color = colors.textSecondary,
-                            lineHeight = 16.sp
-                        )
-
                         // Quick Select Year Chips
                         Text("QUICK SELECT YEAR", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary, letterSpacing = 0.5.sp)
                         Row(
@@ -1506,27 +1481,6 @@ AddNewOptionItem(
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        // Jan - Dec Cycle Info Banner
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFFEFF6FF),
-                            border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text("💡", fontSize = 16.sp)
-                                Text(
-                                    "Cycle: Jan $selectedSessionYear – Dec $selectedSessionYear. Fees and student dues calculate across these 12 months.",
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF1D4ED8),
-                                    lineHeight = 14.sp
-                                )
-                            }
-                        }
                     }
                 },
                 confirmButton = {
@@ -1669,28 +1623,6 @@ AddNewOptionItem(
             )
         }
 
-        // ================= 5. HELP & SUPPORT DIALOG =================
-        if (showHelpDialog) {
-            AlertDialog(
-                onDismissRequest = { showHelpDialog = false },
-                title = { Text("Help & Support", fontWeight = FontWeight.Bold) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("• Manage Students & Staff via bottom navigation.", fontSize = 13.sp)
-                        Text("• Tapping school name reveals institutional statistics and directory counts.", fontSize = 13.sp)
-                        Text("• All changes synchronize directly to local offline cache and cloud database.", fontSize = 13.sp)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("For technical support contact: support@schoolapp.io", fontSize = 12.sp, color = colors.brandPrimary, fontWeight = FontWeight.SemiBold)
-                    }
-                },
-                confirmButton = {
-                    Button(onClick = { showHelpDialog = false }) {
-                        Text("Got it")
-                    }
-                }
-            )
-        }
-
         // ================= EXPORT DATA DIALOG =================
         if (showExportDialog) {
             var copiedMessage by remember { mutableStateOf(false) }
@@ -1790,12 +1722,6 @@ AddNewOptionItem(
                             .verticalScroll(rememberScrollState()).imePadding(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = "Paste your previously exported JSON backup below. This will restore all your classes, students, staff, fee payments, and expenses.",
-                            fontSize = 12.sp,
-                            color = colors.textSecondary
-                        )
-
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1883,7 +1809,6 @@ AddNewOptionItem(
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
                             Text("Import Admitted Students", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = colors.textPrimary)
-                            Text("Upload student register from Excel (.xlsx / .csv)", fontSize = 11.sp, color = colors.textSecondary)
                         }
                     }
                 },
@@ -1894,26 +1819,6 @@ AddNewOptionItem(
                             .verticalScroll(rememberScrollState()).imePadding(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = colors.brandPrimary.copy(alpha = 0.1f),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Supported Excel Columns:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = colors.brandPrimary)
-                                Text(
-                                    text = "Roll No | Student Name | Class | Father Name | Mother Name | Phone | Pending Due | Gender | Admission Date | DOB | Caste | Address",
-                                    fontSize = 11.sp,
-                                    color = colors.textPrimary
-                                )
-                                Text(
-                                    text = "• Leave Roll No blank to auto-assign 1, 2, 3... per class.\n• Put any old unpaid balance in 'Pending Due'.",
-                                    fontSize = 10.sp,
-                                    color = colors.textSecondary
-                                )
-                            }
-                        }
-
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1959,11 +1864,6 @@ AddNewOptionItem(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.textPrimary
-                                )
-                                Text(
-                                    text = "Dues start strictly from admission month. Matches existing school classes only (never creates new classes).",
-                                    fontSize = 10.sp,
-                                    color = colors.textSecondary
                                 )
                             }
                         }

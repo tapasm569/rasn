@@ -115,7 +115,7 @@ fun FeeCollectionScreen(
     val cashForBase = maxOf(0.0, userCashReceived - actualFinePaid)
 
     val allocationSummary = remember(selectedMonthObjects, userFineCharged, userCashReceived, waivedFine) {
-        if (selectedMonthObjects.isEmpty()) return@remember "Select due months below to calculate fee & penalty"
+        if (selectedMonthObjects.isEmpty()) return@remember "No due months selected"
         var remCash = cashForBase
         val parts = mutableListOf<String>()
         if (userFineCharged > 0.0) {
@@ -225,7 +225,7 @@ fun FeeCollectionScreen(
                             DropdownTriggerInput(
                                 label = "Select Student",
                                 value = selectedStudent?.let { "${it.name} (${it.gradeClass} • Roll ${it.rollNo})" }
-                                    ?: "Tap to choose student (${filteredStudents.size} available)",
+                                    ?: "Select Student (${filteredStudents.size})",
                                 onClick = { showStudentDropdown = true }
                             )
                             DropdownMenu(
@@ -554,7 +554,7 @@ fun FeeCollectionScreen(
             // 5. Recent Payments (Tap any card to View PDF or Thermal Print)
             item {
                 Text(
-                    "Recent Receipts (${allFeeRecords.size}) — Tap to View / Print",
+                    "Recent Receipts (${allFeeRecords.size})",
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     color = colors.textPrimary,

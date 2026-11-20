@@ -417,14 +417,6 @@ fun ExamsScreen(
                                                 }
                                             }
 
-                                            if (sub.customComponents.isEmpty()) {
-                                                Text(
-                                                    "No components added yet. Tap '+ Add Component' below to add Written, Oral, Project, etc.",
-                                                    fontSize = 11.sp,
-                                                    color = Color(0xFF64748B)
-                                                )
-                                            }
-
                                             // Manual Components List (Editable Name, Editable Max Marks, Delete Button)
                                             sub.customComponents.forEachIndexed { cIdx, comp ->
                                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1715,7 +1707,7 @@ fun ClassworkScreen(
             if (filteredList.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                        Text("No classwork logged yet. Tap + to record today's lesson.", color = colors.textSecondary)
+                        Text("No classwork logged.", color = colors.textSecondary)
                     }
                 }
             } else {

@@ -159,7 +159,6 @@ fun AddStaffScreen(
             item {
                 Column {
                     Text("Staff Information", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
-                    Text("Enter staff personal details here.", fontSize = 12.sp, color = colors.textSecondary)
                 }
             }
 
@@ -231,7 +230,6 @@ fun AddStaffScreen(
             item {
                 Column {
                     Text("Contact Information", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
-                    Text("Enter contact details here.", fontSize = 12.sp, color = colors.textSecondary)
                 }
             }
 
@@ -243,7 +241,6 @@ fun AddStaffScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Staff Category", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
-                    Text("Select whether this employee is a teacher or non-teaching support staff.", fontSize = 12.sp, color = colors.textSecondary)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -339,7 +336,6 @@ fun AddStaffScreen(
             item {
                 Column {
                     Text(if (staffCategory == "Teaching") "Qualification And Salary" else "Designation, Shift & Salary", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
-                    Text("Enter Qualification details here.", fontSize = 12.sp, color = colors.textSecondary)
                 }
             }
 
@@ -713,7 +709,7 @@ fun StaffScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Tap photo to upload / change picture",
+                                text = "Change photo",
                                 fontSize = 11.sp,
                                 color = colors.brandPrimary,
                                 fontWeight = FontWeight.SemiBold,
@@ -961,11 +957,6 @@ fun ExpenseScreen(
                                         fontSize = 13.sp,
                                         fontWeight = if (selectedExpenseDate.isNotEmpty()) FontWeight.Bold else FontWeight.Medium,
                                         color = if (selectedExpenseDate.isNotEmpty()) colors.brandPrimary else colors.textSecondary
-                                    )
-                                    Text(
-                                        text = "Tap calendar to choose the date for this expense",
-                                        fontSize = 10.sp,
-                                        color = colors.textSecondary
                                     )
                                 }
                                 Text("📅", fontSize = 20.sp)

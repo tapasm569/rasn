@@ -293,7 +293,7 @@ fun QuestionBankScreen(
             if (filtered.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                        Text("No study materials saved yet. Tap + to publish notes & materials.", color = colors.textSecondary)
+                        Text("No study materials saved.", color = colors.textSecondary)
                     }
                 }
             } else {

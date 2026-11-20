@@ -340,11 +340,6 @@ fun AttendanceScreen(
                         fontSize = 21.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
-                    Text(
-                        "Choose a class to mark attendance for $date.",
-                        color = colors.textSecondary,
-                        fontSize = 13.sp
-                    )
                 }
 
                 items(dynamicClasses) { className ->
