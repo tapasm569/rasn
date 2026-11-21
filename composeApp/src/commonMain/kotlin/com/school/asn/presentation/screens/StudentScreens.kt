@@ -1081,12 +1081,14 @@ fun AssignBatchScreen(
                 color = colors.bgApp,
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
             ) {
+                var isAssigning by remember { mutableStateOf(false) }
                 Button(
+                    enabled = !isAssigning && selectedBatch.isNotBlank(),
                     onClick = {
+                        if (isAssigning || selectedBatch.isBlank()) return@Button
+                        isAssigning = true
                         scope.launch {
-                            if (selectedBatch.isBlank()) {
-                                return@launch
-                            }
+                            try {
                             val targetClass = selectedBatch
                             val syncService = FirestoreSyncService(database)
                             val existing = database.studentDao().getStudentById(studentId)
@@ -1143,6 +1145,9 @@ fun AssignBatchScreen(
                             }
 
                             onBatchAssigned()
+                            } finally {
+                                isAssigning = false
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth().height(52.dp),

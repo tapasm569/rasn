@@ -122,14 +122,12 @@ fun DashboardScreen(
                 }
             } catch (_: Exception) {}
         }
-        // Automatically ensure all local teachers/staff are pushed to cloud
-        kotlinx.coroutines.delay(1000)
+        // Push local staff once after initial sync settles
+        kotlinx.coroutines.delay(1200)
         try {
-            val localStaff = database.staffDao().getStaffBySchool(schoolCode)
-            localStaff.collect { list ->
-                list.forEach { staffMember ->
-                    syncService.pushStaff(schoolCode, staffMember)
-                }
+            val initialStaff = database.staffDao().getStaffBySchool(schoolCode).first()
+            initialStaff.forEach { staffMember ->
+                syncService.pushStaff(schoolCode, staffMember)
             }
         } catch (_: Exception) {}
     }

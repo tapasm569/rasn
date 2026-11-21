@@ -55,7 +55,11 @@ fun FeeCollectionScreen(
 
     var selectedClassFilter by remember { mutableStateOf("ALL") }
     var searchQuery by remember { mutableStateOf("") }
-    var selectedStudent by remember { mutableStateOf<StudentEntity?>(null) }
+    var selectedStudentId by remember { mutableStateOf<Long?>(null) }
+    val selectedStudent = remember(students, selectedStudentId) {
+        val id = selectedStudentId ?: return@remember null
+        students.find { it.id == id }
+    }
     var showStudentDropdown by remember { mutableStateOf(false) }
 
     val selectedMonthKeys = remember { mutableStateListOf<String>() }
@@ -97,6 +101,10 @@ fun FeeCollectionScreen(
 
     val calculatedBaseSum = selectedMonthObjects.sumOf { it.baseFee }
     val calculatedLateFine = selectedMonthObjects.sumOf { it.lateFee }
+
+    LaunchedEffect(selectedStudentId) {
+        selectedMonthKeys.clear()
+    }
 
     // Auto-update fine & cash inputs when month checkboxes change
     LaunchedEffect(selectedMonthObjects) {
@@ -184,7 +192,7 @@ fun FeeCollectionScreen(
                         Surface(
                             onClick = {
                                 selectedClassFilter = cls
-                                selectedStudent = null
+                                selectedStudentId = null
                                 selectedMonthKeys.clear()
                             },
                             shape = RoundedCornerShape(10.dp),
@@ -239,7 +247,7 @@ fun FeeCollectionScreen(
                                             Text("${st.name} (${st.gradeClass}) - Roll ${st.rollNo} • ₹${st.monthlyFee.toInt()}/m")
                                         },
                                         onClick = {
-                                            selectedStudent = st
+                                            selectedStudentId = st.id
                                             selectedMonthKeys.clear()
                                             showStudentDropdown = false
                                         }
@@ -490,7 +498,7 @@ fun FeeCollectionScreen(
                             Button(
                                 enabled = !isSaving && selectedMonthObjects.isNotEmpty() && userCashReceived > 0.0 && userCashReceived <= totalBillable + 0.01,
                                 onClick = {
-                                    val st = selectedStudent ?: return@Button
+                                    val st = selectedStudent ?: run { isSaving = false; return@Button }
                                     isSaving = true
                                     scope.launch {
                                         try {

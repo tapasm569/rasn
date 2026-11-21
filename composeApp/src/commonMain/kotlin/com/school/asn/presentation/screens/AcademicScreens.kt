@@ -166,6 +166,14 @@ fun ExamsScreen(
         students.filter { it.gradeClass.equals(target, ignoreCase = true) }
     }
 
+    LaunchedEffect(classStudents.size) {
+        if (classStudents.isEmpty()) {
+            currentStudentIndex = 0
+        } else if (currentStudentIndex >= classStudents.size) {
+            currentStudentIndex = classStudents.lastIndex
+        }
+    }
+
     LaunchedEffect(examDefs) {
         if (examDefs.isEmpty()) {
             selectedExamForMarks = null
