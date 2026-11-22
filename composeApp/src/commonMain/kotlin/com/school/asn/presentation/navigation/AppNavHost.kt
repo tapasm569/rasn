@@ -426,7 +426,8 @@ private fun RenderAppRouteContent(
                 database = database,
                 schoolCode = currentSchoolCode,
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateAdd = { navController.navigate("add_student") }
+                onNavigateAdd = { navController.navigate("add_student") },
+                onCollectFee = { sId -> navController.navigate("fee_collection/$sId") }
             )
         }
 
@@ -489,11 +490,22 @@ private fun RenderAppRouteContent(
             )
         }
 
+        activeRoute.startsWith("fee_collection/") -> {
+            val sId = activeRoute.substringAfter("fee_collection/").toLongOrNull()
+            FeeCollectionScreen(
+                database = database,
+                schoolCode = currentSchoolCode,
+                onNavigateBack = { navController.popBackStack() },
+                initialStudentId = sId
+            )
+        }
+
         activeRoute == "student_dues" -> {
             StudentDuesScreen(
                 database = database,
                 schoolCode = currentSchoolCode,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onCollectFee = { sId -> navController.navigate("fee_collection/$sId") }
             )
         }
 

@@ -1063,7 +1063,7 @@ fun parseXlsxBytesStandalone(bytes: ByteArray): String {
 
         val sheetContent = sheetXmlList.firstOrNull() ?: return ""
         val rowRegex = Regex("<row[^>]*>(.*?)</row>", RegexOption.DOT_MATCHES_ALL)
-        val cellRegex = Regex("<c([^>]*)>(.*?)</c>", RegexOption.DOT_MATCHES_ALL)
+        val cellRegex = Regex("<c([^/>]*)>(.*?)</c>", RegexOption.DOT_MATCHES_ALL)
         val vRegex = Regex("<v[^>]*>(.*?)</v>", RegexOption.DOT_MATCHES_ALL)
         val tRegex = Regex("<t[^>]*>(.*?)</t>", RegexOption.DOT_MATCHES_ALL)
         val refRegex = Regex("r=\"([A-Z]+)[0-9]+\"")

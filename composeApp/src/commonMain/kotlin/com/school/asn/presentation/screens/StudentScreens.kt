@@ -44,7 +44,8 @@ fun StudentListScreen(
     database: AppDatabase,
     schoolCode: String,
     onNavigateBack: () -> Unit,
-    onNavigateAdd: () -> Unit
+    onNavigateAdd: () -> Unit,
+    onCollectFee: (Long) -> Unit = {}
 ) {
     val colors = LocalSchoolColors.current
     val students by database.studentDao().getStudentsBySchool(schoolCode).collectAsState(initial = emptyList())
@@ -346,12 +347,20 @@ fun StudentListScreen(
                                             }
                                             Spacer(modifier = Modifier.height(4.dp))
                                             if (actualDueAmount > 0.0) {
-                                                Text(
-                                                    text = "Due: ₹${actualDueAmount.toInt()}",
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = colors.error
-                                                )
+                                                Surface(
+                                                    onClick = { onCollectFee(student.id) },
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = colors.error.copy(alpha = 0.12f),
+                                                    border = BorderStroke(1.dp, colors.error.copy(alpha = 0.4f))
+                                                ) {
+                                                    Text(
+                                                        text = "Due: ₹${actualDueAmount.toInt()} ➔",
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = colors.error,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                    )
+                                                }
                                             } else if (monthlyRate > 0.0 && currentMonthPaid) {
                                                 Text(
                                                     text = "Cur. Mo: Paid",

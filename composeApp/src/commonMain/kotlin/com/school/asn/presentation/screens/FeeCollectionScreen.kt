@@ -34,7 +34,8 @@ import kotlinx.coroutines.launch
 fun FeeCollectionScreen(
     database: AppDatabase,
     schoolCode: String,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    initialStudentId: Long? = null
 ) {
     val colors = LocalSchoolColors.current
     val scope = rememberCoroutineScope()
@@ -55,7 +56,7 @@ fun FeeCollectionScreen(
 
     var selectedClassFilter by remember { mutableStateOf("ALL") }
     var searchQuery by remember { mutableStateOf("") }
-    var selectedStudentId by remember { mutableStateOf<Long?>(null) }
+    var selectedStudentId by remember(initialStudentId) { mutableStateOf<Long?>(initialStudentId) }
     val selectedStudent = remember(students, selectedStudentId) {
         val id = selectedStudentId ?: return@remember null
         students.find { it.id == id }
