@@ -22,6 +22,7 @@ import androidx.compose.ui.window.Dialog
 import com.school.asn.core.database.AppDatabase
 import com.school.asn.core.database.entity.BatchEntity
 import com.school.asn.core.firebase.FirestoreSyncService
+import com.school.asn.core.utils.SectionCapacityHelper
 import com.school.asn.core.utils.ProfileAvatar
 import com.school.asn.presentation.theme.LocalSchoolColors
 import kotlinx.coroutines.launch
@@ -100,7 +101,8 @@ fun BatchListScreen(
                 items(batches) { batch ->
                     val studentCount = students.count { it.gradeClass.equals(batch.batchName, ignoreCase = true) }
                     val subjectList = batch.subjects.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                    val sectionList = batch.sections.ifEmpty { "A, B" }
+                    val secConfig = SectionCapacityHelper.parse(batch.sections)
+                    val isClassFull = studentCount >= secConfig.totalCapacity
 
                     Surface(
                         shape = RoundedCornerShape(16.dp),
@@ -143,27 +145,29 @@ fun BatchListScreen(
                                         ) {
                                             Surface(
                                                 shape = RoundedCornerShape(6.dp),
-                                                color = colors.brandPrimary.copy(alpha = 0.12f)
+                                                color = if (isClassFull) Color(0xFFFEE2E2) else colors.brandPrimary.copy(alpha = 0.12f)
                                             ) {
                                                 Text(
-                                                    text = "👥 $studentCount Students",
+                                                    text = "👥 $studentCount / ${secConfig.totalCapacity} Seats",
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = colors.brandPrimary,
+                                                    color = if (isClassFull) Color(0xFFDC2626) else colors.brandPrimary,
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                                 )
                                             }
-                                            Surface(
-                                                shape = RoundedCornerShape(6.dp),
-                                                color = colors.borderCard.copy(alpha = 0.6f)
-                                            ) {
-                                                Text(
-                                                    text = "Sec: $sectionList",
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = colors.textSecondary,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                                )
+                                            if (secConfig.isDivided) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = Color(0xFFEFF6FF)
+                                                ) {
+                                                    Text(
+                                                        text = "Sec: ${secConfig.sections.joinToString(", ")}",
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color(0xFF1D4ED8),
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -271,7 +275,12 @@ fun BatchListScreen(
     if (selectedBatchForEdit != null) {
         val batch = selectedBatchForEdit!!
         var editBatchName by remember(batch) { mutableStateOf(batch.batchName) }
-        var editSections by remember(batch) { mutableStateOf(batch.sections.ifEmpty { "A, B" }) }
+        val parsedConfig = remember(batch) { SectionCapacityHelper.parse(batch.sections) }
+        var editSeatLimit by remember(batch) { mutableStateOf(parsedConfig.seatLimit.toString()) }
+        var activeSections by remember(batch) { mutableStateOf(parsedConfig.sections) }
+        val classStudentsForEdit = remember(students, batch) {
+            students.filter { it.gradeClass.equals(batch.batchName, ignoreCase = true) }
+        }
         var editMonthlyTuition by remember(batch) { mutableStateOf(batch.defaultMonthlyTuition.toInt().toString()) }
         var newCustomSubj by remember(batch) { mutableStateOf("") }
 
@@ -334,9 +343,9 @@ fun BatchListScreen(
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
-                                value = editSections,
-                                onValueChange = { editSections = it },
-                                label = { Text("Sections (e.g. A, B)") },
+                                value = editSeatLimit,
+                                onValueChange = { editSeatLimit = it.filter { ch -> ch.isDigit() } },
+                                label = { Text("Seat Limit / Sec") },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(10.dp)
@@ -349,6 +358,74 @@ fun BatchListScreen(
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(10.dp)
                             )
+                        }
+
+                        // Seat Capacity & Divide into Sections Control
+                        val currentLimit = editSeatLimit.toIntOrNull()?.coerceIn(1, 500) ?: 50
+                        val nextSections = SectionCapacityHelper.nextSectionsAfterDivide(activeSections)
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = colors.bgApp,
+                            border = BorderStroke(1.dp, colors.borderCard),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = if (activeSections.isEmpty())
+                                            "Students: ${classStudentsForEdit.size} / $currentLimit (Not Divided)"
+                                        else
+                                            "Sections: ${activeSections.joinToString(", ")} (${classStudentsForEdit.size} / ${currentLimit * activeSections.size})",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.textPrimary
+                                    )
+                                }
+                                Button(
+                                    onClick = {
+                                        scope.launch {
+                                            val updatedSecs = nextSections
+                                            activeSections = updatedSecs
+                                            val updatedBatch = batch.copy(
+                                                batchName = editBatchName.trim().ifBlank { batch.batchName },
+                                                sections = SectionCapacityHelper.encode(currentLimit, updatedSecs),
+                                                defaultMonthlyTuition = editMonthlyTuition.toDoubleOrNull() ?: batch.defaultMonthlyTuition,
+                                                subjects = selectedSubjs.joinToString(", ")
+                                            )
+                                            database.batchDao().insertBatch(updatedBatch)
+                                            val sync = FirestoreSyncService(database)
+                                            try { sync.pushBatch(schoolCode, updatedBatch) } catch (_: Exception) {}
+
+                                            val distributed = SectionCapacityHelper.distributeFillFirst(
+                                                classStudents = classStudentsForEdit,
+                                                seatLimit = currentLimit,
+                                                sections = updatedSecs
+                                            )
+                                            for (st in distributed) {
+                                                database.studentDao().insertStudent(st)
+                                                try { sync.pushStudentRecord(schoolCode, st) } catch (_: Exception) {}
+                                            }
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1D4ED8)),
+                                    modifier = Modifier.fillMaxWidth().height(40.dp)
+                                ) {
+                                    Text(
+                                        text = if (activeSections.isEmpty())
+                                            "✂️ Divide Class into Section A & B"
+                                        else
+                                            "➕ Add Section ${nextSections.last()}",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                }
+                            }
                         }
 
                         Text("Select Subjects Taught:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.textPrimary)
@@ -421,7 +498,7 @@ fun BatchListScreen(
                                         scope.launch {
                                             val updatedBatch = batch.copy(
                                                 batchName = editBatchName.trim(),
-                                                sections = editSections.trim().ifEmpty { "A, B" },
+                                                sections = SectionCapacityHelper.encode(editSeatLimit.toIntOrNull() ?: 50, activeSections),
                                                 defaultMonthlyTuition = editMonthlyTuition.toDoubleOrNull() ?: batch.defaultMonthlyTuition,
                                                 subjects = selectedSubjs.joinToString(", ")
                                             )
@@ -506,7 +583,7 @@ fun AddBatchScreen(
                                     schoolCode = schoolCode,
                                     batchName = batchName.trim(),
                                     subjects = subjects.joinToString(", "),
-                                    sections = "A, B"
+                                    sections = SectionCapacityHelper.encode(50, emptyList())
                                 )
                                 val insertedId = database.batchDao().insertBatch(newBatch)
 

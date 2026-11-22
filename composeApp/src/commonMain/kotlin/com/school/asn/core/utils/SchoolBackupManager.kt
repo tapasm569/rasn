@@ -949,7 +949,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
                     rollNo = finalRoll,
                     name = studentName,
                     gradeClass = gradeClass,
-                    section = section.ifEmpty { duplicate?.section.orEmpty().ifEmpty { "A" } },
+                    section = section.ifEmpty { duplicate?.section.orEmpty() },
                     guardianName = father.ifEmpty { duplicate?.guardianName.orEmpty() },
                     fatherName = father.ifEmpty { duplicate?.fatherName.orEmpty() },
                     motherName = mother.ifEmpty { duplicate?.motherName.orEmpty() },

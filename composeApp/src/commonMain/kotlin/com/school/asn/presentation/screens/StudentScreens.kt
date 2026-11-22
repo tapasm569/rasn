@@ -1093,8 +1093,39 @@ fun AssignBatchScreen(
                             val syncService = FirestoreSyncService(database)
                             val existing = database.studentDao().getStudentById(studentId)
                             if (existing != null) {
+                                val matchedBatch = batches.find { it.batchName.equals(targetClass, ignoreCase = true) }
+                                val secCfg = com.school.asn.core.utils.SectionCapacityHelper.parse(matchedBatch?.sections.orEmpty())
+                                val classPeers = allStudents.filter {
+                                    it.id != existing.id && it.gradeClass.equals(targetClass, ignoreCase = true)
+                                }
+                                var assignedSection = ""
+                                if (secCfg.isDivided) {
+                                    assignedSection = com.school.asn.core.utils.SectionCapacityHelper.pickOpenSection(classPeers, secCfg)
+                                } else if (matchedBatch != null && classPeers.size >= secCfg.seatLimit) {
+                                    // Seat limit reached: auto-divide into Section A & B (Fill Section A first)
+                                    val newSecs = com.school.asn.core.utils.SectionCapacityHelper.nextSectionsAfterDivide(emptyList())
+                                    val updatedBatch = matchedBatch.copy(
+                                        sections = com.school.asn.core.utils.SectionCapacityHelper.encode(secCfg.seatLimit, newSecs)
+                                    )
+                                    database.batchDao().insertBatch(updatedBatch)
+                                    try { syncService.pushBatch(schoolCode, updatedBatch) } catch (_: Exception) {}
+                                    val distributedPeers = com.school.asn.core.utils.SectionCapacityHelper.distributeFillFirst(
+                                        classStudents = classPeers,
+                                        seatLimit = secCfg.seatLimit,
+                                        sections = newSecs
+                                    )
+                                    for (peer in distributedPeers) {
+                                        database.studentDao().insertStudent(peer)
+                                        try { syncService.pushStudentRecord(schoolCode, peer) } catch (_: Exception) {}
+                                    }
+                                    assignedSection = com.school.asn.core.utils.SectionCapacityHelper.pickOpenSection(
+                                        distributedPeers,
+                                        secCfg.copy(sections = newSecs)
+                                    )
+                                }
                                 val updatedStudent = existing.copy(
                                     gradeClass = targetClass,
+                                    section = assignedSection,
                                     admissionFee = 0.0,
                                     monthlyFee = monthlyTuition
                                 )
