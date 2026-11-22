@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.school.asn.core.database.AppDatabase
@@ -243,40 +244,94 @@ fun StudentListScreen(
                                     .clickable { selectedProfileStudent = student }
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
-                                    // Top Row: Avatar + Name/Badges + Fee Pill
+                                    // Top Row: Avatar + Name + Monthly Fee Pill
+                                    val stPayments = remember(feeRecords, student.id) {
+                                        feeRecords.filter { it.studentId == student.id }
+                                    }
+                                    val stBatch = remember(batches, student.gradeClass) {
+                                        batches.find { it.batchName.equals(student.gradeClass, ignoreCase = true) }
+                                    }
+                                    val monthlyRate = if (student.monthlyFee > 0.0) student.monthlyFee else (stBatch?.defaultMonthlyTuition ?: 0.0)
+                                    val monthStatuses = remember(student, stPayments, effectiveRules, monthlyRate, listSysDate) {
+                                        FeeCalculator.calculateDueMonthsWithAmounts(
+                                            student = student,
+                                            payments = stPayments,
+                                            rules = effectiveRules,
+                                            effectiveMonthlyFee = monthlyRate,
+                                            sysDate = listSysDate
+                                        )
+                                    }
+                                    val actualDueAmount = remember(monthStatuses) {
+                                        val dueItems = monthStatuses.filter { it.isDue && !it.isPaid }
+                                        dueItems.sumOf { it.baseFee } + dueItems.sumOf { it.lateFee }
+                                    }
+                                    val currentMonthPaid = remember(monthStatuses, currentPeriodKey, monthlyRate) {
+                                        if (monthlyRate <= 0.0) false
+                                        else monthStatuses.find { it.periodKey == currentPeriodKey }?.isPaid == true
+                                    }
+
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                            modifier = Modifier.weight(1f)
+                                        ProfileAvatar(
+                                            photoBase64 = student.photoBase64,
+                                            name = student.name,
+                                            fallbackEmoji = "🎓",
+                                            size = 48.dp,
+                                            cornerRadius = 14.dp,
+                                            showEditBadge = true,
+                                            onClick = { selectedProfileStudent = student }
+                                        )
+
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            ProfileAvatar(
-                                                photoBase64 = student.photoBase64,
-                                                name = student.name,
-                                                fallbackEmoji = "🎓",
-                                                size = 54.dp,
-                                                cornerRadius = 14.dp,
-                                                showEditBadge = true,
-                                                onClick = { selectedProfileStudent = student }
-                                            )
-                                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
                                                 Text(
                                                     text = student.name,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontSize = 16.sp,
-                                                    color = colors.textPrimary
+                                                    color = colors.textPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                                                 )
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = colors.success.copy(alpha = 0.14f)
+                                                ) {
+                                                    Text(
+                                                        text = "₹${monthlyRate.toInt()}/mo",
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        color = colors.success,
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                    )
+                                                }
+                                            }
+
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
                                                 Row(
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                    modifier = Modifier.weight(1f, fill = false)
                                                 ) {
                                                     Surface(
                                                         shape = RoundedCornerShape(6.dp),
-                                                        color = colors.brandPrimary.copy(alpha = 0.14f),
+                                                        color = colors.brandPrimary.copy(alpha = 0.12f),
                                                         modifier = Modifier.clickable {
                                                             editingRollStudent = student
                                                             editRollInput = student.rollNo
@@ -284,119 +339,151 @@ fun StudentListScreen(
                                                         }
                                                     ) {
                                                         Text(
-                                                            text = if (student.rollNo.isEmpty()) "Roll: Set ✎" else "Roll #${student.rollNo} ✎",
-                                                            fontSize = 11.sp,
+                                                            text = if (student.rollNo.isEmpty()) "Roll ✎" else "Roll #${student.rollNo} ✎",
+                                                            fontSize = 10.5.sp,
                                                             fontWeight = FontWeight.Bold,
                                                             color = colors.brandPrimary,
-                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                                         )
                                                     }
                                                     Surface(
                                                         shape = RoundedCornerShape(6.dp),
-                                                        color = colors.borderCard.copy(alpha = 0.5f)
+                                                        color = colors.bgApp,
+                                                        border = BorderStroke(1.dp, colors.borderCard)
                                                     ) {
+                                                        val secLabel = if (student.section.isNotBlank()) " • Sec ${student.section}" else ""
                                                         Text(
-                                                            text = "${student.gradeClass}${if (student.section.isNotEmpty()) " • Sec ${student.section}" else ""}",
-                                                            fontSize = 11.sp,
+                                                            text = "${student.gradeClass}$secLabel",
+                                                            fontSize = 10.5.sp,
                                                             fontWeight = FontWeight.SemiBold,
                                                             color = colors.textSecondary,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
                                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                                         )
                                                     }
                                                 }
-                                            }
-                                        }
 
-                                        val stPayments = remember(feeRecords, student.id) {
-                                            feeRecords.filter { it.studentId == student.id }
-                                        }
-                                        val stBatch = remember(batches, student.gradeClass) {
-                                            batches.find { it.batchName.equals(student.gradeClass, ignoreCase = true) }
-                                        }
-                                        val monthlyRate = if (student.monthlyFee > 0.0) student.monthlyFee else (stBatch?.defaultMonthlyTuition ?: 0.0)
-                                        val monthStatuses = remember(student, stPayments, effectiveRules, monthlyRate, listSysDate) {
-                                            FeeCalculator.calculateDueMonthsWithAmounts(
-                                                student = student,
-                                                payments = stPayments,
-                                                rules = effectiveRules,
-                                                effectiveMonthlyFee = monthlyRate,
-                                                sysDate = listSysDate
-                                            )
-                                        }
-                                        val actualDueAmount = remember(monthStatuses) {
-                                            val dueItems = monthStatuses.filter { it.isDue && !it.isPaid }
-                                            dueItems.sumOf { it.baseFee } + dueItems.sumOf { it.lateFee }
-                                        }
-                                        val currentMonthPaid = remember(monthStatuses, currentPeriodKey, monthlyRate) {
-                                            if (monthlyRate <= 0.0) false
-                                            else monthStatuses.find { it.periodKey == currentPeriodKey }?.isPaid == true
-                                        }
+                                                Spacer(modifier = Modifier.width(6.dp))
 
-                                        Column(horizontalAlignment = Alignment.End) {
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = colors.success.copy(alpha = 0.14f)
-                                            ) {
-                                                Text(
-                                                    text = "₹${monthlyRate.toInt()}/mo",
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = colors.success,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                                )
-                                            }
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            if (actualDueAmount > 0.0) {
-                                                Surface(
-                                                    onClick = { onCollectFee(student.id) },
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    color = colors.error.copy(alpha = 0.12f),
-                                                    border = BorderStroke(1.dp, colors.error.copy(alpha = 0.4f))
-                                                ) {
+                                                if (actualDueAmount > 0.0) {
+                                                    Surface(
+                                                        onClick = { onCollectFee(student.id) },
+                                                        shape = RoundedCornerShape(7.dp),
+                                                        color = colors.error.copy(alpha = 0.12f),
+                                                        border = BorderStroke(1.dp, colors.error.copy(alpha = 0.4f))
+                                                    ) {
+                                                        Text(
+                                                            text = "Due: ₹${actualDueAmount.toInt()} ➔",
+                                                            fontSize = 10.5.sp,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            color = colors.error,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                        )
+                                                    }
+                                                } else if (monthlyRate > 0.0 && currentMonthPaid) {
+                                                    Surface(
+                                                        shape = RoundedCornerShape(7.dp),
+                                                        color = colors.success.copy(alpha = 0.12f)
+                                                    ) {
+                                                        Text(
+                                                            text = "✓ Paid",
+                                                            fontSize = 10.5.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = colors.success,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                        )
+                                                    }
+                                                } else {
                                                     Text(
-                                                        text = "Due: ₹${actualDueAmount.toInt()} ➔",
-                                                        fontSize = 11.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = colors.error,
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                        text = "No Due",
+                                                        fontSize = 10.5.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = colors.textSecondary,
+                                                        maxLines = 1,
+                                                        softWrap = false
                                                     )
                                                 }
-                                            } else if (monthlyRate > 0.0 && currentMonthPaid) {
-                                                Text(
-                                                    text = "Cur. Mo: Paid",
-                                                    fontSize = 10.5.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = colors.success
-                                                )
-                                            } else {
-                                                Text(
-                                                    text = "No Due",
-                                                    fontSize = 10.5.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = colors.textSecondary
-                                                )
                                             }
                                         }
                                     }
 
                                     Spacer(modifier = Modifier.height(10.dp))
-                                    HorizontalDivider(color = colors.borderCard.copy(alpha = 0.6f))
-                                    Spacer(modifier = Modifier.height(8.dp))
 
-                                    // Details Row
+                                    // Structured Details Box
                                     val guardianDisplay = student.fatherName.ifBlank { student.guardianName }.ifBlank { "N/A" }
-                                    Text(
-                                        text = "👨 Guardian: $guardianDisplay   •   🎂 DOB: ${student.dob.ifEmpty { "N/A" }}",
-                                        fontSize = 12.sp,
-                                        color = colors.textSecondary,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Spacer(modifier = Modifier.height(3.dp))
-                                    Text(
-                                        text = "📱 Phone: ${student.phone.ifEmpty { "N/A" }}   •   🚻 ${student.gender}   •   📍 ${student.address.ifEmpty { "N/A" }}",
-                                        fontSize = 12.sp,
-                                        color = colors.textSecondary
-                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = colors.bgApp,
+                                        border = BorderStroke(1.dp, colors.borderCard.copy(alpha = 0.6f)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "👨 $guardianDisplay",
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = colors.textPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                                )
+                                                Text(
+                                                    text = "🎂 ${student.dob.ifEmpty { "N/A" }}",
+                                                    fontSize = 11.5.sp,
+                                                    color = colors.textSecondary,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "📱 ${student.phone.ifEmpty { "N/A" }}",
+                                                    fontSize = 12.sp,
+                                                    color = colors.textSecondary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                                )
+                                                Text(
+                                                    text = "⚧ ${student.gender.ifEmpty { "N/A" }}",
+                                                    fontSize = 11.5.sp,
+                                                    color = colors.textSecondary,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+
+                                            if (student.address.isNotBlank()) {
+                                                Text(
+                                                    text = "📍 ${student.address}",
+                                                    fontSize = 11.5.sp,
+                                                    color = colors.textSecondary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
 
                                     Spacer(modifier = Modifier.height(10.dp))
 
