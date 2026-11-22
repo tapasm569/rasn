@@ -148,14 +148,14 @@ fun StylishAttendanceSummaryCard(
                             onClick = { onFilterSelected("LEAVE") }
                         )
                         AttendanceBentoTile(
-                            title = "Holiday",
+                            title = "Closed",
                             count = holidayCount,
                             percentage = null,
                             accentColor = ColorHoliday,
                             bgColor = Color(0xFFEFF6FF),
-                            isSelected = selectedFilter == "HOLIDAY",
+                            isSelected = selectedFilter == "CLOSED",
                             modifier = Modifier.weight(1f),
-                            onClick = { onFilterSelected("HOLIDAY") }
+                            onClick = { onFilterSelected("CLOSED") }
                         )
                     }
                 }

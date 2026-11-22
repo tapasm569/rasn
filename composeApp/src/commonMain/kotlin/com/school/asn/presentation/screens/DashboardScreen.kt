@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.school.asn.core.database.AppDatabase
 import com.school.asn.core.database.entity.BatchEntity
+import com.school.asn.core.database.entity.AttendanceEntity
 import com.school.asn.presentation.theme.LocalSchoolColors
 import com.school.asn.presentation.theme.LocalThemeToggle
 import kotlin.math.abs
@@ -206,20 +207,88 @@ fun DashboardScreen(
         }
     }
 
+    var attendanceViewMode by remember { mutableStateOf("DAY") } // "DAY" or "MONTH"
+
     fun normalizeDateStr(raw: String): String {
         val p = raw.trim().split("/")
         return if (p.size == 3) "${p[0].padStart(2, '0')}/${p[1].padStart(2, '0')}/${p[2]}" else raw.trim()
     }
 
-    val activeAttendanceRecords = remember(selectedAttendanceDate, attendanceList) {
+    fun isSundayDate(dateStr: String): Boolean {
+        val p = normalizeDateStr(dateStr).split("/")
+        if (p.size != 3) return false
+        val d = p[0].toIntOrNull() ?: return false
+        val m = p[1].toIntOrNull() ?: return false
+        val yOrig = p[2].toIntOrNull() ?: return false
+        if (m !in 1..12 || d !in 1..31) return false
+        val t = intArrayOf(0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4)
+        val y = if (m < 3) yOrig - 1 else yOrig
+        val dow = (y + y / 4 - y / 100 + y / 400 + t[m - 1] + d) % 7
+        return dow == 0
+    }
+
+    fun daysInCalendarMonth(month: Int, year: Int): Int = when (month) {
+        2 -> if ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)) 29 else 28
+        4, 6, 9, 11 -> 30
+        else -> 31
+    }
+
+    fun countSundaysInMonth(month: Int, year: Int): Int {
+        val maxDay = daysInCalendarMonth(month, year)
+        var sundays = 0
+        val mStr = month.toString().padStart(2, '0')
+        for (d in 1..maxDay) {
+            if (isSundayDate("${d.toString().padStart(2, '0')}/$mStr/$year")) sundays++
+        }
+        return sundays
+    }
+
+    val attDateParts = remember(selectedAttendanceDate) {
+        normalizeDateStr(selectedAttendanceDate).split("/")
+    }
+    val attMonthNum = attDateParts.getOrNull(1)?.toIntOrNull()?.coerceIn(1, 12) ?: (today.monthIndex + 1)
+    val attYearNum = attDateParts.getOrNull(2)?.toIntOrNull() ?: today.year
+    val attMonthStr = attMonthNum.toString().padStart(2, '0')
+    val attMonthLabel = "${monthsList.getOrElse(attMonthNum - 1) { "Jan" }} $attYearNum"
+
+    val isSelectedDaySunday = remember(selectedAttendanceDate) {
+        isSundayDate(selectedAttendanceDate)
+    }
+
+    val manualClosedRecordForDay = remember(selectedAttendanceDate, attendanceList) {
         val targetNorm = normalizeDateStr(selectedAttendanceDate)
-        attendanceList.filter { it.userType == "STUDENT" && normalizeDateStr(it.date) == targetNorm }
+        attendanceList.lastOrNull {
+            it.userType == "SCHOOL_CLOSED" && normalizeDateStr(it.date) == targetNorm
+        }
+    }
+    val isManualDayClosed = manualClosedRecordForDay?.status == "CLOSED"
+    val isDayClosed = isSelectedDaySunday || isManualDayClosed
+
+    val monthClosedDaysCount = remember(attMonthNum, attYearNum, attendanceList) {
+        val suffix = "/$attMonthStr/$attYearNum"
+        val sundays = countSundaysInMonth(attMonthNum, attYearNum)
+        val latestByDate = attendanceList
+            .filter { it.userType == "SCHOOL_CLOSED" && normalizeDateStr(it.date).endsWith(suffix) }
+            .groupBy { normalizeDateStr(it.date) }
+            .mapValues { (_, list) -> list.lastOrNull()?.status == "CLOSED" }
+        val extraClosed = latestByDate.count { (dateKey, closed) -> closed && !isSundayDate(dateKey) }
+        sundays + extraClosed
+    }
+
+    val activeAttendanceRecords = remember(selectedAttendanceDate, attendanceViewMode, attMonthStr, attYearNum, attendanceList) {
+        if (attendanceViewMode == "MONTH") {
+            val suffix = "/$attMonthStr/$attYearNum"
+            attendanceList.filter { it.userType == "STUDENT" && normalizeDateStr(it.date).endsWith(suffix) }
+        } else {
+            val targetNorm = normalizeDateStr(selectedAttendanceDate)
+            attendanceList.filter { it.userType == "STUDENT" && normalizeDateStr(it.date) == targetNorm }
+        }
     }
 
     val presentCount = activeAttendanceRecords.count { it.status == "PRESENT" }
     val absentCount = activeAttendanceRecords.count { it.status == "ABSENT" }
     val leaveCount = activeAttendanceRecords.count { it.status == "LEAVE" }
-    val holidayCount = activeAttendanceRecords.count { it.status == "HOLIDAY" }
+    val closedCount = if (attendanceViewMode == "MONTH") monthClosedDaysCount else if (isDayClosed) 1 else 0
 
     val studentTotalMarked = presentCount + absentCount + leaveCount
     val studentPct = if (studentTotalMarked > 0) (presentCount * 100 / studentTotalMarked) else 0
@@ -446,6 +515,30 @@ var newAdminPassword by remember { mutableStateOf("") }
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
+                        fun toggleSchoolClosedForSelectedDay() {
+                            if (attendanceViewMode != "DAY" || isSelectedDaySunday) return
+                            val targetNorm = normalizeDateStr(selectedAttendanceDate)
+                            val nextStatus = if (isManualDayClosed) "OPEN" else "CLOSED"
+                            scope.launch {
+                                val entity = AttendanceEntity(
+                                    id = manualClosedRecordForDay?.id ?: 0L,
+                                    schoolCode = schoolCode,
+                                    studentId = 0L,
+                                    studentName = "School Closed",
+                                    gradeClass = "ALL",
+                                    staffId = 0L,
+                                    userType = "SCHOOL_CLOSED",
+                                    date = targetNorm,
+                                    status = nextStatus
+                                )
+                                val savedId = database.attendanceDao().markAttendance(entity)
+                                val finalEntity = if (savedId > 0L) entity.copy(id = savedId) else entity
+                                try {
+                                    FirestoreSyncService(database).pushAttendance(schoolCode, finalEntity)
+                                } catch (_: Exception) {}
+                            }
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -454,52 +547,145 @@ var newAdminPassword by remember { mutableStateOf("") }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Attendance Summary", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = colors.brandPrimary)
                                 Text(
-                                    text = if (normalizeDateStr(selectedAttendanceDate) == normalizeDateStr(today.formatted))
+                                    text = if (attendanceViewMode == "MONTH") {
+                                        "Month: $attMonthLabel • $monthClosedDaysCount Closed"
+                                    } else if (isDayClosed) {
+                                        if (isSelectedDaySunday) "$selectedAttendanceDate • School Closed (Sunday)"
+                                        else "$selectedAttendanceDate • School Closed"
+                                    } else if (normalizeDateStr(selectedAttendanceDate) == normalizeDateStr(today.formatted)) {
                                         "Today: ${today.formatted}"
-                                    else
-                                        "Selected Date: $selectedAttendanceDate",
+                                    } else {
+                                        "Date: $selectedAttendanceDate"
+                                    },
                                     fontSize = 11.sp,
-                                    color = colors.textSecondary,
+                                    color = if (attendanceViewMode == "DAY" && isDayClosed) Color(0xFF2563EB) else colors.textSecondary,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
 
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                if (normalizeDateStr(selectedAttendanceDate) != normalizeDateStr(today.formatted)) {
-                                    Surface(
-                                        onClick = { selectedAttendanceDate = today.formatted },
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = colors.brandPrimary.copy(alpha = 0.12f)
-                                    ) {
-                                        Text(
-                                            text = "Today",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = colors.brandPrimary,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                        )
+                            // Day / Month Mode Toggle
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = colors.bgCardHover,
+                                border = BorderStroke(1.dp, colors.borderCard)
+                            ) {
+                                Row(modifier = Modifier.padding(2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    listOf("DAY" to "Day", "MONTH" to "Month").forEach { (modeKey, modeLabel) ->
+                                        val isModeSel = attendanceViewMode == modeKey
+                                        Surface(
+                                            onClick = {
+                                                attendanceViewMode = modeKey
+                                                selectedStatusFilter = "ALL"
+                                            },
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = if (isModeSel) colors.brandPrimary else Color.Transparent
+                                        ) {
+                                            Text(
+                                                text = modeLabel,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isModeSel) Color.White else colors.textSecondary,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                            )
+                                        }
                                     }
                                 }
+                            }
+                        }
 
-                                Surface(
-                                    onClick = { showAttendanceCalendar = true },
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = colors.bgCardHover,
-                                    border = BorderStroke(1.dp, colors.brandPrimary.copy(alpha = 0.5f))
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (attendanceViewMode == "MONTH") {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Surface(
+                                        onClick = {
+                                            val prevM = if (attMonthNum == 1) 12 else attMonthNum - 1
+                                            val prevY = if (attMonthNum == 1) attYearNum - 1 else attYearNum
+                                            selectedAttendanceDate = "01/${prevM.toString().padStart(2, '0')}/$prevY"
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = colors.bgCardHover,
+                                        border = BorderStroke(1.dp, colors.borderCard)
                                     ) {
-                                        Text("📅", fontSize = 14.sp)
-                                        Text(
-                                            text = selectedAttendanceDate,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = colors.brandPrimary
-                                        )
+                                        Text("◀", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.brandPrimary, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                                     }
+                                    Text(attMonthLabel, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = colors.textPrimary)
+                                    Surface(
+                                        onClick = {
+                                            val nextM = if (attMonthNum == 12) 1 else attMonthNum + 1
+                                            val nextY = if (attMonthNum == 12) attYearNum + 1 else attYearNum
+                                            selectedAttendanceDate = "01/${nextM.toString().padStart(2, '0')}/$nextY"
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = colors.bgCardHover,
+                                        border = BorderStroke(1.dp, colors.borderCard)
+                                    ) {
+                                        Text("▶", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.brandPrimary, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                                    }
+                                }
+                            } else {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (normalizeDateStr(selectedAttendanceDate) != normalizeDateStr(today.formatted)) {
+                                        Surface(
+                                            onClick = { selectedAttendanceDate = today.formatted },
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = colors.brandPrimary.copy(alpha = 0.12f)
+                                        ) {
+                                            Text(
+                                                text = "Today",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = colors.brandPrimary,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                            )
+                                        }
+                                    }
+                                    Surface(
+                                        onClick = { showAttendanceCalendar = true },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = colors.bgCardHover,
+                                        border = BorderStroke(1.dp, colors.brandPrimary.copy(alpha = 0.5f))
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text("📅", fontSize = 13.sp)
+                                            Text(
+                                                text = selectedAttendanceDate,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = colors.brandPrimary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (attendanceViewMode == "DAY") {
+                                Surface(
+                                    onClick = { toggleSchoolClosedForSelectedDay() },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (isDayClosed) Color(0xFF2563EB) else colors.bgCardHover,
+                                    border = BorderStroke(1.dp, if (isDayClosed) Color(0xFF2563EB) else colors.borderCard)
+                                ) {
+                                    Text(
+                                        text = when {
+                                            isSelectedDaySunday -> "Closed (Sun)"
+                                            isManualDayClosed -> "School Closed ✓"
+                                            else -> "Mark Closed"
+                                        },
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isDayClosed) Color.White else colors.textPrimary,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
                                 }
                             }
                         }
@@ -560,11 +746,15 @@ var newAdminPassword by remember { mutableStateOf("") }
                                             presentCount = presentCount,
                                             absentCount = absentCount,
                                             leaveCount = leaveCount,
-                                            holidayCount = holidayCount,
-                                            selectedFilter = if (isAllSelected) selectedStatusFilter else "ALL",
+                                            holidayCount = closedCount,
+                                            selectedFilter = if (attendanceViewMode == "DAY" && isDayClosed) "CLOSED" else if (isAllSelected) selectedStatusFilter else "ALL",
                                             onFilterSelected = { status ->
-                                                selectedClassAttendanceFilter = "ALL"
-                                                selectedStatusFilter = if (selectedStatusFilter == status && isAllSelected) "ALL" else status
+                                                if (status == "CLOSED") {
+                                                    if (attendanceViewMode == "DAY") toggleSchoolClosedForSelectedDay()
+                                                } else {
+                                                    selectedClassAttendanceFilter = "ALL"
+                                                    selectedStatusFilter = if (selectedStatusFilter == status && isAllSelected) "ALL" else status
+                                                }
                                             }
                                         )
                                     }
@@ -579,7 +769,7 @@ var newAdminPassword by remember { mutableStateOf("") }
                                 val cPresent = classRecords.count { it.status == "PRESENT" }
                                 val cAbsent = classRecords.count { it.status == "ABSENT" }
                                 val cLeave = classRecords.count { it.status == "LEAVE" }
-                                val cHoliday = classRecords.count { it.status == "HOLIDAY" }
+                                val cClosed = closedCount
                                 val cTotalMarked = cPresent + cAbsent + cLeave
                                 val cPct = if (cTotalMarked > 0) (cPresent * 100 / cTotalMarked) else 0
 
@@ -623,11 +813,15 @@ var newAdminPassword by remember { mutableStateOf("") }
                                             presentCount = cPresent,
                                             absentCount = cAbsent,
                                             leaveCount = cLeave,
-                                            holidayCount = cHoliday,
-                                            selectedFilter = if (isClassSelected) selectedStatusFilter else "ALL",
+                                            holidayCount = cClosed,
+                                            selectedFilter = if (attendanceViewMode == "DAY" && isDayClosed) "CLOSED" else if (isClassSelected) selectedStatusFilter else "ALL",
                                             onFilterSelected = { status ->
-                                                selectedClassAttendanceFilter = cName
-                                                selectedStatusFilter = if (selectedStatusFilter == status && isClassSelected) "ALL" else status
+                                                if (status == "CLOSED") {
+                                                    if (attendanceViewMode == "DAY") toggleSchoolClosedForSelectedDay()
+                                                } else {
+                                                    selectedClassAttendanceFilter = cName
+                                                    selectedStatusFilter = if (selectedStatusFilter == status && isClassSelected) "ALL" else status
+                                                }
                                             }
                                         )
                                     }
