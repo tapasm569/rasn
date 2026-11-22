@@ -589,7 +589,35 @@ fun StudentDuesScreen(
                                 isSubmitting = true
                                 scope.launch {
                                     try {
-                                        val recordId = System.currentTimeMillis()
+                                        val stPayments = allFeeRecords.filter { it.studentId == student.id }
+                                        val dueMonths = com.school.asn.core.utils.FeeCalculator.calculateDueMonthsWithAmounts(
+                                            student = student,
+                                            payments = stPayments,
+                                            rules = effectiveRules,
+                                            effectiveMonthlyFee = currentItem.monthlyRate,
+                                            sysDate = sysDate
+                                        ).filter { it.isDue && !it.isPaid }
+                                            .sortedWith(compareBy({ it.academicYear }, { it.monthIndex }))
+
+                                        val totalFineDue = dueMonths.sumOf { it.lateFee }
+                                        val finePaid = minOf(payVal, totalFineDue)
+                                        var remBaseCash = maxOf(0.0, payVal - finePaid)
+                                        val allocTokens = mutableListOf<String>()
+                                        for (m in dueMonths) {
+                                            if (remBaseCash <= 0.001) break
+                                            val alloc = minOf(remBaseCash, m.baseFee)
+                                            if (alloc > 0.0) {
+                                                allocTokens.add("${m.periodKey}:${com.school.asn.core.utils.FeeCalculator.formatMoney(alloc)}")
+                                                remBaseCash = maxOf(0.0, remBaseCash - alloc)
+                                            }
+                                        }
+                                        val basePaid = maxOf(0.0, payVal - finePaid)
+                                        val allocatedFeeMonth = if (allocTokens.isNotEmpty()) {
+                                            allocTokens.joinToString(",")
+                                        } else {
+                                            feeMonthInput.trim().ifBlank { currentMonthKey }
+                                        }
+                                        val receiptNo = "DUE-${com.school.asn.core.utils.getCurrentEpochMillis()}"
                                         val newRecord = FeeRecordEntity(
                                             id = 0L,
                                             schoolCode = schoolCode,
@@ -598,13 +626,17 @@ fun StudentDuesScreen(
                                             gradeClass = student.gradeClass,
                                             amountPaid = payVal,
                                             paymentDate = paymentDateInput.trim(),
-                                            feeMonth = feeMonthInput.trim(),
+                                            feeMonth = allocatedFeeMonth,
                                             paymentMode = paymentMode,
-                                            remarks = if (payVal < currentItem.dueAmount) {
-                                                "Partial fee payment. Remaining ₹${(currentItem.dueAmount - payVal).toInt()} carried over."
+                                            remarks = if (payVal < currentItem.dueAmount - 0.01) {
+                                                "Partial fee payment. Remaining ₹${com.school.asn.core.utils.FeeCalculator.formatMoney(maxOf(0.0, currentItem.dueAmount - payVal))} carried over."
                                             } else {
                                                 "Full fee payment settlement"
-                                            }
+                                            },
+                                            receiptNo = receiptNo,
+                                            baseAmount = basePaid,
+                                            lateFeeAmount = finePaid,
+                                            waivedFineAmount = 0.0
                                         )
                                         val savedId = database.feeDao().insertFeeRecord(newRecord)
                                         try {

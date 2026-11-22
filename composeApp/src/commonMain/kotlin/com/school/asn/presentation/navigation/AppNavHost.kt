@@ -259,6 +259,7 @@ fun AppNavHost(
                     },
                     onBack = { navController.popBackStack() },
                     onLogout = {
+                        FirestoreSyncService.stopAllSync()
                         scope.launch { database.sessionDao().clearSession() }
                         navController.navigate("login", clearAll = true)
                     }
@@ -384,7 +385,8 @@ private fun RenderAppRouteContent(
                 schoolName = currentSchoolName,
                 onNavigate = { route -> navController.navigate(route) },
                 onLogout = {
-                    scope.launch { database.sessionDao().clearSession() }
+                    FirestoreSyncService.stopAllSync()
+                        scope.launch { database.sessionDao().clearSession() }
                     navController.navigate("login", clearAll = true)
                 },
                 onSchoolCodeChanged = { newCode ->
@@ -615,7 +617,8 @@ private fun RenderAppRouteContent(
                 schoolCode = currentSchoolCode,
                 onNavigate = { route -> navController.navigate(route) },
                 onLogout = {
-                    scope.launch { database.sessionDao().clearSession() }
+                    FirestoreSyncService.stopAllSync()
+                        scope.launch { database.sessionDao().clearSession() }
                     navController.navigate("login", clearAll = true)
                 }
             )
@@ -627,7 +630,8 @@ private fun RenderAppRouteContent(
                 studentId = currentStudentId,
                 onNavigate = { route -> navController.navigate(route) },
                 onLogout = {
-                    scope.launch { database.sessionDao().clearSession() }
+                    FirestoreSyncService.stopAllSync()
+                        scope.launch { database.sessionDao().clearSession() }
                     navController.navigate("login", clearAll = true)
                 }
             )

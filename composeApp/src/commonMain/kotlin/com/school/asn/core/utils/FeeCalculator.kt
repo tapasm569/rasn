@@ -31,9 +31,11 @@ object FeeCalculator {
 
     fun formatMoney(value: Double): String {
         val rounded = round(value * 100.0) / 100.0
-        val intPart = rounded.toLong()
-        val decPart = abs(round((rounded - intPart) * 100.0).toInt())
-        return "$intPart.${decPart.toString().padStart(2, '0')}"
+        val sign = if (rounded < 0.0) "-" else ""
+        val absRounded = abs(rounded)
+        val intPart = absRounded.toLong()
+        val decPart = round((absRounded - intPart) * 100.0).toInt().coerceIn(0, 99)
+        return "$sign$intPart.${decPart.toString().padStart(2, '0')}"
     }
 
     fun defaultPenaltyRules(schoolCode: String = ""): List<LateFeeRuleEntity> = listOf(
@@ -155,6 +157,7 @@ object FeeCalculator {
 
         val rawMap = parsePaidMonthAmounts(payments, effectiveMonthlyFee, currentYear).toMutableMap()
         var extraCredit = rawMap.remove("__UNALLOCATED__") ?: 0.0
+        var remainingFineCredit = payments.sumOf { maxOf(0.0, it.lateFeeAmount) + maxOf(0.0, it.waivedFineAmount) }
 
         val statuses = mutableListOf<MonthDueStatus>()
         for (year in startYear..currentYear) {
@@ -162,6 +165,12 @@ object FeeCalculator {
             for (month in firstMonth..12) {
                 val key = "${month.toString().padStart(2, '0')}/$year"
                 var totalPaid = rawMap[key] ?: 0.0
+
+                // Carry over any excess payment on a single month so money is never lost
+                if (effectiveMonthlyFee > 0.0 && totalPaid > effectiveMonthlyFee) {
+                    extraCredit += (totalPaid - effectiveMonthlyFee)
+                    totalPaid = effectiveMonthlyFee
+                }
 
                 // Apply any unallocated lump-sum credits oldest-month-first
                 if (extraCredit > 0.0 && totalPaid < effectiveMonthlyFee) {
@@ -181,10 +190,13 @@ object FeeCalculator {
                     val dueMonth = if (month == 12) 1 else month + 1
                     val overdueDays = daysSinceDueDate(dueYear, dueMonth, 1, currentYear, currentMonth, currentDay)
                     if (overdueDays > 0) {
-                        lateFee = rules
+                        val rawFine = rules
                             .filter { overdueDays >= it.dayFrom && overdueDays <= it.dayTo }
                             .maxByOrNull { it.dayFrom }
                             ?.fineAmount ?: 0.0
+                        val fineCovered = minOf(remainingFineCredit, rawFine)
+                        remainingFineCredit = maxOf(0.0, remainingFineCredit - fineCovered)
+                        lateFee = maxOf(0.0, rawFine - fineCovered)
                     }
                 }
 

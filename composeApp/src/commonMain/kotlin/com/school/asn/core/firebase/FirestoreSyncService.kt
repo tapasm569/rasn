@@ -22,7 +22,17 @@ class FirestoreSyncService(private val database: AppDatabase) {
     companion object {
         private const val RTDB_URL = "https://asnapp-704d3-default-rtdb.asia-southeast1.firebasedatabase.app"
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        private val syncJobsMutex = Mutex()
         private val syncJobs = mutableMapOf<String, Job>()
+
+        fun stopAllSync() {
+            scope.launch {
+                syncJobsMutex.withLock {
+                    syncJobs.values.forEach { it.cancel() }
+                    syncJobs.clear()
+                }
+            }
+        }
         private val tombstoneMutex = Mutex()
         private val tombstoneCache = mutableMapOf<String, MutableMap<String, MutableSet<Long>>>()
     }
@@ -47,8 +57,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
             // 1. Prune expired Homework
             val hwList = database.homeworkDao().getHomeworkBySchool(sCode).first()
             for (hw in hwList) {
-                val created = if (hw.createdAt > 0L) hw.createdAt else hw.id
-                if (created > 0L && created < cutoff) {
+                if (hw.createdAt > 0L && hw.createdAt < cutoff) {
                     database.homeworkDao().deleteHomework(hw)
                     deleteModuleRecord(sCode, "homework", hw.id)
                 }
@@ -57,8 +66,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
             // 2. Prune expired Classwork
             val cwList = database.classworkDao().getClassworkBySchool(sCode).first()
             for (cw in cwList) {
-                val created = if (cw.createdAt > 0L) cw.createdAt else cw.id
-                if (created > 0L && created < cutoff) {
+                if (cw.createdAt > 0L && cw.createdAt < cutoff) {
                     database.classworkDao().deleteClasswork(cw)
                     deleteModuleRecord(sCode, "classwork", cw.id)
                 }
@@ -74,7 +82,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
         if (sCode.isBlank()) return
 
         try {
-            restoreAllFromCloud(sCode)
+            // Push local changes first (respecting cloud tombstones) so unsynced local edits are not overwritten
             pruneExpiredAssignments(sCode)
 
             val delBatches = fetchTombstonedIds(sCode, "batches")
@@ -180,7 +188,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
             if (infoMap != null || profileMap != null) {
                 val sc = infoMap?.get("schoolCode")?.toString() ?: profileMap?.get("schoolCode")?.toString() ?: sCode
                 val sName = infoMap?.get("schoolName")?.toString() ?: profileMap?.get("schoolName")?.toString() ?: "Adarsha Sishu Niketan"
-                val pass = infoMap?.get("password")?.toString() ?: "India360@"
+                val pass = infoMap?.get("password")?.toString().orEmpty()
                 val ph = infoMap?.get("phone")?.toString() ?: ""
                 val em = infoMap?.get("email")?.toString() ?: ""
                 val addr = infoMap?.get("address")?.toString() ?: ""
@@ -1537,7 +1545,8 @@ class FirestoreSyncService(private val database: AppDatabase) {
         scope.launch {
             val sCode = resolveSchoolCode(schoolCode)
             if (sCode.isBlank()) return@launch
-            if (syncJobs[sCode]?.isActive == true) return@launch
+            val alreadyActive = syncJobsMutex.withLock { syncJobs[sCode]?.isActive == true }
+            if (alreadyActive) return@launch
 
             try {
                 val localSchool = database.schoolDao().getSchoolByCode(sCode)
@@ -1545,7 +1554,7 @@ class FirestoreSyncService(private val database: AppDatabase) {
                 pushAllLocalDataToCloud(sCode)
             } catch (e: Exception) { e.printStackTrace() }
 
-            syncJobs[sCode] = launch {
+            val newJob = launch {
                 val schoolRef = rtdb.reference("schools").child(sCode)
                 val collections = listOf(
                     "batches", "students", "staff", "fees", "fee_records", "expenses", "attendance",
@@ -1589,6 +1598,10 @@ class FirestoreSyncService(private val database: AppDatabase) {
                         }
                     }
                 }
+            }
+            syncJobsMutex.withLock {
+                syncJobs[sCode]?.cancel()
+                syncJobs[sCode] = newJob
             }
         }
     }

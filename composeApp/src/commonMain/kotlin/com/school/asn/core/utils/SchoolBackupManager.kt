@@ -271,7 +271,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             val root = parser.parse() as? Map<*, *>
                 ?: return@withContext Result.failure(Exception("Invalid JSON backup format"))
 
-            val targetCode = getString(root, "schoolCode", schoolCode)
+            val targetCode = schoolCode.ifBlank { getString(root, "schoolCode", schoolCode) }
             val backedUpLogo = getString(root, "schoolLogoBase64")
             val backedUpName = getString(root, "schoolName")
             val backedUpPhone = getString(root, "schoolPhone")
@@ -654,6 +654,10 @@ class SchoolBackupManager(private val database: AppDatabase) {
                     )
                 )
             }
+
+            try {
+                com.school.asn.core.firebase.FirestoreSyncService(database).pushAllLocalDataToCloud(targetCode)
+            } catch (_: Exception) {}
 
             Result.success("Restored successfully: ${students.size} Students, ${staff.size} Staff, ${batches.size} Classes, ${fees.size} Fee Records, ${examDefs.size} Exams, ${examResults.size} Marks, ${expenses.size} Expenses, ${timetables.size} Timetables, ${enquiries.size} Enquiries, and ${announcements.size} Notices.")
         } catch (ex: Exception) {
@@ -1059,6 +1063,8 @@ class MiniJsonParser(private val json: String) {
             } else if (i < json.length && json[i] == '}') {
                 i++
                 break
+            } else {
+                break
             }
         }
         return map
@@ -1080,6 +1086,8 @@ class MiniJsonParser(private val json: String) {
                 i++
             } else if (i < json.length && json[i] == ']') {
                 i++
+                break
+            } else {
                 break
             }
         }

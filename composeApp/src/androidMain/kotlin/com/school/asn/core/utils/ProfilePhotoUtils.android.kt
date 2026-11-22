@@ -186,11 +186,16 @@ actual fun rememberPdfPickerLauncher(onPdfSelected: (base64: String, fileName: S
 private var appContextRef: android.content.Context? = null
 
 actual fun openPdfAttachment(base64Pdf: String, fileName: String) {
-    val context = appContextRef ?: return
+    val context = AndroidPdfPrintContextHolder.appContext ?: appContextRef ?: return
     try {
         val clean = base64Pdf.substringAfter(",")
         val bytes = Base64.decode(clean, Base64.DEFAULT)
-        val safeName = if (fileName.endsWith(".pdf", ignoreCase = true)) fileName else "$fileName.pdf"
+        val baseName = fileName
+            .substringAfterLast('/')
+            .substringAfterLast('\\')
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .ifBlank { "attachment" }
+        val safeName = if (baseName.endsWith(".pdf", ignoreCase = true)) baseName else "$baseName.pdf"
         val tempFile = File(context.cacheDir, safeName)
         FileOutputStream(tempFile).use { it.write(bytes) }
 

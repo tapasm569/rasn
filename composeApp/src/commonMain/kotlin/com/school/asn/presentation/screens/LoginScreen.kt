@@ -149,6 +149,7 @@ fun LoginScreen(
     var passwordOrPhone by remember { mutableStateOf("") }
     var isLoggingIn by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
+    var siblingMatches by remember { mutableStateOf<List<com.school.asn.core.database.entity.StudentEntity>>(emptyList()) }
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -295,6 +296,53 @@ fun LoginScreen(
             // ==========================================
 
             item { Spacer(modifier = Modifier.height(36.dp)) }
+        }
+
+        if (siblingMatches.isNotEmpty()) {
+            AlertDialog(
+                onDismissRequest = { siblingMatches = emptyList() },
+                title = { Text("Select Student", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        siblingMatches.forEach { st ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFFF8FAFC),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        val sCode = st.schoolCode.ifBlank { schoolCode.trim() }
+                                        siblingMatches = emptyList()
+                                        scope.launch(Dispatchers.IO) {
+                                            try {
+                                                val sync = FirestoreSyncService(database)
+                                                sync.restoreAllFromCloud(sCode)
+                                                sync.startSync(sCode)
+                                            } catch (_: Exception) {}
+                                        }
+                                        activeLoginRole = null
+                                        onStudentLoginSuccess(st.id)
+                                    }
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(st.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0F172A))
+                                    Text(
+                                        "${st.gradeClass}${if (st.rollNo.isNotBlank()) " • Roll #${st.rollNo}" else ""}",
+                                        fontSize = 12.sp,
+                                        color = Color(0xFF64748B)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { siblingMatches = emptyList() }) {
+                        Text("Cancel")
+                    }
+                }
+            )
         }
 
         if (activeLoginRole != null) {
@@ -472,31 +520,38 @@ fun LoginScreen(
                                         isStudent -> {
                                             val sCode = schoolCode.trim()
                                             val phone = passwordOrPhone.trim()
-                                            var student = withContext(Dispatchers.IO) {
-                                                database.studentDao().loginStudent(sCode, phone)
+                                            var matches = withContext(Dispatchers.IO) {
+                                                database.studentDao().loginStudentsByPhone(sCode, phone)
                                             }
-                                            if (student == null && sCode.isNotEmpty() && phone.isNotEmpty()) {
+                                            if (matches.isEmpty() && sCode.isNotEmpty() && phone.isNotEmpty()) {
                                                 withContext(Dispatchers.IO) {
                                                     try {
                                                         FirestoreSyncService(database).restoreAllFromCloud(sCode)
-                                                        student = database.studentDao().loginStudent(sCode, phone)
+                                                        matches = database.studentDao().loginStudentsByPhone(sCode, phone)
                                                     } catch (e: Exception) {
                                                         e.printStackTrace()
                                                     }
                                                 }
                                             }
-                                            if (student != null) {
-                                                scope.launch(Dispatchers.IO) {
-                                                    try {
-                                                        val sync = FirestoreSyncService(database)
-                                                        sync.restoreAllFromCloud(sCode)
-                                                        sync.startSync(sCode)
-                                                    } catch (_: Exception) {}
+                                            when {
+                                                matches.size == 1 -> {
+                                                    val student = matches.first()
+                                                    scope.launch(Dispatchers.IO) {
+                                                        try {
+                                                            val sync = FirestoreSyncService(database)
+                                                            sync.restoreAllFromCloud(sCode)
+                                                            sync.startSync(sCode)
+                                                        } catch (_: Exception) {}
+                                                    }
+                                                    activeLoginRole = null
+                                                    onStudentLoginSuccess(student.id)
                                                 }
-                                                activeLoginRole = null
-                                                onStudentLoginSuccess(student!!.id)
-                                            } else {
-                                                errorMessage = "Invalid School Code or Mobile Number"
+                                                matches.size > 1 -> {
+                                                    siblingMatches = matches
+                                                }
+                                                else -> {
+                                                    errorMessage = "Invalid School Code or Mobile Number"
+                                                }
                                             }
                                         }
                                         isStaff -> {
