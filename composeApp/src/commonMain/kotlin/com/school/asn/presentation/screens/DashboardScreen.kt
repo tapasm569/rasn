@@ -73,11 +73,17 @@ fun DashboardScreen(
     val dashSysDate = remember { getSystemCurrentDate() }
     val dashCurrentMonthKey = "${(dashSysDate.monthIndex + 1).toString().padStart(2, '0')}/${dashSysDate.year}"
 
-    val (totalStudentDues, dueStudentsCount) = remember(allStudentsList, allSchoolFeeRecords, dashSysDate) {
+    val paidByStudentId = remember(allSchoolFeeRecords) {
+        allSchoolFeeRecords.groupBy { it.studentId }.mapValues { (_, recs) ->
+            recs.sumOf { it.amountPaid }
+        }
+    }
+
+    val (totalStudentDues, dueStudentsCount) = remember(allStudentsList, paidByStudentId, dashSysDate) {
         var duesSum = 0.0
         var count = 0
         allStudentsList.forEach { student ->
-            val paid = allSchoolFeeRecords.filter { it.studentId == student.id }.sumOf { it.amountPaid }
+            val paid = paidByStudentId[student.id] ?: 0.0
             val parts = student.admissionDate.split("/")
             val admMonth = parts.getOrNull(1)?.toIntOrNull()?.minus(1) ?: dashSysDate.monthIndex
             val admYear = parts.getOrNull(2)?.toIntOrNull() ?: dashSysDate.year
@@ -93,13 +99,14 @@ fun DashboardScreen(
     }
 
     val (totalUnpaidSalaries, unpaidTeachersCount) = remember(allStaffList, allExpensesList, dashCurrentMonthKey) {
+        val monthSalaryExpenses = allExpensesList.filter { exp ->
+            exp.category.equals("Salary", ignoreCase = true) && exp.date.contains(dashCurrentMonthKey)
+        }
         var unpaidSum = 0.0
         var count = 0
         allStaffList.forEach { staff ->
-            val isPaid = allExpensesList.any { exp ->
-                exp.category.equals("Salary", ignoreCase = true) &&
-                exp.title.contains(staff.name, ignoreCase = true) &&
-                exp.date.contains(dashCurrentMonthKey)
+            val isPaid = monthSalaryExpenses.any { exp ->
+                exp.title.contains(staff.name, ignoreCase = true)
             }
             if (!isPaid) {
                 unpaidSum += staff.salary
@@ -565,7 +572,7 @@ var newAdminPassword by remember { mutableStateOf("") }
                             }
 
                             // Subsequent Tiles: Individual Class-Wise Summary Tiles
-                            items(classNamesList) { cName ->
+                            items(classNamesList, key = { it }) { cName ->
                                 val isClassSelected = selectedClassAttendanceFilter.equals(cName, ignoreCase = true)
                                 val classStudentsCount = students.count { it.gradeClass.equals(cName, ignoreCase = true) }
                                 val classRecords = activeAttendanceRecords.filter { it.gradeClass.equals(cName, ignoreCase = true) }
@@ -824,7 +831,7 @@ var newAdminPassword by remember { mutableStateOf("") }
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            items((1..daysInMonth).toList()) { day ->
+                            items((1..daysInMonth).toList(), key = { it }) { day ->
                                 val dStr = if (day < 10) "0" + day else day.toString()
                                 val dayDateStr = dStr + "/" + monthNumberStr + "/" + selectedYear
                                 val altDateStr = day.toString() + "/" + monthNumberStr + "/" + selectedYear
