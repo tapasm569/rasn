@@ -1,6 +1,14 @@
 package com.school.asn.core.utils
 
 import android.content.Intent
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import android.widget.Toast
+import android.content.pm.PackageManager
+import android.Manifest
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
@@ -105,26 +113,27 @@ actual fun rememberCsvFilePickerLauncher(onFileContentLoaded: (String) -> Unit):
 
 
 
-private var tempCameraUri: Uri? = null
-
 @Composable
 actual fun rememberCameraCaptureLauncher(onPhotoCaptured: (String) -> Unit): () -> Unit {
     val context = LocalContext.current
     val currentOnPhotoCaptured = rememberUpdatedState(onPhotoCaptured)
+    var pendingUriString by rememberSaveable { mutableStateOf<String?>(null) }
 
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success: Boolean ->
-        if (success && tempCameraUri != null) {
+        val uriStr = pendingUriString
+        if (success && !uriStr.isNullOrBlank()) {
             try {
-                val inputStream = context.contentResolver.openInputStream(tempCameraUri!!)
+                val uri = Uri.parse(uriStr)
+                val inputStream = context.contentResolver.openInputStream(uri)
                 val original = BitmapFactory.decodeStream(inputStream)
                 inputStream?.close()
                 if (original != null) {
                     val maxDimension = 1080
                     val ratio = min(1f, maxDimension.toFloat() / maxOf(original.width, original.height))
-                    val newW = (original.width * ratio).toInt()
-                    val newH = (original.height * ratio).toInt()
+                    val newW = maxOf(1, (original.width * ratio).toInt())
+                    val newH = maxOf(1, (original.height * ratio).toInt())
                     val scaled = Bitmap.createScaledBitmap(original, newW, newH, true)
 
                     val output = ByteArrayOutputStream()
@@ -134,18 +143,42 @@ actual fun rememberCameraCaptureLauncher(onPhotoCaptured: (String) -> Unit): () 
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
+                Toast.makeText(context, "Camera error: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    return {
+    fun launchCameraNow() {
         try {
             val cacheFile = File(context.cacheDir, "camera_attachment_${System.currentTimeMillis()}.jpg")
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", cacheFile)
-            tempCameraUri = uri
+            pendingUriString = uri.toString()
             cameraLauncher.launch(uri)
         } catch (e: Exception) {
             e.printStackTrace()
+            Toast.makeText(context, "Unable to open camera: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted: Boolean ->
+        if (granted) {
+            launchCameraNow()
+        } else {
+            Toast.makeText(context, "Camera permission is required to capture photos.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    return {
+        val hasPerm = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasPerm) {
+            launchCameraNow()
+        } else {
+            permissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 }
