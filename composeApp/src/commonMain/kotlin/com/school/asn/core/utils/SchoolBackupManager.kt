@@ -693,6 +693,53 @@ class SchoolBackupManager(private val database: AppDatabase) {
         return result
     }
 
+    private fun cleanExcelPhone(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return ""
+        val asDouble = if (trimmed.contains("E", ignoreCase = true) || trimmed.endsWith(".0")) {
+            trimmed.toDoubleOrNull()
+        } else null
+        val normalized = if (asDouble != null && asDouble > 0.0) {
+            asDouble.toLong().toString()
+        } else {
+            trimmed
+        }
+        return normalized.filter { it.isDigit() }
+    }
+
+    private fun parseExcelDateParts(raw: String): Triple<Int, Int, Int>? {
+        val s = raw.trim()
+        if (s.isEmpty()) return null
+        val serial = s.toDoubleOrNull()
+        if (serial != null && serial in 1000.0..100000.0) {
+            // Excel serial date -> Gregorian (days since 1970-01-01 = serial - 25569)
+            val z = serial.toLong() - 25569L + 719468L
+            val era = (if (z >= 0) z else z - 146096L) / 146097L
+            val doe = z - era * 146097L
+            val yoe = (doe - doe / 1460L + doe / 36524L - doe / 146096L) / 365L
+            val y = (yoe + era * 400L).toInt()
+            val doy = (doe - (365L * yoe + yoe / 4L - yoe / 100L)).toInt()
+            val mp = (5 * doy + 2) / 153
+            val d = doy - (153 * mp + 2) / 5 + 1
+            val m = mp + (if (mp < 10) 3 else -9)
+            val year = y + (if (m <= 2) 1 else 0)
+            return Triple(d.coerceIn(1, 31), m.coerceIn(1, 12), year)
+        }
+        val p = s.split("/", "-", ".").map { it.trim() }.filter { it.isNotEmpty() }
+        if (p.size >= 3) {
+            val a = p[0].toIntOrNull() ?: return null
+            val b = p[1].toIntOrNull() ?: return null
+            val c = p[2].toIntOrNull() ?: return null
+            return if (a > 1900) {
+                Triple(c.coerceIn(1, 31), b.coerceIn(1, 12), a)
+            } else {
+                val yr = if (c < 100) 2000 + c else c
+                Triple(a.coerceIn(1, 31), b.coerceIn(1, 12), yr)
+            }
+        }
+        return null
+    }
+
     suspend fun importStudentsFromExcelCsv(
         schoolCode: String,
         rawText: String,
@@ -728,6 +775,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
             var idxWhatsapp = -1
             var idxMonthlyFee = -1
             var idxPendingDue = 6
+            var idxPaidBalance = -1
             var idxGender = 7
             var idxAdmissionDate = 8
             var idxDob = 9
@@ -745,6 +793,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
                 idxWhatsapp = -1
                 idxMonthlyFee = -1
                 idxPendingDue = -1
+                idxPaidBalance = -1
                 idxGender = -1
                 idxAdmissionDate = -1
                 idxDob = -1
@@ -753,14 +802,15 @@ class SchoolBackupManager(private val database: AppDatabase) {
                 firstCells.forEachIndexed { index, col ->
                     when {
                         col.contains("roll") -> idxRoll = index
+                        col.contains("father") || col.contains("guardian") || col.contains("parent") -> idxFather = index
+                        col.contains("mother") -> idxMother = index
                         col.contains("student") || col == "name" || col.contains("full name") -> idxName = index
                         col.contains("class") || col.contains("grade") || col.contains("batch") || col.contains("std") -> idxClass = index
                         col.contains("sec") -> idxSection = index
-                        col.contains("father") || col.contains("guardian") || col.contains("parent") -> idxFather = index
-                        col.contains("mother") -> idxMother = index
                         col.contains("whatsapp") -> idxWhatsapp = index
                         col.contains("phone") || col.contains("mobile") || col.contains("contact") -> idxPhone = index
                         col.contains("monthly") || col.contains("tuition") -> idxMonthlyFee = index
+                        col.contains("paid") || col.contains("advance") || col.contains("credit") -> idxPaidBalance = index
                         col.contains("due") || col.contains("admission fee") || col.contains("balance") || col.contains("arrears") -> idxPendingDue = index
                         col.contains("gender") || col.contains("sex") -> idxGender = index
                         col.contains("admission date") || col.contains("join") || col == "date" -> idxAdmissionDate = index
@@ -777,6 +827,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
                 return@withContext Result.failure(Exception("No classes found in school! Please add classes first before importing students."))
             }
             val existingStudents = database.studentDao().getStudentsBySchool(schoolCode).first().toMutableList()
+            val existingFees = database.feeDao().getFeeRecordsBySchool(schoolCode).first()
 
             fun findMatchingBatch(inputClass: String): com.school.asn.core.database.entity.BatchEntity? {
                 val trimmed = inputClass.trim()
@@ -806,54 +857,68 @@ class SchoolBackupManager(private val database: AppDatabase) {
             val currentYear = sysDateObj.year
             val currentMonthIndex = sysDateObj.monthIndex
             val currentDatestr = "01/${(currentMonthIndex + 1).toString().padStart(2, '0')}/$currentYear"
+            val syncService = com.school.asn.core.firebase.FirestoreSyncService(database)
 
             var importedCount = 0
             var updatedCount = 0
-            var newClassesCount = 0
+            val skippedDetails = mutableListOf<String>()
 
-            for (row in dataRows) {
+            dataRows.forEachIndexed { rowIdx, row ->
+                val excelRowNo = if (hasHeader) rowIdx + 2 else rowIdx + 1
                 val cols = splitCsvOrTsvLine(row, delimiter)
-                if (cols.all { it.isBlank() }) continue
+                if (cols.all { it.isBlank() }) return@forEachIndexed
 
-                val studentName = cols.getOrNull(idxName)?.trim().orEmpty()
-                if (studentName.isEmpty()) continue
+                val studentName = if (idxName >= 0) cols.getOrNull(idxName)?.trim().orEmpty() else ""
+                if (studentName.isEmpty()) return@forEachIndexed
 
-                val rawClass = cols.getOrNull(idxClass)?.trim().orEmpty()
+                val rawClass = if (idxClass >= 0) cols.getOrNull(idxClass)?.trim().orEmpty() else ""
                 val matchedBatch = findMatchingBatch(rawClass)
                 if (matchedBatch == null) {
-                    // NEVER create any class; skip row if it does not match school classes
-                    newClassesCount++ // reused as skipped counter
-                    continue
+                    skippedDetails.add("Row $excelRowNo (${rawClass.ifBlank { "blank" }})")
+                    return@forEachIndexed
                 }
                 val gradeClass = matchedBatch.batchName
                 val classKey = gradeClass.lowercase()
-                val rawRoll = cols.getOrNull(idxRoll)?.trim().orEmpty()
+                val rawRoll = if (idxRoll >= 0) cols.getOrNull(idxRoll)?.trim().orEmpty().removeSuffix(".0") else ""
 
                 val section = if (idxSection >= 0) cols.getOrNull(idxSection)?.trim().orEmpty() else ""
                 val father = if (idxFather >= 0) cols.getOrNull(idxFather)?.trim().orEmpty() else ""
                 val mother = if (idxMother >= 0) cols.getOrNull(idxMother)?.trim().orEmpty() else ""
-                val phone = if (idxPhone >= 0) cols.getOrNull(idxPhone)?.trim().orEmpty() else ""
-                val whatsapp = if (idxWhatsapp >= 0) cols.getOrNull(idxWhatsapp)?.trim().orEmpty().ifEmpty { phone } else phone
-                val monthlyFee = cols.getOrNull(idxMonthlyFee)?.replace("₹", "")?.replace(",", "")?.trim()?.toDoubleOrNull() ?: 0.0
-                val pendingDue = cols.getOrNull(idxPendingDue)?.replace("₹", "")?.replace(",", "")?.trim()?.toDoubleOrNull() ?: 0.0
+                val phone = if (idxPhone >= 0) cleanExcelPhone(cols.getOrNull(idxPhone).orEmpty()) else ""
+                val whatsapp = if (idxWhatsapp >= 0) cleanExcelPhone(cols.getOrNull(idxWhatsapp).orEmpty()).ifEmpty { phone } else phone
+                val monthlyFee = if (idxMonthlyFee >= 0) cols.getOrNull(idxMonthlyFee)?.replace("₹", "")?.replace(",", "")?.trim()?.toDoubleOrNull() ?: 0.0 else 0.0
+                val pendingDue = if (idxPendingDue >= 0) cols.getOrNull(idxPendingDue)?.replace("₹", "")?.replace(",", "")?.trim()?.toDoubleOrNull() ?: 0.0 else 0.0
+                val paidBalance = if (idxPaidBalance >= 0) cols.getOrNull(idxPaidBalance)?.replace("₹", "")?.replace(",", "")?.trim()?.toDoubleOrNull() ?: 0.0 else 0.0
                 val gender = if (idxGender >= 0) cols.getOrNull(idxGender)?.trim().orEmpty().ifEmpty { "Male" } else "Male"
+
                 val rawAdmDate = if (idxAdmissionDate >= 0) cols.getOrNull(idxAdmissionDate)?.trim().orEmpty() else ""
-                val admDate: String = if (rawAdmDate.isNotEmpty()) {
-                    val p = rawAdmDate.split("/", "-", ".")
-                    val d = p.getOrNull(0)?.toIntOrNull()?.let { it.coerceIn(1, 31).toString().padStart(2, '0') } ?: "01"
-                    val m = p.getOrNull(1)?.toIntOrNull()?.let { it.coerceIn(1, 12).toString().padStart(2, '0') } ?: (currentMonthIndex + 1).toString().padStart(2, '0')
-                    // Start due month strictly from admission month in current session (not 2 or 3 years ago)
-                    "$d/$m/$currentYear"
+                val parsedAdm = parseExcelDateParts(rawAdmDate)
+                val admDate: String = if (parsedAdm != null) {
+                    val (d, m, y) = parsedAdm
+                    val targetYear = if (settlePastMonthsAutomatically) currentYear else y
+                    "${d.toString().padStart(2, '0')}/${m.toString().padStart(2, '0')}/$targetYear"
                 } else {
                     currentDatestr
                 }
-                val dob = if (idxDob >= 0) cols.getOrNull(idxDob)?.trim().orEmpty() else ""
+
+                val rawDob = if (idxDob >= 0) cols.getOrNull(idxDob)?.trim().orEmpty() else ""
+                val parsedDob = parseExcelDateParts(rawDob)
+                val dob = if (parsedDob != null) {
+                    val (d, m, y) = parsedDob
+                    "${d.toString().padStart(2, '0')}/${m.toString().padStart(2, '0')}/$y"
+                } else {
+                    rawDob
+                }
+
                 val caste = if (idxCaste >= 0) cols.getOrNull(idxCaste)?.trim().orEmpty() else ""
                 val address = if (idxAddress >= 0) cols.getOrNull(idxAddress)?.trim().orEmpty() else ""
 
-                val duplicate = existingStudents.find {
-                    it.name.equals(studentName, ignoreCase = true) &&
-                    it.gradeClass.equals(gradeClass, ignoreCase = true)
+                val duplicate = existingStudents.find { st ->
+                    st.gradeClass.equals(gradeClass, ignoreCase = true) && (
+                        (rawRoll.isNotEmpty() && st.rollNo.equals(rawRoll, ignoreCase = true)) ||
+                        (st.name.equals(studentName, ignoreCase = true) &&
+                            (father.isBlank() || st.fatherName.isBlank() || st.fatherName.equals(father, ignoreCase = true)))
+                    )
                 }
 
                 val finalRoll = when {
@@ -891,7 +956,7 @@ class SchoolBackupManager(private val database: AppDatabase) {
                     phone = phone.ifEmpty { duplicate?.phone.orEmpty() },
                     whatsapp = whatsapp.ifEmpty { duplicate?.whatsapp.orEmpty() },
                     monthlyFee = effectiveMonthlyFee,
-                    admissionFee = pendingDue,
+                    admissionFee = if (pendingDue > 0.0) pendingDue else (duplicate?.admissionFee ?: 0.0),
                     admissionDate = admDate,
                     dob = dob.ifEmpty { duplicate?.dob.orEmpty() },
                     caste = caste.ifEmpty { duplicate?.caste.orEmpty() },
@@ -902,13 +967,44 @@ class SchoolBackupManager(private val database: AppDatabase) {
 
                 val savedId = database.studentDao().insertStudent(studentToSave)
                 val effectiveStudentId = if (duplicate != null && duplicate.id != 0L) duplicate.id else savedId
-
                 val finalStudentToPush = studentToSave.copy(id = effectiveStudentId)
+
+                if (duplicate == null) {
+                    existingStudents.add(finalStudentToPush)
+                }
+
                 try {
-                    com.school.asn.core.firebase.FirestoreSyncService(database).pushStudentRecord(schoolCode, finalStudentToPush)
+                    syncService.pushStudentRecord(schoolCode, finalStudentToPush)
                 } catch (_: Exception) {}
 
-// Dues strictly start from admission month; no fake past payment records generated
+                // Opening Paid / Advance Balance credit (deduplicated by receiptNo)
+                if (paidBalance > 0.0) {
+                    val openReceipt = "OPEN-$effectiveStudentId"
+                    val existingOpen = existingFees.find {
+                        it.studentId == effectiveStudentId && it.receiptNo == openReceipt
+                    }
+                    val openRecord = FeeRecordEntity(
+                        id = existingOpen?.id ?: 0L,
+                        schoolCode = schoolCode,
+                        studentId = effectiveStudentId,
+                        studentName = studentName,
+                        gradeClass = gradeClass,
+                        amountPaid = paidBalance,
+                        paymentDate = sysDateObj.formatted,
+                        feeMonth = "Opening Balance",
+                        paymentMode = "CASH",
+                        remarks = "Opening advance balance imported from Excel",
+                        receiptNo = openReceipt,
+                        baseAmount = paidBalance,
+                        lateFeeAmount = 0.0,
+                        waivedFineAmount = 0.0
+                    )
+                    val openId = database.feeDao().insertFeeRecord(openRecord)
+                    val finalOpen = if (openId > 0L) openRecord.copy(id = openId) else openRecord
+                    try {
+                        syncService.pushFeeRecord(schoolCode, finalOpen)
+                    } catch (_: Exception) {}
+                }
 
                 if (duplicate != null) {
                     updatedCount++
@@ -918,12 +1014,16 @@ class SchoolBackupManager(private val database: AppDatabase) {
             }
 
             if (importedCount == 0 && updatedCount == 0) {
-                Result.failure(Exception("No valid student rows found. Please check your Excel columns."))
+                val skipInfo = if (skippedDetails.isNotEmpty()) " Skipped: " + skippedDetails.take(5).joinToString(", ") else ""
+                Result.failure(Exception("No valid student rows found.$skipInfo"))
             } else {
                 val summaryParts = mutableListOf<String>()
-                if (importedCount > 0) summaryParts.add("$importedCount students imported")
+                if (importedCount > 0) summaryParts.add("$importedCount imported")
                 if (updatedCount > 0) summaryParts.add("$updatedCount updated")
-                if (newClassesCount > 0) summaryParts.add("$newClassesCount skipped (class not matched)")
+                if (skippedDetails.isNotEmpty()) {
+                    val preview = skippedDetails.take(4).joinToString(", ")
+                    summaryParts.add("${skippedDetails.size} skipped [$preview]")
+                }
                 Result.success("✓ Import Complete: " + summaryParts.joinToString(", ") + "!")
             }
         } catch (e: Exception) {
@@ -1006,7 +1106,7 @@ fun parseXlsxBytesStandalone(bytes: ByteArray): String {
             if (rowCells.isNotEmpty()) {
                 val rowValues = mutableListOf<String>()
                 var colChar = 'A'
-                while (colChar <= 'N') {
+                while (colChar <= 'Z') {
                     val cellText = rowCells[colChar.toString()].orEmpty().replace("\"", "\"\"")
                     rowValues.add("\"$cellText\"")
                     colChar++

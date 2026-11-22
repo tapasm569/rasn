@@ -18,7 +18,7 @@ data class MonthDueStatus(
     val paidAmount: Double = 0.0
 ) {
     val periodKey: String
-        get() = "${monthIndex.toString().padStart(2, '0')}/$academicYear"
+        get() = if (academicYear == 0 && monthIndex == 0) "PREV_DUE" else "${monthIndex.toString().padStart(2, '0')}/$academicYear"
 }
 
 object FeeCalculator {
@@ -106,6 +106,9 @@ object FeeCalculator {
     }
 
     private fun normalizePeriodKey(token: String, defaultYear: Int): String? {
+        if (token.equals("PREV_DUE", ignoreCase = true) || token.equals("Previous Due", ignoreCase = true)) {
+            return "PREV_DUE"
+        }
         if (token.matches(Regex("\\d{1,2}/\\d{4}"))) {
             val parts = token.split("/")
             val m = parts[0].toIntOrNull() ?: return null
@@ -160,6 +163,34 @@ object FeeCalculator {
         var remainingFineCredit = payments.sumOf { maxOf(0.0, it.lateFeeAmount) + maxOf(0.0, it.waivedFineAmount) }
 
         val statuses = mutableListOf<MonthDueStatus>()
+        if (student.admissionFee > 0.0) {
+            var prevPaid = rawMap["PREV_DUE"] ?: 0.0
+            if (prevPaid > student.admissionFee) {
+                extraCredit += (prevPaid - student.admissionFee)
+                prevPaid = student.admissionFee
+            }
+            if (extraCredit > 0.0 && prevPaid < student.admissionFee) {
+                val needed = student.admissionFee - prevPaid
+                val applied = minOf(extraCredit, needed)
+                prevPaid += applied
+                extraCredit -= applied
+            }
+            val isPrevPaid = prevPaid >= (student.admissionFee - 0.01)
+            val remPrev = if (isPrevPaid) 0.0 else maxOf(0.0, student.admissionFee - prevPaid)
+            statuses.add(
+                MonthDueStatus(
+                    academicYear = 0,
+                    monthIndex = 0,
+                    monthName = "Previous Due",
+                    baseFee = remPrev,
+                    lateFee = 0.0,
+                    isDue = !isPrevPaid,
+                    isPaid = isPrevPaid,
+                    fullMonthlyFee = student.admissionFee,
+                    paidAmount = prevPaid
+                )
+            )
+        }
         for (year in startYear..currentYear) {
             val firstMonth = if (year == startYear) startMonth else 1
             for (month in firstMonth..12) {
@@ -242,7 +273,9 @@ object FeeCalculator {
             val keyPart = if (clean.contains(":")) clean.substringBefore(":").trim() else clean
             val amtPart = if (clean.contains(":")) clean.substringAfter(":").trim() else null
 
-            val label = if (keyPart.matches(Regex("\\d{1,2}/\\d{4}"))) {
+            val label = if (keyPart.equals("PREV_DUE", ignoreCase = true)) {
+                "Previous Due"
+            } else if (keyPart.matches(Regex("\\d{1,2}/\\d{4}"))) {
                 val p = keyPart.split("/")
                 val m = p[0].toIntOrNull() ?: 1
                 val y = p[1]
