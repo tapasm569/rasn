@@ -158,6 +158,8 @@ fun AppNavHost(
     database: AppDatabase,
     isDesktopAdmin: Boolean = false
 ) {
+    com.school.asn.core.utils.AppUpdateChecker()
+
     val scope = rememberCoroutineScope()
     var isDarkTheme by remember { mutableStateOf(false) }
 
