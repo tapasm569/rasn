@@ -74,23 +74,30 @@ fun DashboardScreen(
     val dashSysDate = remember { getSystemCurrentDate() }
     val dashCurrentMonthKey = "${(dashSysDate.monthIndex + 1).toString().padStart(2, '0')}/${dashSysDate.year}"
 
-    val paidByStudentId = remember(allSchoolFeeRecords) {
-        allSchoolFeeRecords.groupBy { it.studentId }.mapValues { (_, recs) ->
-            recs.sumOf { it.amountPaid }
-        }
+    val dashBatches by database.batchDao().getBatchesBySchool(schoolCode).collectAsState(initial = emptyList())
+    val dashRawRules by database.feeDao().getLateFeeRulesBySchool(schoolCode).collectAsState(initial = emptyList())
+    val dashEffectiveRules = remember(dashRawRules, schoolCode) {
+        com.school.asn.core.utils.FeeCalculator.effectiveRules(dashRawRules, schoolCode)
+    }
+    val paymentsByStudentId = remember(allSchoolFeeRecords) {
+        allSchoolFeeRecords.groupBy { it.studentId }
     }
 
-    val (totalStudentDues, dueStudentsCount) = remember(allStudentsList, paidByStudentId, dashSysDate) {
+    val (totalStudentDues, dueStudentsCount) = remember(allStudentsList, paymentsByStudentId, dashBatches, dashEffectiveRules, dashSysDate) {
         var duesSum = 0.0
         var count = 0
         allStudentsList.forEach { student ->
-            val paid = paidByStudentId[student.id] ?: 0.0
-            val parts = student.admissionDate.split("/")
-            val admMonth = parts.getOrNull(1)?.toIntOrNull()?.minus(1) ?: dashSysDate.monthIndex
-            val admYear = parts.getOrNull(2)?.toIntOrNull() ?: dashSysDate.year
-            val elapsedMonths = maxOf(1, (dashSysDate.year - admYear) * 12 + (dashSysDate.monthIndex - admMonth) + 1)
-            val expected = (student.monthlyFee * elapsedMonths) + student.admissionFee
-            val due = maxOf(0.0, expected - paid)
+            val stPayments = paymentsByStudentId[student.id].orEmpty()
+            val batch = dashBatches.find { it.batchName.equals(student.gradeClass, ignoreCase = true) }
+            val monthlyRate = if (student.monthlyFee > 0.0) student.monthlyFee else (batch?.defaultMonthlyTuition ?: 0.0)
+            val dueStatuses = com.school.asn.core.utils.FeeCalculator.calculateDueMonthsWithAmounts(
+                student = student,
+                payments = stPayments,
+                rules = dashEffectiveRules,
+                effectiveMonthlyFee = monthlyRate,
+                sysDate = dashSysDate
+            ).filter { it.isDue && !it.isPaid }
+            val due = dueStatuses.sumOf { it.baseFee } + dueStatuses.sumOf { it.lateFee }
             if (due > 0.0) {
                 duesSum += due
                 count++

@@ -66,7 +66,6 @@ fun StudentDuesScreen(
 
     var selectedClassFilter by remember { mutableStateOf("ALL") }
     var searchQuery by remember { mutableStateOf("") }
-    var studentForPayment by remember { mutableStateOf<StudentDueItem?>(null) }
 
     val rawPenaltyRules by database.feeDao().getLateFeeRulesBySchool(schoolCode).collectAsState(initial = emptyList())
     val effectiveRules = remember(rawPenaltyRules, schoolCode) { com.school.asn.core.utils.FeeCalculator.effectiveRules(rawPenaltyRules, schoolCode) }

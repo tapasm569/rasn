@@ -23,6 +23,13 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
+      - name: Sync AppVersionInfo for Android Build
+        run: |
+          VER_CODE=$((100 + ${{ github.run_number }}))
+          VER_NAME="1.0.${{ github.run_number }}"
+          sed -i "s/CURRENT_VERSION_CODE: Int = [0-9]\+/CURRENT_VERSION_CODE: Int = ${VER_CODE}/" composeApp/src/commonMain/kotlin/com/school/asn/core/utils/AppVersionInfo.kt
+          sed -i "s/CURRENT_VERSION_NAME: String = \"[^\"]*\"/CURRENT_VERSION_NAME: String = \"${VER_NAME}\"/" composeApp/src/commonMain/kotlin/com/school/asn/core/utils/AppVersionInfo.kt
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
@@ -33,14 +40,25 @@ jobs:
           ASN_KEY_PASSWORD: ${{ secrets.ASN_KEY_PASSWORD }}
         run: ./gradlew :composeApp:assembleDebug --stacktrace
 
-      - name: Publish APK to GitHub Release
+      - name: Publish APK & version.json to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          VER_CODE=$((100 + ${{ github.run_number }}))
+          VER_NAME="1.0.${{ github.run_number }}"
           APK_FILE=$(find composeApp/build/outputs/apk/debug -name "*.apk" | head -n 1)
           cp "$APK_FILE" Adarsha-Sishu-Niketan.apk
+          cat << JSON > version.json
+          {
+            "versionCode": ${VER_CODE},
+            "versionName": "${VER_NAME}",
+            "apkUrl": "https://github.com/tapasm569/rasn/releases/download/latest-build/Adarsha-Sishu-Niketan.apk",
+            "msiUrl": "https://github.com/tapasm569/rasn/releases/download/latest-build/Adarsha-Sishu-Niketan-Setup.msi",
+            "releaseNotes": "Latest bug fixes and improvements for Adarsha Sishu Niketan."
+          }
+          JSON
           (gh release view latest-build >/dev/null 2>&1 || gh release create latest-build --title "Latest Build (Adarsha Sishu Niketan)" --notes "Automated Android & Windows build" || true)
-          gh release upload latest-build Adarsha-Sishu-Niketan.apk --clobber
+          gh release upload latest-build Adarsha-Sishu-Niketan.apk version.json --clobber
 
       - name: Upload Android APK Artifact
         continue-on-error: true
@@ -63,6 +81,14 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
+
+      - name: Sync AppVersionInfo for Windows Build
+        shell: bash
+        run: |
+          VER_CODE=$((100 + ${{ github.run_number }}))
+          VER_NAME="1.0.${{ github.run_number }}"
+          sed -i "s/CURRENT_VERSION_CODE: Int = [0-9]\+/CURRENT_VERSION_CODE: Int = ${VER_CODE}/" composeApp/src/commonMain/kotlin/com/school/asn/core/utils/AppVersionInfo.kt
+          sed -i "s/CURRENT_VERSION_NAME: String = \"[^\"]*\"/CURRENT_VERSION_NAME: String = \"${VER_NAME}\"/" composeApp/src/commonMain/kotlin/com/school/asn/core/utils/AppVersionInfo.kt
 
       - name: Build Windows Installer (.msi)
         run: .\gradlew.bat :composeApp:packageMsi --stacktrace

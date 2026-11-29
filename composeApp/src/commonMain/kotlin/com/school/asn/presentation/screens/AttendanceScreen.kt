@@ -98,6 +98,28 @@ fun AttendanceScreen(
             .sortedWith { a, b -> compareRollNumbers(a, b) }
     }
 
+    val isSundaySelected = remember(date) {
+        val p = date.trim().split("/")
+        if (p.size != 3) false
+        else {
+            val d = p[0].toIntOrNull() ?: 0
+            val m = p[1].toIntOrNull() ?: 0
+            val yOrig = p[2].toIntOrNull() ?: 0
+            if (m !in 1..12 || d !in 1..31) false
+            else {
+                val t = intArrayOf(0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4)
+                val y = if (m < 3) yOrig - 1 else yOrig
+                ((y + y / 4 - y / 100 + y / 400 + t[m - 1] + d) % 7) == 0
+            }
+        }
+    }
+
+    val isManualSchoolClosed = remember(attendanceRecords, date) {
+        attendanceRecords.lastOrNull {
+            it.userType == "SCHOOL_CLOSED" && it.date.trim() == date.trim()
+        }?.status == "CLOSED"
+    }
+
     val dateRecords = remember(attendanceRecords, date) {
         attendanceRecords.filter {
             it.userType == "STUDENT" && it.date == date
@@ -276,6 +298,28 @@ fun AttendanceScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (isSundaySelected || isManualSchoolClosed) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFEFF6FF),
+                        border = BorderStroke(1.dp, Color(0xFF93C5FD)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (isSundaySelected)
+                                "ℹ️ School Closed (Sunday) — Attendance is normally not required today."
+                            else
+                                "ℹ️ School Marked Closed on $date — Attendance is normally not required.",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF1D4ED8),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                        )
+                    }
+                }
+            }
+
             item {
                 Surface(
                     shape = RoundedCornerShape(14.dp),

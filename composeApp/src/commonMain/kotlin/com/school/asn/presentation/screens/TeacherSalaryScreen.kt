@@ -35,6 +35,7 @@ fun TeacherSalaryScreen(
     val colors = LocalSchoolColors.current
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
+    val payingStaffIds = remember { mutableStateListOf<Long>() }
     val sysToday = remember { getSystemCurrentDate() }
 
     val staffList by database.staffDao().getStaffBySchool(schoolCode).collectAsState(initial = emptyList())
@@ -143,17 +144,29 @@ fun TeacherSalaryScreen(
                             isPaid = isPaidThisMonth,
                             currentMonth = currentMonthKey,
                             onPaySalary = {
-                                scope.launch {
-                                    val payoutAmount = staff.salary
-                                    if (payoutAmount > 0.0) {
-                                        run { val _ent = ExpenseEntity(
-                                                schoolCode = schoolCode,
-                                                title = "Salary Payout: ${staff.name}",
-                                                category = "Salary",
-                                                amount = payoutAmount,
-                                                date = sysToday.formatted,
-                                                notes = "Monthly salary for $currentMonthKey"
-                                            ); val _id = database.expenseDao().insertExpense(_ent); val _final = if (_id > 0L) _ent.copy(id = _id) else _ent; try { com.school.asn.core.firebase.FirestoreSyncService(database).pushExpense(schoolCode, _final) } catch (_: Exception) {}; _id }
+                                if (!isPaidThisMonth && staff.id !in payingStaffIds) {
+                                    payingStaffIds.add(staff.id)
+                                    scope.launch {
+                                        try {
+                                            val payoutAmount = staff.salary
+                                            if (payoutAmount > 0.0) {
+                                                val _ent = ExpenseEntity(
+                                                    schoolCode = schoolCode,
+                                                    title = "Salary Payout: ${staff.name}",
+                                                    category = "Salary",
+                                                    amount = payoutAmount,
+                                                    date = sysToday.formatted,
+                                                    notes = "Monthly salary for $currentMonthKey"
+                                                )
+                                                val _id = database.expenseDao().insertExpense(_ent)
+                                                val _final = if (_id > 0L) _ent.copy(id = _id) else _ent
+                                                try {
+                                                    com.school.asn.core.firebase.FirestoreSyncService(database).pushExpense(schoolCode, _final)
+                                                } catch (_: Exception) {}
+                                            }
+                                        } finally {
+                                            payingStaffIds.remove(staff.id)
+                                        }
                                     }
                                 }
                             },
